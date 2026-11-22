@@ -1,0 +1,9 @@
+-- Builds Rocco's web host (release) into rocco-engine/platform/targets/wasm32,
+-- with the pinned Odin and emscripten that Rocco's toolchain script installs.
+-- Run it once after cloning, and again whenever the rocco-engine pin moves.
+--
+--   shale scripts/build_web_host.shale
+local r = run({"sh", "scripts/toolchain.sh", "run", "sh", "scripts/web/build-host.sh", "release"},
+  {cwd = "rocco-engine", timeout_ms = 600000, tail = 6, nice = 19, want = "rocco-build: Rocco's own web host build script"})
+print(r.out)
+if r.code ~= 0 then fail("the web host build failed") end

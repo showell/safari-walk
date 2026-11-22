@@ -1,0 +1,41 @@
+{
+  "contract": 1,
+  "meshes": [],
+  "shaders": [
+    {
+      "name": "Ground",
+      "kind": "surface",
+      "max_displacement": 0,
+      "skinning": false,
+      "instancing": false,
+      "surface": "shaders/ground.frag.glsl",
+      "parameters": [
+        {
+          "name": "road_half_width",
+          "type": "F32",
+          "scope": "Material",
+          "stage": "fragment",
+          "default": [2.2]
+        }
+      ]
+    },
+    {
+      "name": "Grass",
+      "kind": "surface",
+      "max_displacement": 2,
+      "skinning": false,
+      "vertex": "shaders/grass.vert.glsl",
+      "surface": "shaders/grass.frag.glsl",
+      "lighting": "shaders/grass.light.glsl",
+      "parameters": [
+        {
+          "name": "wind",
+          "type": "F32",
+          "scope": "Scene",
+          "stage": "vertex",
+          "default": [1]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+-- Builds the web page into build/web with Rocco's own packager, at the lowest
+-- priority. It builds the shader packs, then the game, against the web host
+-- in rocco-engine/platform/targets/wasm32 (scripts/build_web_host.shale).
+--
+--   shale scripts/build_web.shale
+-- budget: read_bytes=200000000 steps=60000000
+local roc = arg("roc", "tools:roc-linux_x86_64-0.1.0_RC1/roc")
+local r = run({"python3", "rocco-engine/scripts/rocco_web.py", "game", "--out", "build/web", "--roc", real(roc)},
+  {timeout_ms = 300000, tail = 30, nice = 19, want = "rocco-build: Rocco's own web packager"})
+print(r.out)
+if r.code ~= 0 then fail("the web build failed") end
+local total = 0
+for name in {"index.html", "rocco.js", "index.js", "index.wasm", "index.data", "index.data.js"} do
+  local size = #read("build/web/" .. name)
+  total = total + size
+  print(name, size)
+end
+print("page total", total)

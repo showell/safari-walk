@@ -1,0 +1,41 @@
+-- Loads build/web in headless Firefox 160 (tools:firefox-160.0) with WebGPU
+-- forced on, which on a box with no GPU runs on Mesa's software Vulkan. The
+-- page presses 1, 2 and 3 (scripts/capture/capture.js), and each moment's
+-- frame and frame times land in build/capture-out, then in
+-- build:shots/safari-walk as <label>-<moment>.png.
+--
+--   shale scripts/capture_frames.shale label=first
+-- budget: steps=60000000
+local label = arg("label", "walk")
+local port = arg("port", "8790")
+local page = "build/capture"
+local out = "build/capture-out"
+if exists(page) then remove_tree(page) end
+if exists(out) then remove_tree(out) end
+copy("build/web", page)
+copy("scripts/capture/capture.js", page .. "/capture.js")
+edit(page .. "/index.html", [=[<script src="rocco.js"></script>]=], [=[<script src="capture.js"></script>
+<script src="rocco.js"></script>]=])
+local profile = "build/firefox-profile"
+if exists(profile) then remove_tree(profile) end
+mkdir(profile)
+copy("scripts/capture/user.js", profile .. "/user.js")
+mkdir(out)
+local server = job_start({"python3", real("scripts/capture/capture_server.py"), real(page), port, real(out)},
+  {log = "build/capture-server.log", want = "capture: a static server that saves the page's posted frames"})
+local firefox = job_start({real("tools:firefox-160.0/firefox/firefox"), "--headless", "--no-remote", "--profile", real(profile),
+  "--window-size=1280,720", "http://127.0.0.1:" .. port .. "/index.html"}, {log = "build/capture-firefox.log"})
+local waited = job_wait(firefox, {timeout_ms = 480000, file = out .. "/done.json", contains = "]"})
+job_stop(firefox)
+job_stop(server)
+print("capture", waited.ended)
+mkdir("build:shots/safari-walk")
+for name in {"afternoon", "sunset", "dusk"} do
+  if exists(out .. "/" .. name .. ".json") then
+    print(name, read(out .. "/" .. name .. ".json"))
+    local shot = "build:shots/safari-walk/" .. label .. "-" .. name .. ".png"
+    if exists(shot) then remove(shot) end
+    copy(out .. "/" .. name .. ".png", shot)
+  end
+end
+if exists(out .. "/done.json") then print(read(out .. "/done.json")) end

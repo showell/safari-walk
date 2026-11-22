@@ -1,0 +1,4 @@
+[submodule "rocco-engine"]
+	path = rocco-engine
+	url = https://github.com/showell/rocco-engine.git
+	branch = firefox-fixes

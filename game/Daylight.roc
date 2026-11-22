@@ -1,0 +1,116 @@
+import Assets
+import linalg.Vec3
+import mesh.Mesh
+import pf.Draw
+import pf.Environment
+import pf.Light
+import pf.Material
+import pf.Vocabulary
+
+## The light of one moment of the walk, from late afternoon to dusk. The sun
+## sets ahead of the walker and a little to the right, as the skies were
+## painted (scripts/prepare_assets.py, SUN_AZIMUTH).
+Daylight := [].{
+
+	## How high the sun stands, and how far the day has gone toward dusk.
+	Moment : {
+		## The sun's height above the horizon, in radians. Below 0 it has set.
+		sun_elevation : F32,
+
+		## 0 in the afternoon, 1 at dusk: the sky blend, the fog colour and
+		## the exposure follow it.
+		dusk_share : F32,
+	}
+
+	## The moment when `fraction` of the walk is done: the sun falls from 16
+	## degrees, sets a little past halfway, and stops 4 degrees below the
+	## horizon.
+	moment_at : F32 -> Moment
+	moment_at = |fraction| {
+		sun_elevation = degrees(F32.max(-4.0, 16.0 - 27.0 * fraction))
+		{ sun_elevation, dusk_share: smooth_rise(sun_elevation, { from: degrees(12.0), to: degrees(-1.0) }) }
+	}
+
+	## The unit direction from the walker toward the sun.
+	toward_sun : Moment -> Vocabulary.Vec3
+	toward_sun = |moment| {
+		across = Vec3.normalize({ x: 0.35, y: 0.0, z: -1.0 })
+		up = moment.sun_elevation.sin()
+		level = moment.sun_elevation.cos()
+		{ x: across.x * level, y: up, z: across.z * level }
+	}
+
+	## The sun, which casts the shadows, and a dim blue fill from the sky.
+	lights : Moment -> List(Vocabulary.Node)
+	lights = |moment| {
+		strength = smooth_rise(moment.sun_elevation, { from: degrees(-2.0), to: degrees(4.0) })
+		high_sun = { r: 3.4, g: 2.75, b: 1.95 }
+		low_sun = { r: 2.6, g: 1.05, b: 0.38 }
+		colour = scale_colour(mix_colour(high_sun, { toward: low_sun, share: moment.dusk_share }), strength)
+		[
+			Light(Light.sun(Vec3.neg(toward_sun(moment)), colour)),
+			Light(Light.ambient(mix_colour({ r: 0.035, g: 0.04, b: 0.05 }, { toward: { r: 0.03, g: 0.03, b: 0.06 }, share: moment.dusk_share }))),
+		]
+	}
+
+	## The sky blend, AgX, linear fog in the horizon's colour, and bloom.
+	environment : Moment, Assets.Ids -> Vocabulary.Environment
+	environment = |moment, ids| {
+		afternoon_horizon = { r: 0.66, g: 0.64, b: 0.60 }
+		dusk_horizon = { r: 0.50, g: 0.32, b: 0.30 }
+		{
+			..Environment.default,
+			sky: ids.afternoon_sky,
+			sky_blend: { to: ids.dusk_sky, amount: moment.dusk_share },
+			clear: dusk_horizon,
+			tone_map: AgX,
+			exposure: 1.05 + 0.3 * moment.dusk_share,
+			fog: { color: mix_colour(afternoon_horizon, { toward: dusk_horizon, share: moment.dusk_share }), start: 40.0, end: 340.0, amount: 0.45, sky: 0.3 },
+			bloom: { strength: 0.22, threshold: 1.4, knee: 0.6 },
+		}
+	}
+
+	## The sun's disc: a far sphere that glows hot enough to bloom. The sky
+	## cubes hold no sun, because the sun moves and they don't.
+	sun_disc : Moment, Vocabulary.Vec3 -> Vocabulary.Node
+	sun_disc = |moment, eye| {
+		strength = smooth_rise(moment.sun_elevation, { from: degrees(-1.5), to: degrees(1.0) })
+		heat = mix_colour({ r: 40.0, g: 30.0, b: 16.0 }, { toward: { r: 38.0, g: 14.0, b: 3.0 }, share: moment.dusk_share })
+		Draw({
+			..Draw.default,
+			id: sun_disc_id,
+			mesh: Mesh.primitive(Sphere),
+			pos: Vec3.add(eye, Vec3.scale(toward_sun(moment), 290.0)),
+			scale: { x: 7.0, y: 7.0, z: 7.0 },
+			tint: { r: 0.0, g: 0.0, b: 0.0 },
+			glow: scale_colour(heat, strength),
+			casts_shadow: Bool.False,
+			material: { ..Material.default, properties: [Unlit(Bool.True)] },
+		})
+	}
+}
+
+sun_disc_id : U64
+sun_disc_id = 9
+
+degrees : F32 -> F32
+degrees = |angle| angle * 3.1415927 / 180.0
+
+## 0 at `from`, 1 at `to`, smooth between. `from` may be above `to`.
+smooth_rise : F32, { from : F32, to : F32 } -> F32
+smooth_rise = |value, { from, to }| {
+	t = F32.max(0.0, F32.min(1.0, (value - from) / (to - from)))
+	t * t * (3.0 - 2.0 * t)
+}
+
+mix_colour : Vocabulary.Rgb, { toward : Vocabulary.Rgb, share : F32 } -> Vocabulary.Rgb
+mix_colour = |a, { toward, share }| { r: a.r + (toward.r - a.r) * share, g: a.g + (toward.g - a.g) * share, b: a.b + (toward.b - a.b) * share }
+
+scale_colour : Vocabulary.Rgb, F32 -> Vocabulary.Rgb
+scale_colour = |colour, factor| { r: colour.r * factor, g: colour.g * factor, b: colour.b * factor }
+
+expect Daylight.moment_at(0.0).dusk_share == 0.0
+
+expect Daylight.moment_at(1.0).dusk_share == 1.0
+
+expect Daylight.toward_sun(Daylight.moment_at(0.0)).y > 0.2

@@ -1,0 +1,58 @@
+import mesh.Mesh
+import pf.Vocabulary
+
+## The one Pack the walk loads, and the ids `loaded` finds in its Manifest.
+Assets := [].{
+
+	## The Pack's name. The generated shader helpers take it too.
+	pack : Str
+	pack = "walk"
+
+	## Every asset the walk draws, by the name `assets/` gives it.
+	names : List(Str)
+	names = List.join([tree_names, grass_names, ["Zebra", "sky/afternoon", "sky/dusk", "shader/Ground", "shader/Grass"]])
+
+	## The ids of the loaded assets. Before `loaded`, every id is 0.
+	Ids : {
+		## One mesh per conifer shape.
+		trees : List(U32),
+
+		## One mesh per grass tuft shape.
+		grasses : List(U32),
+
+		zebra : U32,
+
+		## The zebra's walking Clip, and its length in seconds.
+		zebra_walk : { clip : U32, duration : F32 },
+
+		## The late-afternoon sky and the dusk sky the walk blends toward.
+		afternoon_sky : U32,
+		dusk_sky : U32,
+	}
+
+	unloaded : Ids
+	unloaded = { trees: [], grasses: [], zebra: 0, zebra_walk: { clip: 0, duration: 0.0 }, afternoon_sky: 0, dusk_sky: 0 }
+
+	ids_from_manifest : Vocabulary.Manifest -> Ids
+	ids_from_manifest = |manifest| {
+		clip = Mesh.clip(manifest, "Zebra", "Walk")
+		{
+			trees: tree_names.map(|name| Mesh.resolve(manifest, name)),
+			grasses: grass_names.map(|name| Mesh.resolve(manifest, name)),
+			zebra: Mesh.resolve(manifest, "Zebra"),
+			zebra_walk: { clip, duration: Mesh.clip_duration(manifest, clip) },
+			afternoon_sky: Mesh.resolve(manifest, "sky/afternoon"),
+			dusk_sky: Mesh.resolve(manifest, "sky/dusk"),
+		}
+	}
+}
+
+tree_names : List(Str)
+tree_names = ["Pine_1", "Pine_3", "Pine_5"]
+
+grass_names : List(Str)
+grass_names = ["Grass_Common_Tall", "Grass_Wispy_Tall", "Grass_Common_Short"]
+
+expect Assets.names.len() == 11
+
+expect Assets.ids_from_manifest([]).trees == [0, 0, 0]
