@@ -212,9 +212,10 @@ pass and 7 to the shadow passes (`?pond=0` to compare).
 ## The kangaroo
 
 Past the pond a kangaroo bounds across the road from the left (it is not
-mentioned on the loading screen: a surprise). Halfway, 104 m down the road with
-the walker 26 m away, it sits up on its tail, turns its head to the
-walker's real place, holds three seconds, and bounds off to the right. No
+mentioned on the loading screen: a surprise). Halfway, with the walker 15 m
+away, it sits up on its tail and turns its whole body to face the walker's
+real place, holds two seconds, and turns back to bound off to the right
+when the walker is about 5 m away. No
 CC0 kangaroo model could be fetched, so it is Rocco's primitives, drawn
 1.25 times the plan's size: three spheres (the body, the haunches and the
 head), two cylinders for the long thick tail, and boxes for the long feet,

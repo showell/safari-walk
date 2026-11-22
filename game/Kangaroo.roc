@@ -31,9 +31,9 @@ Kangaroo := [].{
 }
 
 ## The road's z where it crosses, and the second of the walk when it reaches
-## the road's middle and sits up: the walker is then 26 m away (104 m down
-## the road), and about 12 m when it bounds off, so the walk never reaches
-## it.
+## the road's middle and sits up: the walker is then 15 m away (115 m down
+## the road). It sits two seconds, facing the walker, and bounds off when
+## the walker is about 5 m away, before the walker reaches its spot.
 crossing_z : F32
 crossing_z = -130.0
 
@@ -42,7 +42,7 @@ sits_at = Walk.seconds_in(sits_walked)
 
 ## How far the walker has walked when it sits up.
 sits_walked : F32
-sits_walked = 104.0
+sits_walked = 115.0
 
 ## How much larger than the body plan below it is drawn: a big red
 ## kangaroo, about 1.5 m sitting up.
@@ -51,7 +51,7 @@ drawn_size = 1.25
 
 ## How long it sits, how fast it bounds, and where it starts and ends.
 sitting : F32
-sitting = 3.0
+sitting = 2.0
 
 bound_speed : F32
 bound_speed = 6.0
@@ -72,8 +72,8 @@ hop_height = 0.55
 ## Where the kangaroo is and how it holds itself at one second of the walk:
 ## `x` across the road, `rise` off the ground, `hop` how far through the
 ## current hop (0 to 1; 0 when still), `upright` how far it has sat up (0
-## bounding, 1 sitting up on its tail), and `look` how far its head has
-## turned to the walker.
+## bounding, 1 sitting up on its tail), and `look` how far it has turned
+## from its path to face the walker.
 Pose : { x : F32, rise : F32, hop : F32, bounding : Bool, upright : F32, look : F32 }
 
 pose_at : F32 -> Pose
@@ -87,8 +87,8 @@ pose_at = |s| {
 		hopping(start_x + bound_speed * (s - arrive), s - arrive)
 	} else if (s < leave) {
 		into = s - sits_at
-		up = F32.min(smooth(into / 0.5), smooth((sitting - into) / 0.5))
-		look = F32.min(smooth((into - 0.4) / 0.7), smooth((sitting - 0.4 - into) / 0.6))
+		up = F32.min(smooth(into / 0.4), smooth((sitting - into) / 0.4))
+		look = F32.min(smooth((into - 0.15) / 0.5), smooth((sitting - 0.2 - into) / 0.4))
 		{ x: 0.0, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: up, look }
 	} else if (s < gone) {
 		hopping(bound_speed * (s - leave), s - leave)
@@ -125,10 +125,12 @@ draws = |pose, eye, light| {
 	along = { x: lean.sin(), y: lean.cos(), z: 0.0 }
 	hip = { x: 0.0, y: mix(0.5, 0.46, pose.upright), z: 0.0 }
 	chest = Vec3.add(hip, Vec3.scale(along, 0.62 * (1.0 + squash)))
-	# The head turns from straight ahead to the walker as it looks.
+	# The whole kangaroo turns from its path (+x) to face the walker as it
+	# sits up and looks, and back as it bounds off; the head turns with it.
 	to_eye = Vec3.normalize({ x: eye.x - pose.x, y: 0.0, z: eye.z - crossing_z })
-	gaze = Vec3.normalize(mix_vec({ x: 1.0, y: 0.0, z: 0.0 }, to_eye, pose.look))
-	head_turn = Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, gaze)
+	facing = Vec3.normalize(mix_vec({ x: 1.0, y: 0.0, z: 0.0 }, to_eye, pose.look))
+	turn = Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, facing)
+	head_turn = Quat.identity
 	head = Vec3.add(chest, { x: 0.08 + 0.06 * pose.upright, y: 0.16 + 0.04 * pose.upright, z: 0.0 })
 	at_head = |offset| Vec3.add(head, Quat.rotate(offset, head_turn))
 	# The feet: under the haunches on the ground, trailing back in the air
@@ -164,7 +166,7 @@ draws = |pose, eye, light| {
 		# The small forearms, tucked.
 		limb(212, Cube, Vec3.add(shoulder, { x: 0.0, y: 0.0, z: 0.1 }), Vec3.add(paw, { x: 0.0, y: 0.0, z: 0.08 }), 0.05),
 		limb(213, Cube, Vec3.add(shoulder, { x: 0.0, y: 0.0, z: -0.1 }), Vec3.add(paw, { x: 0.0, y: 0.0, z: -0.08 }), 0.05),
-	].map(|draw| Draw({ ..draw, pos: Vec3.add(root, Vec3.scale(draw.pos, drawn_size)), scale: Vec3.scale(draw.scale, drawn_size), tint: { r: fur.r * light.r, g: fur.g * light.g, b: fur.b * light.b } }))
+	].map(|draw| Draw({ ..draw, pos: Vec3.add(root, Quat.rotate(Vec3.scale(draw.pos, drawn_size), turn)), rot: Quat.mul(turn, draw.rot), scale: Vec3.scale(draw.scale, drawn_size), tint: { r: fur.r * light.r, g: fur.g * light.g, b: fur.b * light.b } }))
 }
 
 ## A sphere whose long axis (its y) lies along `axis`.
@@ -199,9 +201,17 @@ mix_vec = |a, b, t| { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), z: mix(a.z, b.z,
 fur : Vocabulary.Rgb
 fur = { r: 0.46, g: 0.22, b: 0.11 }
 
-# It reaches the road's middle and sits there, looking.
+# It reaches the road's middle and sits there, facing the walker.
+
+# It bounds off before the walker reaches its spot, with the walker still
+# about 5 m away.
 expect {
-	pose = pose_at(sits_at + 2.0)
+	left_at = (0.0 - crossing_z) - (sits_walked + Walk.pace * sitting)
+	left_at > 4.0 and left_at < 7.0
+}
+
+expect {
+	pose = pose_at(sits_at + 1.0)
 	pose.x == 0.0 and pose.upright > 0.99 and pose.look > 0.9
 }
 
