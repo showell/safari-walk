@@ -1,0 +1,209 @@
+import Daylight
+import Walk
+import linalg.Quat
+import linalg.Vec3
+import mesh.Mesh
+import pf.Draw
+import pf.Vocabulary
+
+## A kangaroo that bounds across the road ahead, past the duck pond and the
+## first zebra, stops halfway to sit up on its tail and look at the walker,
+## then bounds off the far side. It is timed by the walk down the road, as
+## the zebras are, and every hop is worked out here from the walk's clock,
+## so a pause holds it mid-air.
+##
+## No CC0 kangaroo model could be fetched, so it is built from Rocco's
+## primitives, few of them because the primitive sphere is finely
+## tessellated: spheres for the body, the haunches and the head; cylinders
+## for the two segments of the long thick tail; boxes for the feet, shins,
+## forearms, ears and muzzle.
+Kangaroo := [].{
+
+	## Whether a tree at `z` stands clear of the kangaroo's path across.
+	clear : F32 -> Bool
+	clear = |z| (z - crossing_z).abs() > 3.0
+
+	nodes : { walked : F32, eye : Vocabulary.Vec3, moment : Daylight.Moment } -> List(Vocabulary.Node)
+	nodes = |{ walked, eye, moment }| {
+		pose = pose_at(Walk.seconds_in(walked))
+		draws(pose, eye, Daylight.dusk_tint(moment))
+	}
+}
+
+## The road's z where it crosses, and the second of the walk when it reaches
+## the road's middle and sits up: the walker is then 26 m away, and 14 m
+## when it bounds off, so the walk never reaches it.
+crossing_z : F32
+crossing_z = -130.0
+
+sits_at : F32
+sits_at = 26.0
+
+## How much larger than the body plan below it is drawn: a big red
+## kangaroo, about 1.5 m sitting up.
+drawn_size : F32
+drawn_size = 1.25
+
+## How long it sits, how fast it bounds, and where it starts and ends.
+sitting : F32
+sitting = 3.0
+
+bound_speed : F32
+bound_speed = 6.0
+
+start_x : F32
+start_x = -28.0
+
+end_x : F32
+end_x = 40.0
+
+## Seconds a hop takes, and how high it rises.
+hop_time : F32
+hop_time = 0.62
+
+hop_height : F32
+hop_height = 0.55
+
+## Where the kangaroo is and how it holds itself at one second of the walk:
+## `x` across the road, `rise` off the ground, `hop` how far through the
+## current hop (0 to 1; 0 when still), `upright` how far it has sat up (0
+## bounding, 1 sitting up on its tail), and `look` how far its head has
+## turned to the walker.
+Pose : { x : F32, rise : F32, hop : F32, bounding : Bool, upright : F32, look : F32 }
+
+pose_at : F32 -> Pose
+pose_at = |s| {
+	arrive = sits_at - (0.0 - start_x) / bound_speed
+	leave = sits_at + sitting
+	gone = leave + end_x / bound_speed
+	if (s < arrive) {
+		{ x: start_x, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: 0.4, look: 0.0 }
+	} else if (s < sits_at) {
+		hopping(start_x + bound_speed * (s - arrive), s - arrive)
+	} else if (s < leave) {
+		into = s - sits_at
+		up = F32.min(smooth(into / 0.5), smooth((sitting - into) / 0.5))
+		look = F32.min(smooth((into - 0.4) / 0.7), smooth((sitting - 0.4 - into) / 0.6))
+		{ x: 0.0, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: up, look }
+	} else if (s < gone) {
+		hopping(bound_speed * (s - leave), s - leave)
+	} else {
+		{ x: end_x, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: 0.4, look: 0.0 }
+	}
+}
+
+hopping : F32, F32 -> Pose
+hopping = |x, since| {
+	hop = since / hop_time - (since / hop_time).div_floor_by(1.0)
+	{ x, rise: hop_height * 4.0 * hop * (1.0 - hop), hop, bounding: Bool.True, upright: 0.0, look: 0.0 }
+}
+
+smooth : F32 -> F32
+smooth = |t| {
+	c = F32.max(0.0, F32.min(1.0, t))
+	c * c * (3.0 - 2.0 * c)
+}
+
+## The parts, in the kangaroo's own frame (x forward, y up, z to its left),
+## placed by the pose; then each is turned and moved into the world.
+draws : Pose, Vocabulary.Vec3, Vocabulary.Rgb -> List(Vocabulary.Node)
+draws = |pose, eye, light| {
+	root = { x: pose.x, y: pose.rise * drawn_size, z: crossing_z }
+	hop = pose.hop
+	# Squash at the ground, stretch just after take-off.
+	contact = if (pose.bounding) 1.0 - smooth(F32.min(hop, 1.0 - hop) / 0.12) else 0.0
+	stretch = if (pose.bounding) bell(hop, 0.18, 0.12) else 0.0
+	squash = 0.16 * stretch - 0.14 * contact
+	# The body's angle from upright: low and forward when bounding, nearly
+	# upright when sitting up.
+	lean = mix(1.12, 0.22, pose.upright)
+	along = { x: lean.sin(), y: lean.cos(), z: 0.0 }
+	hip = { x: 0.0, y: mix(0.5, 0.46, pose.upright), z: 0.0 }
+	chest = Vec3.add(hip, Vec3.scale(along, 0.62 * (1.0 + squash)))
+	# The head turns from straight ahead to the walker as it looks.
+	to_eye = Vec3.normalize({ x: eye.x - pose.x, y: 0.0, z: eye.z - crossing_z })
+	gaze = Vec3.normalize(mix_vec({ x: 1.0, y: 0.0, z: 0.0 }, to_eye, pose.look))
+	head_turn = Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, gaze)
+	head = Vec3.add(chest, { x: 0.08 + 0.06 * pose.upright, y: 0.16 + 0.04 * pose.upright, z: 0.0 })
+	at_head = |offset| Vec3.add(head, Quat.rotate(offset, head_turn))
+	# The feet: under the haunches on the ground, trailing back in the air
+	# (the kick), and coming forward to land.
+	kick = if (pose.bounding) (hop * 3.1415927).sin() else 0.0
+	heel = { x: -0.12 - 0.3 * kick + 0.12 * contact, y: 0.09 + 0.1 * kick, z: 0.0 }
+	toe = Vec3.add(heel, { x: 0.38 - 0.08 * kick, y: -0.04 - 0.1 * kick, z: 0.0 })
+	knee = { x: 0.2 - 0.12 * kick, y: hip.y - 0.22 + 0.06 * kick, z: 0.0 }
+	# The tail counter-swings: up as the body rises, down to the ground on
+	# landing, and flat on the ground as a prop when sitting.
+	tail_base = Vec3.add(hip, { x: -0.22, y: -0.08, z: 0.0 })
+	tail_mid = Vec3.add(tail_base, { x: -0.42, y: -0.18 + 0.16 * kick - 0.1 * pose.upright, z: 0.0 })
+	tail_tip = { x: tail_mid.x - 0.45, y: F32.max(0.04 - pose.rise, tail_mid.y - 0.22 + 0.3 * kick), z: 0.0 }
+	shoulder = Vec3.add(hip, Vec3.scale(along, 0.5))
+	paw = Vec3.add(shoulder, { x: 0.14, y: -0.18 + 0.06 * pose.upright, z: 0.0 })
+	[
+		# The body, the haunches and the head.
+		blob(200, Vec3.add(hip, Vec3.scale(along, 0.34)), along, { x: 0.4 * (1.0 - squash / 2.0), y: 0.8 * (1.0 + squash), z: 0.36 }),
+		blob(201, Vec3.add(hip, { x: 0.02, y: -0.04, z: 0.0 }), { x: 0.5, y: 0.87, z: 0.0 }, { x: 0.56, y: 0.62, z: 0.5 }),
+		turned(202, Sphere, head, head_turn, { x: 0.34, y: 0.2, z: 0.19 }),
+		# The muzzle and the ears.
+		turned(203, Cube, at_head({ x: 0.15, y: -0.03, z: 0.0 }), head_turn, { x: 0.14, y: 0.08, z: 0.08 }),
+		limb(204, Cube, at_head({ x: -0.05, y: 0.09, z: 0.06 }), at_head({ x: -0.09, y: 0.29, z: 0.08 }), 0.07),
+		limb(205, Cube, at_head({ x: -0.05, y: 0.09, z: -0.06 }), at_head({ x: -0.09, y: 0.29, z: -0.08 }), 0.07),
+		# The legs: haunch to knee to heel, and the long feet.
+		limb(206, Cube, knee, Vec3.add(heel, { x: 0.0, y: 0.0, z: 0.1 }), 0.08),
+		limb(207, Cube, knee, Vec3.add(heel, { x: 0.0, y: 0.0, z: -0.1 }), 0.08),
+		limb(208, Cube, Vec3.add(heel, { x: 0.0, y: 0.0, z: 0.1 }), Vec3.add(toe, { x: 0.0, y: 0.0, z: 0.1 }), 0.07),
+		limb(209, Cube, Vec3.add(heel, { x: 0.0, y: 0.0, z: -0.1 }), Vec3.add(toe, { x: 0.0, y: 0.0, z: -0.1 }), 0.07),
+		# The tail, thick at the base.
+		limb(210, Cylinder, tail_base, tail_mid, 0.16),
+		limb(211, Cylinder, tail_mid, tail_tip, 0.1),
+		# The small forearms, tucked.
+		limb(212, Cube, Vec3.add(shoulder, { x: 0.0, y: 0.0, z: 0.1 }), Vec3.add(paw, { x: 0.0, y: 0.0, z: 0.08 }), 0.05),
+		limb(213, Cube, Vec3.add(shoulder, { x: 0.0, y: 0.0, z: -0.1 }), Vec3.add(paw, { x: 0.0, y: 0.0, z: -0.08 }), 0.05),
+	].map(|draw| Draw({ ..draw, pos: Vec3.add(root, Vec3.scale(draw.pos, drawn_size)), scale: Vec3.scale(draw.scale, drawn_size), tint: { r: fur.r * light.r, g: fur.g * light.g, b: fur.b * light.b } }))
+}
+
+## A sphere whose long axis (its y) lies along `axis`.
+blob : U64, Vocabulary.Vec3, Vocabulary.Vec3, Vocabulary.Vec3 -> Vocabulary.Draw
+blob = |id, centre, axis, size| turned(id, Sphere, centre, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, Vec3.normalize(axis)), size)
+
+## A box or a cylinder from `a` to `b`, `width` thick.
+limb : U64, Mesh.Primitive, Vocabulary.Vec3, Vocabulary.Vec3, F32 -> Vocabulary.Draw
+limb = |id, shape, a, b, width| {
+	span = Vec3.sub(b, a)
+	length = Vec3.length(span)
+	turned(id, shape, Vec3.scale(Vec3.add(a, b), 0.5), Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, Vec3.normalize(span)), { x: width, y: length, z: width })
+}
+
+turned : U64, Mesh.Primitive, Vocabulary.Vec3, Quat.Quat, Vocabulary.Vec3 -> Vocabulary.Draw
+turned = |id, shape, pos, rot, scale| { ..Draw.default, id, mesh: Mesh.primitive(shape), pos, rot, scale }
+
+## A smooth bump of height 1 at `at`, `width` wide either side.
+bell : F32, F32, F32 -> F32
+bell = |t, at, width| {
+	d = (t - at) / width
+	F32.max(0.0, 1.0 - d * d)
+}
+
+mix : F32, F32, F32 -> F32
+mix = |a, b, t| a + (b - a) * t
+
+mix_vec : Vocabulary.Vec3, Vocabulary.Vec3, F32 -> Vocabulary.Vec3
+mix_vec = |a, b, t| { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), z: mix(a.z, b.z, t) }
+
+## A red kangaroo's fur, deep enough to stand out against the dry grass.
+fur : Vocabulary.Rgb
+fur = { r: 0.46, g: 0.22, b: 0.11 }
+
+# It reaches the road's middle and sits there, looking.
+expect {
+	pose = pose_at(sits_at + 2.0)
+	pose.x == 0.0 and pose.upright > 0.99 and pose.look > 0.9
+}
+
+# Bounding, it leaves the ground between landings.
+expect {
+	pose = pose_at(sits_at - 1.0 - hop_time / 2.0)
+	pose.bounding and pose.rise > 0.0
+}
+
+expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 14

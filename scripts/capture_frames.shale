@@ -20,7 +20,10 @@
 --     (scripts/capture/gaps.js);
 --   probe=pond saves frames of the zebra crossing in front of the duck pond,
 --     the pond near, and dusk, with the frame readout over the pond view
---     (scripts/capture/pond.js).
+--     (scripts/capture/pond.js);
+--   probe=kangaroo presses 6 and saves eight frames in a row, then one every
+--     1.5 s for 36 s, through the kangaroo's crossing
+--     (scripts/capture/kangaroo.js).
 -- What it posts lands in build/capture-out, and the frames in
 -- build:shots/<shots>/ as <label>-<name>.png. `web=` loads another built
 -- page folder than build/web, such as an earlier published one.

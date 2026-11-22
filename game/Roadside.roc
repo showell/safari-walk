@@ -2,6 +2,7 @@ import Assets
 import Daylight
 import Grass
 import Lattice
+import Kangaroo
 import Pond
 import Ground
 import linalg.Quat
@@ -59,7 +60,7 @@ Roadside := [].{
 				tint: Daylight.dusk_tint(moment),
 			}
 		},
-	).keep_if(|draw| Pond.clear(draw.pos.x, draw.pos.z, 3.0)).map(|draw| Draw(draw))
+	).keep_if(|draw| Pond.clear(draw.pos.x, draw.pos.z, 3.0) and Kangaroo.clear(draw.pos.z)).map(|draw| Draw(draw))
 
 	## Grass tufts on both verges, thickest near the road, out to about 90
 	## metres ahead; past that the ground's own paint stands for the grass. A

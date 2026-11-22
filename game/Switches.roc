@@ -8,6 +8,7 @@ import pf.Vocabulary
 ## and `?fxaa=0` leaves the edges rough; `?lattice=0` draws the towers'
 ## thin members as they are, without the Lattice shader's widening;
 ## `?zebras=0` leaves out the zebras; `?pond=0` the duck pond and its ducks;
+## `?kangaroo=0` the kangaroo;
 ## `?grass=0`, `?shadows=0` and `?bloom=0` leave out the grass, the sun's
 ## shadows and the bloom. The page itself reads `?scale=`. Any other word is
 ## left alone.
@@ -19,6 +20,7 @@ Switches := [].{
 		lattice : Bool,
 		zebras : Bool,
 		pond : Bool,
+		kangaroo : Bool,
 		grass : Bool,
 		shadows : Bool,
 		bloom : Bool,
@@ -26,7 +28,7 @@ Switches := [].{
 
 	## Everything on: no MSAA, and the post pass.
 	all_on : Choices
-	all_on = { samples: Off, antialias: Bool.True, lattice: Bool.True, zebras: Bool.True, pond: Bool.True, grass: Bool.True, shadows: Bool.True, bloom: Bool.True }
+	all_on = { samples: Off, antialias: Bool.True, lattice: Bool.True, zebras: Bool.True, pond: Bool.True, kangaroo: Bool.True, grass: Bool.True, shadows: Bool.True, bloom: Bool.True }
 
 	from_args : List(Str) -> Choices
 	from_args = |args| {
@@ -35,6 +37,7 @@ Switches := [].{
 		lattice: !args.contains("lattice=0"),
 		zebras: !args.contains("zebras=0"),
 		pond: !args.contains("pond=0"),
+		kangaroo: !args.contains("kangaroo=0"),
 		grass: !args.contains("grass=0"),
 		shadows: !args.contains("shadows=0"),
 		bloom: !args.contains("bloom=0"),
