@@ -5,6 +5,7 @@ import Assets
 import Daylight
 import Grass
 import Lattice
+import Pond
 import Roadside
 import Switches
 import Walk
@@ -50,8 +51,8 @@ init = |config| {
 loaded : Model, Str, Manifest -> Model
 loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manifest) }
 
-## 1, 2 and 3 jump to the first zebra's crossing, sunset and dusk, and 4 to the near
-## radio mast. Space stops and starts the walk, and with it the walk's clock: the
+## 1, 2 and 3 jump to the first zebra's crossing, sunset and dusk, 4 to the near
+## radio mast, and 5 to where the first zebra crosses in front of the duck pond. Space stops and starts the walk, and with it the walk's clock: the
 ## grass, the zebras and the aviation lamps stand still until it walks on.
 step : Model, Vocabulary.Input, Vocabulary.QueryResults, F32 -> { model : Model, commands : List(Command) }
 step = |model, input, _results, dt| {
@@ -63,6 +64,7 @@ step = |model, input, _results, dt| {
 		else if (Key.pressed(input, Num2)) 200.0
 		else if (Key.pressed(input, Num3)) 260.0
 		else if (Key.pressed(input, Num4)) 95.0
+		else if (Key.pressed(input, Num5)) 36.0
 		else match moving {
 			Walking => Walk.walked_after(model.walked, dt)
 			Standing => model.walked
@@ -103,11 +105,12 @@ view = |model| {
 			Roadside.towers(model.ids, moment, { seconds: model.seconds, lattice: model.switches.lattice }),
 			if (model.switches.zebras) Zebra.nodes(model.ids, { walked: model.walked, seconds: model.seconds, moment }) else [],
 			Warm.nodes(model.ids, { seconds: model.seconds, held: model.held, eye: camera.eye }),
+			if (model.switches.pond) Pond.nodes({ seconds: model.seconds, moment }) else [],
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked), bloom: model.switches.bloom }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.
 		shadow: { ..Shadow.balanced, distance: 70.0, normal_bias: 0.08 },
-		shader_values: [Grass.scene(Assets.pack, { wind: 1.0, clock: model.seconds }), Lattice.scene(Assets.pack, { eye: camera.eye, pixel_angle })],
+		shader_values: [Grass.scene(Assets.pack, { wind: 1.0, clock: model.seconds }), Lattice.scene(Assets.pack, { eye: camera.eye, pixel_angle }), Pond.values(model.seconds)],
 		post: if (model.switches.antialias) [Post.after_tone_map(Antialias.draw(Assets.pack, Antialias.draw_default))] else [],
 	}
 }

@@ -18,15 +18,15 @@ Ground := [].{
 	scene = |pack, _values| { shader: asset(pack), scope: Scene, parameters: [], textures: [] }
 
 	## Numeric Material values. Start from material_default for declared defaults.
-	MaterialParameters : { road_half_width : F32 }
+	MaterialParameters : { road_half_width : F32, pond : Shader.Vec3 }
 
 	## Declared numeric defaults for Material scope.
 	material_default : MaterialParameters
-	material_default = { road_half_width: 2.2 }
+	material_default = { road_half_width: 2.2, pond: { x: 0.0, y: 0.0, z: 0.0 } }
 
 	## Assign numeric values only to Material scope.
 	material : Str, MaterialParameters -> Shader.Values
-	material = |pack, values| { shader: asset(pack), scope: Material, parameters: [{ name: "road_half_width", value: Scalar(values.road_half_width) }], textures: [] }
+	material = |pack, values| { shader: asset(pack), scope: Material, parameters: [{ name: "road_half_width", value: Scalar(values.road_half_width) }, { name: "pond", value: Vector3(values.pond) }], textures: [] }
 
 	## Numeric Draw values. Start from draw_default for declared defaults.
 	DrawParameters : {}

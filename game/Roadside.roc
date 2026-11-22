@@ -2,6 +2,7 @@ import Assets
 import Daylight
 import Grass
 import Lattice
+import Pond
 import Ground
 import linalg.Quat
 import mesh.Mesh
@@ -24,7 +25,7 @@ import pf.Vocabulary
 Roadside := [].{
 
 	## The ground: one wide plane whose Surface shader paints the dry grass
-	## and the dirt road down its middle. It casts no shadow: nothing lies
+	## and the dirt road down its middle, and wet mud round the duck pond. It casts no shadow: nothing lies
 	## under it, and drawing the whole plane into both shadow maps was 40
 	## percent of the shadow passes' time.
 	ground : Vocabulary.Node
@@ -35,7 +36,7 @@ Roadside := [].{
 		pos: { x: 0.0, y: 0.0, z: -350.0 },
 		scale: { x: 1800.0, y: 1.0, z: 1800.0 },
 		casts_shadow: Bool.False,
-		material: Material.surface(Ground.material(Assets.pack, Ground.material_default)),
+		material: Material.surface(Ground.material(Assets.pack, { ..Ground.material_default, pond: Pond.place })),
 	})
 
 	## Twenty conifers a tile, ten to a side, at steady but uneven spacing,
@@ -58,7 +59,7 @@ Roadside := [].{
 				tint: Daylight.dusk_tint(moment),
 			}
 		},
-	).map(|draw| Draw(draw))
+	).keep_if(|draw| Pond.clear(draw.pos.x, draw.pos.z, 3.0)).map(|draw| Draw(draw))
 
 	## Grass tufts on both verges, thickest near the road, out to about 90
 	## metres ahead; past that the ground's own paint stands for the grass. A
@@ -98,7 +99,7 @@ Roadside := [].{
 					material: grass_material,
 				}
 			},
-		).keep_if(|draw| draw.scale.x > 0.0).map(|draw| Draw(draw))
+		).keep_if(|draw| draw.scale.x > 0.0 and Pond.grass_clear(draw.pos.x, draw.pos.z)).map(|draw| Draw(draw))
 	}
 
 	## The tufts' material: the Grass shader, both faces, cut out where the
@@ -226,7 +227,11 @@ unit_hash = |i, salt| {
 	spread.shr_zf_wrap(40).to_f32() / 16777216.0
 }
 
-expect Roadside.trees(Assets.unloaded, Daylight.moment_at(0.0), 0.0).len() == 20
+# Twenty trees a tile, less any that would stand in the duck pond.
+expect {
+	count = Roadside.trees(Assets.unloaded, Daylight.moment_at(0.0), 0.0).len()
+	count >= 18 and count <= 20
+}
 
 # An item stays put until it is `behind` metres behind the walker, then
 # stands a tile further on, in the next lap.

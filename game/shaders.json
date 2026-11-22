@@ -24,6 +24,13 @@
           "scope": "Material",
           "stage": "fragment",
           "default": [2.2]
+        },
+        {
+          "name": "pond",
+          "type": "Vec3",
+          "scope": "Material",
+          "stage": "fragment",
+          "default": [0, 0, 0]
         }
       ]
     },
@@ -50,6 +57,22 @@
           "stage": "vertex",
           "default": [0.00182]
         }
+      ]
+    },
+    {
+      "name": "Water",
+      "kind": "surface",
+      "max_displacement": 0,
+      "skinning": false,
+      "instancing": false,
+      "surface": "shaders/water.frag.glsl",
+      "parameters": [
+        { "name": "clock", "type": "F32", "scope": "Scene", "stage": "fragment", "default": [0] },
+        { "name": "pond", "type": "Vec3", "scope": "Scene", "stage": "fragment", "default": [0, 0, 0] },
+        { "name": "duck_a", "type": "Vec3", "scope": "Scene", "stage": "fragment", "default": [0, 0, 0] },
+        { "name": "duck_b", "type": "Vec3", "scope": "Scene", "stage": "fragment", "default": [0, 0, 0] },
+        { "name": "duck_c", "type": "Vec3", "scope": "Scene", "stage": "fragment", "default": [0, 0, 0] },
+        { "name": "duck_d", "type": "Vec3", "scope": "Scene", "stage": "fragment", "default": [0, 0, 0] }
       ]
     },
     {
