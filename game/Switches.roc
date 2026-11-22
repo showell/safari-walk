@@ -2,8 +2,10 @@ import pf.Vocabulary
 
 ## What the page's URL turns off, to find what a frame's time goes to: each
 ## word of `Config.args` is one URL parameter (on the web, Rocco passes the
-## query as the args). `?msaa=1` draws without MSAA (WebGPU offers only 1
-## or 4 samples, so there is no 2x);
+## query as the args). The walk draws without MSAA and smooths its edges
+## in a post pass (Antialias); `?msaa=4` draws with 4x MSAA and no post
+## pass instead, as rounds 1 to 4 did (WebGPU offers only 1 or 4 samples),
+## and `?fxaa=0` leaves the edges rough;
 ## `?grass=0`, `?shadows=0` and `?bloom=0` leave out the grass, the sun's
 ## shadows and the bloom. The page itself reads `?scale=`. Any other word is
 ## left alone.
@@ -11,18 +13,20 @@ Switches := [].{
 
 	Choices : {
 		samples : Vocabulary.Msaa,
+		antialias : Bool,
 		grass : Bool,
 		shadows : Bool,
 		bloom : Bool,
 	}
 
-	## Everything on, at 4x MSAA.
+	## Everything on: no MSAA, and the post pass.
 	all_on : Choices
-	all_on = { samples: X4, grass: Bool.True, shadows: Bool.True, bloom: Bool.True }
+	all_on = { samples: Off, antialias: Bool.True, grass: Bool.True, shadows: Bool.True, bloom: Bool.True }
 
 	from_args : List(Str) -> Choices
 	from_args = |args| {
-		samples: if (args.contains("msaa=1")) Off else X4,
+		samples: if (args.contains("msaa=4")) X4 else Off,
+		antialias: !args.contains("msaa=4") and !args.contains("fxaa=0"),
 		grass: !args.contains("grass=0"),
 		shadows: !args.contains("shadows=0"),
 		bloom: !args.contains("bloom=0"),
@@ -31,4 +35,6 @@ Switches := [].{
 
 expect Switches.from_args([]) == Switches.all_on
 
-expect Switches.from_args(["grass=0", "msaa=1", "scale=0.5"]) == { ..Switches.all_on, samples: Off, grass: Bool.False }
+expect Switches.from_args(["grass=0", "scale=0.5"]) == { ..Switches.all_on, grass: Bool.False }
+
+expect Switches.from_args(["msaa=4"]) == { ..Switches.all_on, samples: X4, antialias: Bool.False }

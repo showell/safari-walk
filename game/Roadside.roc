@@ -66,14 +66,16 @@ Roadside := [].{
 	##
 	## The tufts are most of what the GPU draws (two thirds of the main
 	## pass, measured in Firefox), so they reach only as far as they show: at
-	## 90 metres a tuft is a few pixels high, in the haze. They stand at even
+	## 90 metres a tuft is a few pixels high, in the haze; past 45 metres
+	## every other pair of tufts shrinks away over 10 metres, so the far
+	## verge holds half as many, and a tuft of no size is not drawn at all.
+	## They stand at even
 	## steps down their tile, each a little off its step, and are listed
 	## nearest first: the host keeps that order within each shape's instanced
 	## draw, so the GPU's depth test skips the hidden parts of farther tufts
 	## instead of shading them.
 	grass : Assets.Ids, F32 -> List(Vocabulary.Node)
 	grass = |ids, walked| {
-		material = { ..Material.surface(Grass.material(Assets.pack, Grass.material_default)), properties: [DoubleSided(Bool.True), Alpha(Mask(0.3))] }
 		nearest = nearest_tuft(walked)
 		List.repeat({}, grass_count).map_with_index(
 			|_, j| {
@@ -81,20 +83,27 @@ Roadside := [].{
 				side = if (i % 2 == 0) -1.0 else 1.0
 				{ along, lap } = placed(walked, tuft_offset(i), grass_tile)
 				copy = i + grass_count * lap
-				grown = F32.max(0.0, F32.min(1.0, (grass_tile - behind - (along - walked)) / 20.0))
-				Draw({
+				ahead = along - walked
+				grown = F32.max(0.0, F32.min(1.0, (grass_tile - behind - ahead) / 20.0))
+				thinned = if (i % 4 < 2) 1.0 else F32.max(0.0, F32.min(1.0, (thin_until - ahead) / 10.0))
+				{
 					..Draw.default,
 					id: 100000 + copy,
 					mesh: shape_of(ids.grasses, i // 2 + lap),
 					pos: { x: side * (2.4 + 14.0 * unit_hash(copy, 5) * unit_hash(copy, 6)), y: 0.0, z: -along },
 					rot: Quat.from_yaw(6.2831853 * unit_hash(copy, 8)),
-					scale: uniform(grown * (0.45 + 0.4 * unit_hash(copy, 9))),
+					scale: uniform(grown * thinned * (0.45 + 0.4 * unit_hash(copy, 9))),
 					casts_shadow: Bool.False,
-					material,
-				})
+					material: grass_material,
+				}
 			},
-		)
+		).keep_if(|draw| draw.scale.x > 0.0).map(|draw| Draw(draw))
 	}
+
+	## The tufts' material: the Grass shader, both faces, cut out where the
+	## blades are thin.
+	grass_material : Material.Override
+	grass_material = { ..Material.surface(Grass.material(Assets.pack, Grass.material_default)), properties: [DoubleSided(Bool.True), Alpha(Mask(0.3))] }
 
 	## Three broadcast towers, from scripts/tower/make_towers.roc: a guyed
 	## mast beside the road, a self-supporting tower farther on to the left,
@@ -141,6 +150,11 @@ tile = 200.0
 
 grass_tile : F32
 grass_tile = 100.0
+
+## Where the far verge's thinning ends: every other pair of tufts is gone
+## past this many metres ahead.
+thin_until : F32
+thin_until = 55.0
 
 behind : F32
 behind = 8.0
@@ -213,7 +227,11 @@ expect placed(39.0, 30.0, tile) == { along: 230.0, lap: 2 }
 expect placed(0.0, 2.0, tile).along == 2.0
 expect placed(39.0, 30.0, grass_tile) == { along: 130.0, lap: 2 }
 
-expect Roadside.grass(Assets.unloaded, 0.0).len() == 700
+# About 45 metres of full grass and 40 of half, less the last tufts growing in.
+expect {
+	count = Roadside.grass(Assets.unloaded, 0.0).len()
+	count > 450 and count < 600
+}
 
 # The tufts are listed nearest first: the first stands just behind the
 # walker, and the last near the far end of the grass.

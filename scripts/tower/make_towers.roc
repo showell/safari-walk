@@ -152,7 +152,7 @@ tower_faces = |spec| {
 	}
 	for level in spec.guy_levels {
 		for k in upto(3) {
-			$faces = $faces.concat(member(leg(spec, k, level * height), anchor(spec, k), 0.06, grey))
+			$faces = $faces.concat(member(leg(spec, k, level * height), anchor(spec, k), guy_width, grey))
 		}
 	}
 	if !(spec.guy_levels.is_empty()) {
@@ -438,6 +438,12 @@ hex = |bytes| {
 	}
 	Str.from_utf8_lossy($out.append(10))
 }
+
+## A guy wire's width in metres: twice a real guy's, so that a far wire,
+## thinner than a pixel, still covers enough of one to draw unbroken; the
+## walk smooths its edges in a post pass, without MSAA's extra samples.
+guy_width : F32
+guy_width = 0.12
 
 ## 0 up to `n - 1`.
 upto : U64 -> List(U64)

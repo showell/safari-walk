@@ -1,15 +1,18 @@
 app [init, launch, loaded, step, view] { linalg: "../rocco-engine/packages/linalg/main.roc", mesh: "../rocco-engine/packages/mesh/main.roc", pf: platform "../rocco-engine/platform/main.roc", roc: "0.1.0-rc1" }
 
+import Antialias
 import Assets
 import Daylight
 import Grass
 import Roadside
 import Switches
 import Walk
+import Warm
 import Zebra
 import pf.Config
 import pf.Key
 import pf.Launch
+import pf.Post
 import pf.Scene
 import pf.Shadow
 import pf.Vocabulary exposing [Command, Manifest]
@@ -85,11 +88,13 @@ view = |model| {
 			if (model.switches.grass) Roadside.grass(model.ids, model.walked) else [],
 			Roadside.towers(model.ids, moment, model.seconds),
 			Zebra.nodes(model.ids, { walked: model.walked, seconds: model.seconds, moment }),
+			Warm.nodes(model.ids, { seconds: model.seconds, eye: camera.eye }),
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked), bloom: model.switches.bloom }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.
 		shadow: { ..Shadow.balanced, distance: 70.0, normal_bias: 0.08 },
 		shader_values: [Grass.scene(Assets.pack, { wind: 1.0, clock: model.seconds })],
+		post: if (model.switches.antialias) [Post.after_tone_map(Antialias.draw(Assets.pack, Antialias.draw_default))] else [],
 	}
 }
 

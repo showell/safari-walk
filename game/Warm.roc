@@ -1,0 +1,52 @@
+import Assets
+import Roadside
+import linalg.Quat
+import pf.Draw
+import pf.Pose
+import pf.Vocabulary
+
+## For the walk's first half second, one of everything the walk draws,
+## close in front of the eye: the zebra twice (near and far, so both shadow
+## maps take its skinned shadow), each conifer and grass shape, and both
+## towers. The loading line still covers the page then, and the walk's own
+## fade from black has barely begun. A browser or GPU driver that finishes a
+## pipeline the first time something draws with it does that here, not the
+## moment the first zebra comes near mid-walk.
+Warm := [].{
+
+	nodes : Assets.Ids, { seconds : F32, eye : Vocabulary.Vec3 } -> List(Vocabulary.Node)
+	nodes = |ids, { seconds, eye }|
+		if (seconds >= warm_seconds) []
+		else {
+			at = |side, ahead| { x: eye.x + side, y: 0.0, z: eye.z - ahead }
+			zebras = [6.0, 40.0].map_with_index(
+				|ahead, i| Draw({
+					..Draw.default,
+					id: 30 + i,
+					mesh: ids.zebra,
+					pos: at(1.5, ahead),
+					rot: Quat.from_yaw(1.5707964),
+					scale: { x: 0.22, y: 0.22, z: 0.22 },
+					pose: Pose.still(ids.zebra_walk.clip, 0.0),
+				}),
+			)
+			trees = ids.trees.map_with_index(
+				|mesh, i| Draw({ ..Draw.default, id: 33 + i, mesh, pos: at(-3.0 + 3.0 * i.to_f32(), 12.0) }),
+			)
+			tufts = ids.grasses.map_with_index(
+				|mesh, i| Draw({ ..Draw.default, id: 36 + i, mesh, pos: at(-1.0 + i.to_f32(), 4.0), casts_shadow: Bool.False, material: Roadside.grass_material }),
+			)
+			towers = [ids.mast, ids.tower].map_with_index(
+				|mesh, i| Draw({ ..Draw.default, id: 39 + i, mesh, pos: at(-8.0 + 16.0 * i.to_f32(), 30.0), casts_shadow: Bool.False }),
+			)
+			List.join([zebras, trees, tufts, towers])
+		}
+}
+
+## How long the warm-up lasts, in seconds of the walk's clock.
+warm_seconds : F32
+warm_seconds = 0.5
+
+expect Warm.nodes(Assets.unloaded, { seconds: 1.0, eye: { x: 0.0, y: 1.65, z: 0.0 } }).is_empty()
+
+expect Warm.nodes(Assets.unloaded, { seconds: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 } }).len() == 4

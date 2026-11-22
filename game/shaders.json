@@ -3,6 +3,14 @@
   "meshes": [],
   "shaders": [
     {
+      "name": "Antialias",
+      "kind": "post",
+      "post": "shaders/antialias.glsl",
+      "inputs": ["scene_colour"],
+      "locations": ["after_tone_map"],
+      "parameters": []
+    },
+    {
       "name": "Ground",
       "kind": "surface",
       "max_displacement": 0,
