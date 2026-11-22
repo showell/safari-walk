@@ -5,7 +5,13 @@
 --     and saves a frame at each moment of the walk as it plays, with how much
 --     the picture changed since the last (scripts/capture/timeline.js);
 --   probe=capture presses 1, 2 and 3 and saves each moment's frame and frame
---     times (scripts/capture/capture.js).
+--     times (scripts/capture/capture.js);
+--   probe=perf walks, then presses 4, 1, 2 and 3, and measures each frame's
+--     engine CPU time, passes, draws, triangles and pipelines made
+--     (scripts/capture/perf.js); its perf.json is printed as one line a
+--     stretch of the walk;
+--   probe=readout presses F and records the frame readout every second
+--     (scripts/capture/readout.js).
 -- What it posts lands in build/capture-out, and the frames in
 -- build:shots/<shots>/ as <label>-<name>.png. `web=` loads another built
 -- page folder than build/web, such as an earlier published one.
@@ -49,6 +55,36 @@ for p in glob(out .. "/*.png") do
   copy(p, shot)
   print("frame", shot)
 end
+-- A summary's field, or "-" for a stretch with too few frames.
+function perf_cell(s, k, f)
+  if not has_key(s, k) then return "-" end
+  return s[k][f]
+end
+
+function perf_report(p)
+  local r = json_read(read(p))
+  if not has_key(r, "segments") then print(read(p)) return end
+  print("ready at " .. r.ready_at_ms .. " ms; adapter features: " .. join(r.features, " "))
+  local rows = {}
+  for name in {"walk", "tower", "zebra", "sunset", "dusk"} do
+    local s = r.segments[name]
+    push(rows, {stretch = name, frames = s.frames, gap_p50 = perf_cell(s, "gap_ms", "p50"), gap_max = perf_cell(s, "gap_ms", "max"),
+      cpu_mean = perf_cell(s, "cpu_ms", "mean"), cpu_max = perf_cell(s, "cpu_ms", "max"), gpu_p50 = perf_cell(s, "gpu_ms", "p50"), gpu_max = perf_cell(s, "gpu_ms", "max"), passes = perf_cell(s, "passes", "p50"), draws = perf_cell(s, "draws", "p50"),
+      shadow_draws = perf_cell(s, "shadow_draws", "p50"), instances = perf_cell(s, "instances", "p50"), triangles = perf_cell(s, "triangles", "p50"),
+      shadow_tris = perf_cell(s, "shadow_triangles", "p50"), pipes_set = perf_cell(s, "pipelines_set", "p50"), buf_bytes = perf_cell(s, "buffer_bytes", "p50"), made = s.made})
+  end
+  print(table(rows, {"stretch", "frames", "gap_p50", "gap_max", "cpu_mean", "cpu_max", "gpu_p50", "gpu_max", "passes", "draws", "shadow_draws", "instances", "triangles", "shadow_tris", "pipes_set", "buf_bytes", "made"}))
+  for name in keys(r.passes_by_segment) do print("passes " .. name .. ": " .. r.passes_by_segment[name]) end
+  for name in {"walk", "tower", "zebra", "sunset", "dusk"} do
+    local g = r.segments[name].gpu_passes_mean_ms
+    local parts = {}
+    for k in keys(g) do push(parts, k .. " " .. g[k]) end
+    print("gpu ms a frame, " .. name .. ": " .. join(parts, ", "))
+  end
+  for m in r.made_after_ready do print("made after ready: " .. m.what .. " " .. m.label .. " " .. get(m, "size", "") .. " in " .. m.segment .. " at " .. m.at_ms .. " ms, call " .. m.call_ms .. " ms") end
+  for l in r.lines do print("console: " .. l) end
+end
 for p in glob(out .. "/*.json") do
-  if basename(p) ~= "done.json" then print("== " .. basename(p)) print(read(p)) end
+  if basename(p) == "perf.json" then perf_report(p)
+  elseif basename(p) ~= "done.json" then print("== " .. basename(p)) print(read(p)) end
 end

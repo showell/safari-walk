@@ -59,6 +59,9 @@ Daylight := [].{
 	## `shown` scales the exposure, from 0 (black) to 1, for the fade at
 	## each end of the road. The host takes an exposure of 0 as 1, so black
 	## is a small exposure instead.
+	## The blend never falls below `least_blend`, so the host makes its blend
+	## pipeline and targets in the first frame, behind the loading line,
+	## rather than the moment the sun starts down, mid-walk.
 	environment : Moment, Assets.Ids, F32 -> Vocabulary.Environment
 	environment = |moment, ids, shown| {
 		afternoon_haze = { r: 0.50, g: 0.58, b: 0.70 }
@@ -66,7 +69,7 @@ Daylight := [].{
 		{
 			..Environment.default,
 			sky: ids.afternoon_sky,
-			sky_blend: { to: ids.dusk_sky, amount: moment.dusk_share },
+			sky_blend: { to: ids.dusk_sky, amount: F32.max(least_blend, moment.dusk_share) },
 			clear: dusk_haze,
 			tone_map: Aces,
 			exposure: F32.max(0.001, shown * (1.1 + 0.45 * moment.dusk_share)),
@@ -106,6 +109,10 @@ Daylight := [].{
 
 sun_disc_id : U64
 sun_disc_id = 9
+
+## A share of the dusk sky too small to see: a 256th.
+least_blend : F32
+least_blend = 0.00390625
 
 degrees : F32 -> F32
 degrees = |angle| angle * 3.1415927 / 180.0

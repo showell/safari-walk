@@ -13,13 +13,13 @@ import pf.Vocabulary
 ## conifers, grass on both verges, and three broadcast towers whose aviation
 ## lamps blink.
 ##
-## The trees and the grass repeat every `tile` metres of road: each item has
-## its place in a tile, and stands in the copy of the tile that puts it
-## between `behind` metres behind the walker and the rest of the tile ahead.
-## Each copy (a lap) gets its own shape, offset, turn and size, and its own
-## draw id, so the host never pairs an item that went behind with its next
-## copy far ahead. However long the road, the draws stay 20 trees and 1,400
-## tufts.
+## The trees repeat every `tile` metres of road, and the grass every
+## `grass_tile`: each item has its place in a tile, and stands in the copy of
+## the tile that puts it between `behind` metres behind the walker and the
+## rest of the tile ahead. Each copy (a lap) gets its own shape, offset, turn
+## and size, and its own draw id, so the host never pairs an item that went
+## behind with its next copy far ahead. However long the road, the draws stay
+## 20 trees and 700 tufts.
 Roadside := [].{
 
 	## The ground: one wide plane whose Surface shader paints the dry grass
@@ -41,7 +41,7 @@ Roadside := [].{
 	trees = |ids, moment, walked| List.repeat({}, tree_count).map_with_index(
 		|_, i| {
 			side = if (i % 2 == 0) -1.0 else 1.0
-			{ along, lap } = placed(walked, i.to_f32() * 10.0 + 5.0 * unit_hash(i, 2))
+			{ along, lap } = placed(walked, i.to_f32() * 10.0 + 5.0 * unit_hash(i, 2), tile)
 			copy = i + tree_count * lap
 			grown = F32.max(0.0, F32.min(1.0, (tile - behind - (along - walked)) / 24.0))
 			{
@@ -56,23 +56,36 @@ Roadside := [].{
 		},
 	).map(|draw| Draw(draw))
 
-	## Grass tufts on both verges, thickest near the road. The Grass shader
-	## bends them in the wind.
+	## Grass tufts on both verges, thickest near the road, out to about 90
+	## metres ahead; past that the ground's own paint stands for the grass. A
+	## tuft near the far end grows out of the ground over 20 metres, so none
+	## pops into view. The Grass shader bends them in the wind.
+	##
+	## The tufts are most of what the GPU draws (two thirds of the main
+	## pass, measured in Firefox), so they reach only as far as they show: at
+	## 90 metres a tuft is a few pixels high, in the haze. They stand at even
+	## steps down their tile, each a little off its step, and are listed
+	## nearest first: the host keeps that order within each shape's instanced
+	## draw, so the GPU's depth test skips the hidden parts of farther tufts
+	## instead of shading them.
 	grass : Assets.Ids, F32 -> List(Vocabulary.Node)
 	grass = |ids, walked| {
 		material = { ..Material.surface(Grass.material(Assets.pack, Grass.material_default)), properties: [DoubleSided(Bool.True), Alpha(Mask(0.3))] }
+		nearest = nearest_tuft(walked)
 		List.repeat({}, grass_count).map_with_index(
-			|_, i| {
+			|_, j| {
+				i = (j + nearest) % grass_count
 				side = if (i % 2 == 0) -1.0 else 1.0
-				{ along, lap } = placed(walked, tile * unit_hash(i, 7))
+				{ along, lap } = placed(walked, tuft_offset(i), grass_tile)
 				copy = i + grass_count * lap
+				grown = F32.max(0.0, F32.min(1.0, (grass_tile - behind - (along - walked)) / 20.0))
 				Draw({
 					..Draw.default,
 					id: 100000 + copy,
 					mesh: shape_of(ids.grasses, i // 2 + lap),
 					pos: { x: side * (2.4 + 14.0 * unit_hash(copy, 5) * unit_hash(copy, 6)), y: 0.0, z: -along },
 					rot: Quat.from_yaw(6.2831853 * unit_hash(copy, 8)),
-					scale: uniform(0.45 + 0.4 * unit_hash(copy, 9)),
+					scale: uniform(grown * (0.45 + 0.4 * unit_hash(copy, 9))),
 					casts_shadow: Bool.False,
 					material,
 				})
@@ -117,20 +130,24 @@ Roadside := [].{
 	}
 }
 
-## The length of road after which the trees and grass repeat, and how far
-## behind the walker an item stays before it moves to the next copy ahead.
+## The length of road after which the trees repeat, the same for the
+## grass, and how far behind the walker an item stays before it moves to the
+## next copy ahead.
 tile : F32
 tile = 200.0
+
+grass_tile : F32
+grass_tile = 100.0
 
 behind : F32
 behind = 8.0
 
-## Where an item whose place in its tile is `offset` metres stands, as
-## metres down the road, and which copy of the tile it is in.
-placed : F32, F32 -> { along : F32, lap : U64 }
-placed = |walked, offset| {
-	lap = 0.0 - (offset + behind - walked).div_floor_by(tile)
-	{ along: offset + lap * tile, lap: (lap + 1.0).to_u64_wrap() }
+## Where an item whose place in its tile of `length` metres is `offset`
+## metres stands, as metres down the road, and which copy of the tile it is in.
+placed : F32, F32, F32 -> { along : F32, lap : U64 }
+placed = |walked, offset, length| {
+	lap = 0.0 - (offset + behind - walked).div_floor_by(length)
+	{ along: offset + lap * length, lap: (lap + 1.0).to_u64_wrap() }
 }
 
 ## Whether the aviation lamps are on at `seconds`: 0.6 seconds in every 1.6.
@@ -148,8 +165,23 @@ mast_top = 95.35
 tree_count : U64
 tree_count = 20
 
+## Where tuft `i` stands in its tile: its step down the tile, moved by up to
+## 0.4 of a step either way.
+tuft_offset : U64 -> F32
+tuft_offset = |i| grass_tile * (i.to_f32() + 0.1 + 0.8 * unit_hash(i, 7)) / grass_count.to_f32()
+
+## The tuft whose step is the first ahead of the point `behind` metres back,
+## where the tufts' laps change: the nearest tuft still standing.
+nearest_tuft : F32 -> U64
+nearest_tuft = |walked| {
+	back = walked - behind
+	into = back - grass_tile * back.div_floor_by(grass_tile)
+	step = (into * grass_count.to_f32() / grass_tile).to_u64_wrap() % grass_count
+	if (tuft_offset(step) < into) (step + 1) % grass_count else step
+}
+
 grass_count : U64
-grass_count = 1400
+grass_count = 700
 
 uniform : F32 -> Vocabulary.Vec3
 uniform = |size| { x: size, y: size, z: size }
@@ -173,9 +205,29 @@ expect Roadside.trees(Assets.unloaded, Daylight.moment_at(0.0), 0.0).len() == 20
 
 # An item stays put until it is `behind` metres behind the walker, then
 # stands a tile further on, in the next lap.
-expect placed(0.0, 30.0) == { along: 30.0, lap: 1 } and placed(37.0, 30.0) == { along: 30.0, lap: 1 }
-expect placed(39.0, 30.0) == { along: 230.0, lap: 2 }
-expect placed(0.0, 2.0).along == 2.0
+expect placed(0.0, 30.0, tile) == { along: 30.0, lap: 1 } and placed(37.0, 30.0, tile) == { along: 30.0, lap: 1 }
+expect placed(39.0, 30.0, tile) == { along: 230.0, lap: 2 }
+expect placed(0.0, 2.0, tile).along == 2.0
+expect placed(39.0, 30.0, grass_tile) == { along: 130.0, lap: 2 }
+
+expect Roadside.grass(Assets.unloaded, 0.0).len() == 700
+
+# The tufts are listed nearest first: the first stands just behind the
+# walker, and the last near the far end of the grass.
+expect {
+	walked = 137.0
+	alongs = Roadside.grass(Assets.unloaded, walked).map(
+		|node| match node {
+			Draw(draw) => 0.0 - draw.pos.z - walked
+			_ => -1000.0
+		},
+	)
+	first = alongs.first() ?? 1000.0
+	last = alongs.last() ?? -1000.0
+	first > -9.0 and first < -7.0 and last > 90.0 and last < 92.0
+}
+
+expect List.repeat({}, 699).map_with_index(|_, i| tuft_offset(i) < tuft_offset(i + 1)).all(|ordered| ordered)
 
 expect List.repeat({}, 50).map_with_index(|_, i| unit_hash(i, 3)).all(|u| u >= 0.0 and u < 1.0)
 
