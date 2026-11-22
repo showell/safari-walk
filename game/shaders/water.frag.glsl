@@ -44,6 +44,12 @@ void rocco_surface(inout Surface surface, SurfaceInput data) {
     float distance = length(p - pond.xz);
     float shore = pond.y + (water_noise(p * 0.45) - 0.5) * 1.8;
     float water = 1.0 - smoothstep(shore - 1.0, shore, distance);
+    // Past the shore the plane must add nothing. The engine blends a
+    // surface premultiplied and scales only its diffuse light by the
+    // opacity, so the sky's reflection (scaled by `occlusion` below) and
+    // the sun's highlight (scaled by the base colour, in water.light.glsl)
+    // fade with the water too; otherwise the plane's square corners showed
+    // round the pond, ripples and all.
 
     vec2 slope = water_wave(p, vec2(0.8, 0.6), 0.55, 0.35, 0.012, clock)
         + water_wave(p, vec2(-0.45, 0.89), 1.3, 0.6, 0.006, clock)
@@ -57,9 +63,11 @@ void rocco_surface(inout Surface surface, SurfaceInput data) {
     // Deep water is dark; near the shore it shows the mud beneath.
     vec3 deep = vec3(0.012, 0.03, 0.028);
     vec3 shallow = vec3(0.07, 0.06, 0.035);
-    surface.base_colour = mix(shallow, deep, smoothstep(shore - 0.6, shore - 3.5, distance));
+    surface.base_colour = mix(shallow, deep, smoothstep(shore - 0.6, shore - 3.5, distance)) * water;
     surface.roughness = 0.24;
     surface.metallic = 0.0;
-    surface.occlusion = 0.4;
+    // The sky's reflection fades with the water at the shore, for the same
+    // reason (occlusion scales it).
+    surface.occlusion = 0.4 * water;
     surface.opacity = water * 0.94;
 }
