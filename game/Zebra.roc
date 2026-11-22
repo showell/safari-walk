@@ -8,8 +8,8 @@ import pf.Vocabulary
 
 ## Two zebras that walk across the road ahead, from left to right, each at
 ## a steady walk all the way. Each is timed by the walk down the road: the
-## first reaches the road's middle 11 seconds in, about 18 metres ahead of
-## the walker, and the second at sunset, far down the road. Before and after,
+## first reaches the road's middle when the walker is 44 metres down the
+## road, 18 metres from it, and the second at sunset, far down the road. Before and after,
 ## each is out on the plain, where the haze hides it.
 Zebra := [].{
 
@@ -21,20 +21,20 @@ Zebra := [].{
 				..Draw.default,
 				id: 20 + i,
 				mesh: ids.zebra,
-				pos: { x: zebra_speed * (Walk.seconds_in(walked) - crossing.middle_at), y: 0.0, z: crossing.z },
+				pos: { x: zebra_speed * (Walk.seconds_in(walked) - Walk.seconds_in(crossing.middle_walked)), y: 0.0, z: crossing.z },
 				rot: Quat.from_yaw(1.5707964),
 				scale: { x: model_scale, y: model_scale, z: model_scale },
 				tint: Daylight.dusk_tint(moment),
-				pose: Pose.still(ids.zebra_walk.clip, Pose.loop(seconds + crossing.middle_at, ids.zebra_walk.duration)),
+				pose: Pose.still(ids.zebra_walk.clip, Pose.loop(seconds + crossing.middle_walked, ids.zebra_walk.duration)),
 			})
 		},
 	)
 }
 
-## Where each zebra crosses, and the second of the walk when it is on the
-## road's middle.
-crossings : List({ z : F32, middle_at : F32 })
-crossings = [{ z: -62.0, middle_at: 11.0 }, { z: -274.0, middle_at: 62.0 }]
+## Where each zebra crosses, and how far the walker has walked when it is
+## on the road's middle (so a change of pace leaves it where it was).
+crossings : List({ z : F32, middle_walked : F32 })
+crossings = [{ z: -62.0, middle_walked: 44.0 }, { z: -274.0, middle_walked: 248.0 }]
 
 ## A zebra's walking pace in metres a second, which suits its Walk clip.
 zebra_speed : F32

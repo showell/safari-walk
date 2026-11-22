@@ -50,7 +50,9 @@ Daylight := [].{
 		colour = scale_colour(mix_colour(high_sun, { toward: low_sun, share: moment.dusk_share }), strength)
 		[
 			Light(if (shadows) Light.sun(Vec3.neg(toward_sun(moment)), colour) else Light.directional(Vec3.neg(toward_sun(moment)), colour)),
-			Light(Light.ambient(mix_colour({ r: 0.035, g: 0.04, b: 0.05 }, { toward: { r: 0.03, g: 0.03, b: 0.06 }, share: moment.dusk_share }))),
+			# The fill that lifts the shadows: a little more than the sky alone
+			# gives, so the shade under the trees keeps some detail.
+			Light(Light.ambient(mix_colour({ r: 0.06, g: 0.068, b: 0.082 }, { toward: { r: 0.05, g: 0.05, b: 0.095 }, share: moment.dusk_share }))),
 		]
 	}
 
@@ -73,7 +75,7 @@ Daylight := [].{
 			sky_blend: { to: ids.dusk_sky, amount: F32.max(least_blend, moment.dusk_share) },
 			clear: dusk_haze,
 			tone_map: Aces,
-			exposure: F32.max(0.001, shown * (1.1 + 0.45 * moment.dusk_share)),
+			exposure: F32.max(0.001, shown * (1.22 + 0.48 * moment.dusk_share)),
 			fog: { color: mix_colour(afternoon_haze, { toward: dusk_haze, share: moment.dusk_share }), start: 40.0, end: 340.0, amount: 0.4, sky: 0.12 },
 			bloom: { strength: if (bloom) 0.22 else 0.0, threshold: 1.4, knee: 0.6 },
 		}
@@ -103,7 +105,7 @@ Daylight := [].{
 	## alone leaves them too bright at dusk, as if lit from the afternoon sky.
 	dusk_tint : Moment -> Vocabulary.Rgb
 	dusk_tint = |moment| {
-		level = 1.0 - 0.55 * moment.dusk_share
+		level = 1.0 - 0.45 * moment.dusk_share
 		{ r: level, g: level, b: level }
 	}
 }

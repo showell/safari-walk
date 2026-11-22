@@ -31,13 +31,18 @@ Kangaroo := [].{
 }
 
 ## The road's z where it crosses, and the second of the walk when it reaches
-## the road's middle and sits up: the walker is then 26 m away, and 14 m
-## when it bounds off, so the walk never reaches it.
+## the road's middle and sits up: the walker is then 26 m away (104 m down
+## the road), and about 12 m when it bounds off, so the walk never reaches
+## it.
 crossing_z : F32
 crossing_z = -130.0
 
 sits_at : F32
-sits_at = 26.0
+sits_at = Walk.seconds_in(sits_walked)
+
+## How far the walker has walked when it sits up.
+sits_walked : F32
+sits_walked = 104.0
 
 ## How much larger than the body plan below it is drawn: a big red
 ## kangaroo, about 1.5 m sitting up.

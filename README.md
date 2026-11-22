@@ -16,8 +16,8 @@ paddle and the low sun glints, another zebra crosses at sunset, and three broadc
 way: a guyed mast beside the road, a self-supporting tower with microwave
 dishes farther on, and a tall mast far ahead against the sunset. Each is a
 red and white steel lattice whose aviation lamps blink and bloom at the top
-and down its legs. The walker jogs at 4 metres a second, so one walk down
-the 400 m road takes 100 seconds; at its end the picture fades to black and
+and down its legs. The walker jogs at 4.8 metres a second, so one walk down
+the 400 m road takes about 83 seconds; at its end the picture fades to black and
 the walk starts again in the afternoon. It plays no sound.
 
 The code was written by AI agents (Claude), under Steve Howell's supervision.
@@ -182,7 +182,7 @@ pair of tufts shrinks away, so the far verge holds half as many.
 ## The duck pond
 
 The pond lies on the right verge just past the first zebra's crossing, so
-the zebra crosses in front of it about 11 s in, and toward the low sun, so
+the zebra crosses in front of it 44 m down the road, and toward the low sun, so
 the water takes its glint. The water is a flat plane drawn by the Water
 Surface shader (`game/shaders/water.frag.glsl`): dark, smooth and not
 metallic, so Rocco's image-based light reflects the sky into it, most at a
@@ -212,7 +212,7 @@ pass and 7 to the shadow passes (`?pond=0` to compare).
 ## The kangaroo
 
 Past the pond a kangaroo bounds across the road from the left (it is not
-mentioned on the loading screen: a surprise). Halfway, about 26 s in with
+mentioned on the loading screen: a surprise). Halfway, 104 m down the road with
 the walker 26 m away, it sits up on its tail, turns its head to the
 walker's real place, holds three seconds, and bounds off to the right. No
 CC0 kangaroo model could be fetched, so it is Rocco's primitives, drawn

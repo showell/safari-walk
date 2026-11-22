@@ -11,10 +11,12 @@ Walk := [].{
 	road_length : F32
 	road_length = 400.0
 
-	## Walking pace, in metres a second: a jog, so the verges stream past,
-	## and one walk down the road still takes 100 seconds.
+	## Walking pace, in metres a second: a brisk jog, so the verges stream
+	## past; one walk down the road takes about 83 seconds. What happens on
+	## the road (the zebras, the pond, the kangaroo, the sunset) is placed by
+	## the walker's distance, so a change of pace moves none of it.
 	pace : F32
-	pace = 4.0
+	pace = 4.8
 
 	## The walked distance after `seconds` more, back to the start past the end.
 	walked_after : F32, F32 -> F32
@@ -54,10 +56,11 @@ Walk := [].{
 
 }
 
-## Metres from one footfall to the next: a jogger's stride, about three
-## footfalls a second at the pace.
+## Metres from one footfall to the next: a faster jogger's longer stride,
+## about 3.3 footfalls a second at the pace (the bob and the roll follow
+## the footfalls).
 step_length : F32
-step_length = 1.3
+step_length = 1.45
 
 expect Walk.walked_after(399.5, 0.5) < 2.0
 
