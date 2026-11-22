@@ -60,8 +60,10 @@
 		context.putImageData(image, 0, 0);
 		return copy.toDataURL("image/png");
 	}
-	window.addEventListener("rocco:ready", async function () {
-		await wait(4000);
+	// The page holds the walk at its start until the frames come steadily,
+	// then sends walk:shown.
+	window.addEventListener("walk:shown", async function () {
+		await wait(2000);
 		press("Digit4", "4");
 		await wait(4000);
 		var shots = [];

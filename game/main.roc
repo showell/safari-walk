@@ -22,8 +22,11 @@ import pf.Vocabulary exposing [Command, Manifest]
 ## walk's own clock, which drives what moves on its own: the wind in the
 ## grass, the zebras' legs and the aviation lamps. Both stop while the
 ## walker stands, so Space freezes the whole picture. `switches` are what
-## the page's URL turned off (Switches).
-Model : { ids : Assets.Ids, walked : F32, seconds : F32, walking : [Walking, Standing], switches : Switches.Choices }
+## the page's URL turned off (Switches). `held` is the page holding the walk
+## at its start while the loading screen is up (the 0 key, which the page
+## presses when the first frame is drawn and again when the frames come
+## steadily); while held, nothing moves, and Warm draws one of everything.
+Model : { ids : Assets.Ids, walked : F32, seconds : F32, walking : [Walking, Standing], held : Bool, switches : Switches.Choices }
 
 ## The page draws to a 960 by 600 surface, as the canvas Safari does, and
 ## scales it to the window (game/web/index.html): `high_dpi` lets the page
@@ -40,7 +43,7 @@ launch = |config| {
 
 init : Vocabulary.Config -> { model : Model, commands : List(Command) }
 init = |config| {
-	model: { ids: Assets.unloaded, walked: 0.0, seconds: 0.0, walking: Walking, switches: Switches.from_args(config.args) },
+	model: { ids: Assets.unloaded, walked: 0.0, seconds: 0.0, walking: Walking, held: Bool.False, switches: Switches.from_args(config.args) },
 	commands: [Load({ pack: Assets.pack, assets: Assets.names })],
 }
 
@@ -53,20 +56,22 @@ loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manif
 step : Model, Vocabulary.Input, Vocabulary.QueryResults, F32 -> { model : Model, commands : List(Command) }
 step = |model, input, _results, dt| {
 	walking = if (Key.pressed(input, Space)) toggle(model.walking) else model.walking
+	held = if (Key.pressed(input, Num0)) !model.held else model.held
+	moving = if (held) Standing else walking
 	walked =
 		if (Key.pressed(input, Num1)) 44.0
 		else if (Key.pressed(input, Num2)) 200.0
 		else if (Key.pressed(input, Num3)) 260.0
 		else if (Key.pressed(input, Num4)) 95.0
-		else match walking {
+		else match moving {
 			Walking => Walk.walked_after(model.walked, dt)
 			Standing => model.walked
 		}
-	seconds = match walking {
+	seconds = match moving {
 		Walking => model.seconds + dt
 		Standing => model.seconds
 	}
-	{ model: { ..model, walked, walking, seconds }, commands: [] }
+	{ model: { ..model, walked, walking, held, seconds }, commands: [] }
 }
 
 ## The angle one pixel of the 960 by 600 picture spans, for the Lattice
@@ -97,7 +102,7 @@ view = |model| {
 			if (model.switches.grass) Roadside.grass(model.ids, model.walked) else [],
 			Roadside.towers(model.ids, moment, { seconds: model.seconds, lattice: model.switches.lattice }),
 			if (model.switches.zebras) Zebra.nodes(model.ids, { walked: model.walked, seconds: model.seconds, moment }) else [],
-			Warm.nodes(model.ids, { seconds: model.seconds, eye: camera.eye }),
+			Warm.nodes(model.ids, { seconds: model.seconds, held: model.held, eye: camera.eye }),
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked), bloom: model.switches.bloom }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.

@@ -5,18 +5,18 @@ import pf.Draw
 import pf.Pose
 import pf.Vocabulary
 
-## For the walk's first half second, one of everything the walk draws,
-## close in front of the eye: the zebra twice (near and far, so both shadow
-## maps take its skinned shadow), each conifer and grass shape, and both
-## towers. The loading line still covers the page then, and the walk's own
-## fade from black has barely begun. A browser or GPU driver that finishes a
+## While the page holds the walk at its start behind the loading screen, and
+## for the walk's first quarter second in any case, one of everything the
+## walk draws, close in front of the eye: the zebra twice (near and far, so
+## both shadow maps take its skinned shadow), each conifer and grass shape,
+## and both towers. The walk's own fade from black has barely begun then. A browser or GPU driver that finishes a
 ## pipeline the first time something draws with it does that here, not the
 ## moment the first zebra comes near mid-walk.
 Warm := [].{
 
-	nodes : Assets.Ids, { seconds : F32, eye : Vocabulary.Vec3 } -> List(Vocabulary.Node)
-	nodes = |ids, { seconds, eye }|
-		if (seconds >= warm_seconds) []
+	nodes : Assets.Ids, { seconds : F32, held : Bool, eye : Vocabulary.Vec3 } -> List(Vocabulary.Node)
+	nodes = |ids, { seconds, held, eye }|
+		if (!held and seconds >= warm_seconds) []
 		else {
 			at = |side, ahead| { x: eye.x + side, y: 0.0, z: eye.z - ahead }
 			zebras = [6.0, 40.0].map_with_index(
@@ -43,10 +43,13 @@ Warm := [].{
 		}
 }
 
-## How long the warm-up lasts, in seconds of the walk's clock.
+## How long the warm-up lasts without the page's hold, in seconds of the
+## walk's clock.
 warm_seconds : F32
-warm_seconds = 0.5
+warm_seconds = 0.25
 
-expect Warm.nodes(Assets.unloaded, { seconds: 1.0, eye: { x: 0.0, y: 1.65, z: 0.0 } }).is_empty()
+expect Warm.nodes(Assets.unloaded, { seconds: 1.0, held: Bool.False, eye: { x: 0.0, y: 1.65, z: 0.0 } }).is_empty()
 
-expect Warm.nodes(Assets.unloaded, { seconds: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 } }).len() == 4
+expect Warm.nodes(Assets.unloaded, { seconds: 0.0, held: Bool.False, eye: { x: 0.0, y: 1.65, z: 0.0 } }).len() == 4
+
+expect Warm.nodes(Assets.unloaded, { seconds: 9.0, held: Bool.True, eye: { x: 0.0, y: 1.65, z: 0.0 } }).len() == 4

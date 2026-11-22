@@ -71,7 +71,9 @@
 		await post("done", { readout: readout, lines: lines.slice(0, 80) });
 	}
 
-	window.addEventListener("rocco:ready", function () { setTimeout(run, 2000); });
+	// The page holds the walk at its start until the frames come steadily,
+	// then sends walk:shown.
+	window.addEventListener("walk:shown", function () { setTimeout(run, 2000); });
 	["rocco:unsupported", "rocco:stopped"].forEach(function (name) {
 		window.addEventListener(name, function (e) {
 			lines.push(name + " " + JSON.stringify(e.detail || null));

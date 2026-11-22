@@ -82,11 +82,18 @@ share of pixels whose second difference in time passes 32 was 0.76 percent
 with Lattice, 1.36 with plain FXAA and 1.03 with 4x MSAA.
 
 **While it loads**, the page shows a few paragraphs about the walk and its
-keys, with the stage and a clock. Each console report has a `load` line: the
+keys, with the stage and a progress bar. From the first frame the page holds
+the walk at its start (it presses 0, which main.roc takes as the hold) and
+keeps the loading screen up until 30 frames in a row come in under 40 ms, or
+30 s pass: in Firefox on Windows the second frame came about 10 s after the
+first, while the browser's GPU process compiled the engine's pipelines.
+Then it lets the walk go from its start. While held, the walk draws one of
+everything (Warm.roc) in front of the eye, so any pipeline a driver finishes
+on first use is finished then. Each console report has a `load` line (the
 seconds to the files, the engine's first and last shader, the first frame,
-and the walk shown. For its first half second the walk also draws one of
-everything (Warm.roc) in front of the eye, behind the loading screen, so any
-pipeline a driver finishes on first use is finished then.
+the walk shown, and how long the walk waited and why), a line naming every
+GPU object the engine made after the first frame, and a `stalls` line:
+every frame over 250 ms since the first frame, loading and paused included.
 
 ## Building
 

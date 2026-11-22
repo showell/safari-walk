@@ -1,6 +1,7 @@
 // Loaded before rocco.js by scripts/capture_frames.shale with probe=report.
-// It keeps the page's console reports (game/web/index.html writes one every
-// 20 s of walking), then checks that Space freezes the picture: it pauses,
+// It saves the frame the moment the loading screen goes (shown.png), keeps
+// the page's console reports (game/web/index.html writes one every 20 s of
+// walking), then checks that Space freezes the picture: it pauses,
 // saves two frames three seconds apart with how much the picture changed
 // between them (0 when nothing moves), and walks on. It posts the first
 // report, the pause check and both frames, then done.json.
@@ -57,4 +58,10 @@
 		await post("done", { canvas: a.size, paused_change: change(a.pixels, b.pixels), walking_change: change(b.pixels, c.pixels), lines: [] });
 	}
 	window.addEventListener("rocco:ready", run);
+	// The frame the moment the loading screen goes: the walk's start, if the
+	// page held it there.
+	window.addEventListener("walk:shown", async function () {
+		var shot = await grab();
+		await post("shown", { png: shot.png });
+	});
 })();
