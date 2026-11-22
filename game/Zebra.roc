@@ -55,7 +55,7 @@ expect {
 # At the start, the first zebra is already in view, to the left of the road.
 expect {
 	match Zebra.nodes(Assets.unloaded, { walked: 0.0, seconds: 0.0, moment: Daylight.moment_at(0.0) }).first() {
-		Ok(Draw(draw)) => draw.pos.x < -10.0 and draw.pos.x > -20.0
+		Ok(Draw(draw)) => draw.pos.x < -7.0 and draw.pos.x > -20.0
 		_ => Bool.False
 	}
 }

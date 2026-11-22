@@ -11,12 +11,12 @@ Walk := [].{
 	road_length : F32
 	road_length = 320.0
 
-	## Walking pace, in metres a second: a brisk jog, so the verges stream
-	## past; one walk down the road takes about 83 seconds. What happens on
+	## The jeep's speed, in metres a second: an easy drive, so the verges
+	## stream past; one walk down the road takes about 83 seconds. What happens on
 	## the road (the zebras, the pond, the kangaroo, the sunset) is placed by
 	## the walker's distance, so a change of pace moves none of it.
 	pace : F32
-	pace = 5.3
+	pace = 6.4
 
 	## The walked distance after `seconds` more, back to the start past the end.
 	walked_after : F32, F32 -> F32
@@ -43,28 +43,36 @@ Walk := [].{
 		F32.max(0.0, F32.min(fade_in, fade_out))
 	}
 
-	## The eye: 1.65 m up, rising and falling a little with each stride and
-	## swaying side to side every two, with a slight roll.
+	## The eye: a rider seated in an open jeep, 1.4 m up, drifting a little
+	## across the road. The jeep's body rolls slowly from side to side and
+	## jolts a little over the dirt road's bumps, about as much as the walk's
+	## stride once swayed it.
 	camera : F32 -> Vocabulary.Camera
 	camera = |walked| {
-		stride = walked * 3.1415927 / step_length
-		eye = { x: 0.033 * (stride / 2.0).sin() + 0.4 * (walked * 0.021).sin(), y: 1.65 + 0.023 * stride.sin().abs(), z: -walked }
-		ahead = { x: 0.6 * (walked * 0.013).sin(), y: -0.25, z: -12.0 }
-		roll = 0.0053 * (stride / 2.0).sin()
-		{ eye, target: Vec3.add(eye, ahead), up: { x: roll, y: 1.0, z: 0.0 }, fov_y: 1.0 }
+		eye = { x: 0.03 * (walked * 0.37).sin() + 0.4 * (walked * 0.021).sin(), y: 1.4 + bump(walked), z: -walked }
+		ahead = { x: 0.6 * (walked * 0.013).sin(), y: -0.3, z: -12.0 }
+		{ eye, target: Vec3.add(eye, ahead), up: { x: roll(walked), y: 1.0, z: 0.0 }, fov_y: 1.0 }
 	}
+
+	## The jeep body's roll at `walked`: a slow sway, two waves of different
+	## lengths so it never repeats exactly.
+	roll : F32 -> F32
+	roll = |walked| 0.0045 * (walked * 0.29).sin() + 0.002 * (walked * 0.83).sin()
 
 }
 
-## Metres from one footfall to the next: a faster jogger's longer stride,
-## about 3.4 footfalls a second at the pace (the bob and the roll follow
-## the footfalls).
-step_length : F32
-step_length = 1.55
+## How far the dirt road lifts the jeep at `walked`: small bumps, uneven in
+## size and spacing, never more than about 2 cm.
+bump : F32 -> F32
+bump = |walked| {
+	a = (walked * 1.9).sin() * (walked * 0.47).sin()
+	b = (walked * 3.3 + 1.0).sin() * (walked * 0.21).sin()
+	0.012 * a + 0.008 * b
+}
 
 expect Walk.walked_after(319.5, 0.5) < 3.0
 
-expect Walk.camera(0.0).eye.y == 1.65
+expect Walk.camera(0.0).eye.y == 1.4
 
 expect Walk.shown(0.0) == 0.0 and Walk.shown(100.0) == 1.0 and Walk.shown(Walk.road_length) == 0.0
 
