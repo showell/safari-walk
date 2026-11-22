@@ -5,7 +5,9 @@ import pf.Vocabulary
 ## query as the args). The walk draws without MSAA and smooths its edges
 ## in a post pass (Antialias); `?msaa=4` draws with 4x MSAA and no post
 ## pass instead, as rounds 1 to 4 did (WebGPU offers only 1 or 4 samples),
-## and `?fxaa=0` leaves the edges rough;
+## and `?fxaa=0` leaves the edges rough; `?lattice=0` draws the towers'
+## thin members as they are, without the Lattice shader's widening;
+## `?zebras=0` leaves out the zebras;
 ## `?grass=0`, `?shadows=0` and `?bloom=0` leave out the grass, the sun's
 ## shadows and the bloom. The page itself reads `?scale=`. Any other word is
 ## left alone.
@@ -14,6 +16,8 @@ Switches := [].{
 	Choices : {
 		samples : Vocabulary.Msaa,
 		antialias : Bool,
+		lattice : Bool,
+		zebras : Bool,
 		grass : Bool,
 		shadows : Bool,
 		bloom : Bool,
@@ -21,12 +25,14 @@ Switches := [].{
 
 	## Everything on: no MSAA, and the post pass.
 	all_on : Choices
-	all_on = { samples: Off, antialias: Bool.True, grass: Bool.True, shadows: Bool.True, bloom: Bool.True }
+	all_on = { samples: Off, antialias: Bool.True, lattice: Bool.True, zebras: Bool.True, grass: Bool.True, shadows: Bool.True, bloom: Bool.True }
 
 	from_args : List(Str) -> Choices
 	from_args = |args| {
 		samples: if (args.contains("msaa=4")) X4 else Off,
 		antialias: !args.contains("msaa=4") and !args.contains("fxaa=0"),
+		lattice: !args.contains("lattice=0"),
+		zebras: !args.contains("zebras=0"),
 		grass: !args.contains("grass=0"),
 		shadows: !args.contains("shadows=0"),
 		bloom: !args.contains("bloom=0"),

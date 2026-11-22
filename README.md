@@ -63,14 +63,23 @@ of its height.
 to (Rocco passes the URL's query to the game as its `Config.args`):
 `?msaa=4` (4x MSAA in place of the post anti-alias pass, as rounds 1 to 4
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
-all), `?grass=0`, `?shadows=0`, `?bloom=0`, and `?scale=0.5` (draw 480 by
+all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`,
+`?grass=0`, `?shadows=0`, `?bloom=0`, and `?scale=0.5` (draw 480 by
 300, scaled up the same way). They combine, `?msaa=4&grass=0`, and the
 report names those in force.
 
 **Anti-aliasing.** The walk draws without MSAA and smooths its edges after
 tone mapping with FXAA 3.11's quality algorithm (`game/shaders/antialias.glsl`,
-a Rocco Post shader). The guy wires are 12 cm wide, twice a real guy's, so a
-far wire thinner than a pixel still draws unbroken without MSAA's samples.
+a Rocco Post shader). FXAA alone made the towers flicker: a lattice member
+or guy thinner than a pixel was hit in one frame and missed in the next. So
+the towers draw with their own Surface shader, Lattice (after Humus's
+"phone-wire anti-aliasing"): its vertex hook widens each member to at least
+a pixel at its distance and makes it as faint as it is thin, and the towers
+blend. `scripts/tower/make_towers.roc` gives each member's vertices, as their
+tangents, the direction out from the member's centre line and half its
+width. `probe=flicker` measures it on the near mast's guys while walking: the
+share of pixels whose second difference in time passes 32 was 0.76 percent
+with Lattice, 1.36 with plain FXAA and 1.03 with 4x MSAA.
 
 **While it loads**, the page shows a few paragraphs about the walk and its
 keys, with the stage and a clock. Each console report has a `load` line: the

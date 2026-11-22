@@ -33,11 +33,21 @@ main! = |{}| {
 Vec3 : { x : F32, y : F32, z : F32 }
 
 ## One flat polygon of the mesh, its corners counter-clockwise seen from
-## outside, and its material's index.
-Face : { corners : List(Vec3), material : U64 }
+## outside, and its material's index. A side of a lattice member or a guy
+## also knows the member's centre line and half its width, which the game's
+## Lattice shader reads to draw a member thinner than a pixel a pixel wide.
+Face : { corners : List(Vec3), material : U64, member : [Solid, Member({ from : Vec3, to : Vec3, half : F32 })] }
 
-## One material's triangles: positions and normals, three floats a vertex.
-Part : { positions : List(F32), normals : List(F32), indices : List(U64) }
+## One material's triangles: positions, normals and tangents, three floats
+## a vertex for the first two and four for the tangents.
+##
+## A member's vertex carries, as its tangent, the unit direction from the
+## member's centre line out to the vertex, and half the member's width as
+## its fourth number: the engine keeps the direction's length only as 1,
+## and a square member's corner lies half a width times the square root of
+## two from its centre line. Any other vertex's tangent is (1, 0, 0, 0): no
+## member, drawn as it is.
+Part : { positions : List(F32), normals : List(F32), tangents : List(F32), indices : List(U64) }
 
 ## What sets a tower's shape, in metres. Fractions are of `height`.
 Spec : {
@@ -256,7 +266,7 @@ member = |a, b, size, material| {
 	helper = if along.y.abs() < 0.9 { { x: 0.0, y: 1.0, z: 0.0 } } else { { x: 1.0, y: 0.0, z: 0.0 } }
 	u = scale(normalize(cross(along, helper)), size / 2.0)
 	v = scale(normalize(cross(along, u)), size / 2.0)
-	side = |s, t| facing([add(add(a, s), neg(t)), add(add(a, s), t), add(add(b, s), t), add(add(b, s), neg(t))], s, material)
+	side = |s, t| { ..facing([add(add(a, s), neg(t)), add(add(a, s), t), add(add(b, s), t), add(add(b, s), neg(t))], s, material), member: Member({ from: a, to: b, half: size / 2.0 }) }
 	[side(u, v), side(neg(u), v), side(v, u), side(neg(v), u)]
 }
 
@@ -281,9 +291,9 @@ slab = |centre, { along, up, out }, size, material| {
 facing : List(Vec3), Vec3, U64 -> Face
 facing = |corners, toward, material| {
 	if dot(normal_of(corners), toward) < 0.0 {
-		{ corners: corners.fold([], |reversed, corner| [corner].concat(reversed)), material }
+		{ corners: corners.fold([], |reversed, corner| [corner].concat(reversed)), material, member: Solid }
 	} else {
-		{ corners, material }
+		{ corners, material, member: Solid }
 	}
 }
 
@@ -301,6 +311,7 @@ part_of : List(Face), U64 -> Part
 part_of = |faces, material| {
 	var $positions = []
 	var $normals = []
+	var $tangents = []
 	var $indices = []
 	var $base = 0
 	for face in faces {
@@ -310,6 +321,7 @@ part_of = |faces, material| {
 			for p in face.corners {
 				$positions = $positions.concat([p.x, p.y, p.z])
 				$normals = $normals.concat([n.x, n.y, n.z])
+				$tangents = $tangents.concat(member_tangent(face.member, p))
 			}
 			for i in upto(corners - 2) {
 				$indices = $indices.concat([$base, $base + i + 1, $base + i + 2])
@@ -317,12 +329,24 @@ part_of = |faces, material| {
 			$base = $base + corners
 		}
 	}
-	{ positions: $positions, normals: $normals, indices: $indices }
+	{ positions: $positions, normals: $normals, tangents: $tangents, indices: $indices }
+}
+
+## A vertex's tangent (Part): out from its member's centre line, and the
+## member's half width; (1, 0, 0, 0) off any member.
+member_tangent : [Solid, Member({ from : Vec3, to : Vec3, half : F32 })], Vec3 -> List(F32)
+member_tangent = |kind, p| match kind {
+	Solid => [1.0, 0.0, 0.0, 0.0]
+	Member({ from, to, half }) => {
+		along = normalize(minus(to, from))
+		out = normalize(minus(minus(p, from), scale(along, dot(minus(p, from), along))))
+		[out.x, out.y, out.z, half]
+	}
 }
 
 ## The GLB: its header, the JSON chunk and the binary chunk. Each part gets
-## three buffer views (positions, normals, 16-bit indices), each padded to
-## four bytes.
+## four buffer views (positions, normals, tangents, 16-bit indices), each
+## padded to four bytes.
 glb : Str, List(Part) -> List(U8)
 glb = |name, parts| {
 	var $bin = []
@@ -337,6 +361,8 @@ glb = |name, parts| {
 		$bin = $bin.concat(floats(part.positions))
 		normal_at = $bin.len()
 		$bin = $bin.concat(floats(part.normals))
+		tangent_at = $bin.len()
+		$bin = $bin.concat(floats(part.tangents))
 		index_at = $bin.len()
 		$bin = pad(
 			$bin.concat(part.indices.fold([], |bytes, i| bytes.concat(le(i, 2)))),
@@ -344,14 +370,16 @@ glb = |name, parts| {
 		)
 		$views = $views
 		.append(view(position_at, normal_at - position_at))
-		.append(view(normal_at, index_at - normal_at))
+		.append(view(normal_at, tangent_at - normal_at))
+		.append(view(tangent_at, index_at - tangent_at))
 		.append(view(index_at, part.indices.len() * 2))
 		{ low, high } = bounds(part.positions)
 		$accessors = $accessors
 		.append("{\"bufferView\":${first.to_str()},\"componentType\":5126,\"count\":${vertices.to_str()},\"type\":\"VEC3\",\"min\":${low},\"max\":${high}}")
 		.append("{\"bufferView\":${(first + 1).to_str()},\"componentType\":5126,\"count\":${vertices.to_str()},\"type\":\"VEC3\"}")
-		.append("{\"bufferView\":${(first + 2).to_str()},\"componentType\":5123,\"count\":${part.indices.len().to_str()},\"type\":\"SCALAR\"}")
-		$primitives = $primitives.append("{\"attributes\":{\"POSITION\":${first.to_str()},\"NORMAL\":${(first + 1).to_str()}},\"indices\":${(first + 2).to_str()},\"material\":${$material.to_str()}}")
+		.append("{\"bufferView\":${(first + 2).to_str()},\"componentType\":5126,\"count\":${vertices.to_str()},\"type\":\"VEC4\"}")
+		.append("{\"bufferView\":${(first + 3).to_str()},\"componentType\":5123,\"count\":${part.indices.len().to_str()},\"type\":\"SCALAR\"}")
+		$primitives = $primitives.append("{\"attributes\":{\"POSITION\":${first.to_str()},\"NORMAL\":${(first + 1).to_str()},\"TANGENT\":${(first + 2).to_str()}},\"indices\":${(first + 3).to_str()},\"material\":${$material.to_str()}}")
 		$material = $material + 1
 	}
 	materials = [
@@ -439,11 +467,10 @@ hex = |bytes| {
 	Str.from_utf8_lossy($out.append(10))
 }
 
-## A guy wire's width in metres: twice a real guy's, so that a far wire,
-## thinner than a pixel, still covers enough of one to draw unbroken; the
-## walk smooths its edges in a post pass, without MSAA's extra samples.
+## A guy wire's width in metres. A far guy is thinner than a pixel; the
+## game's Lattice shader draws it a pixel wide and as faint as it is thin.
 guy_width : F32
-guy_width = 0.12
+guy_width = 0.06
 
 ## 0 up to `n - 1`.
 upto : U64 -> List(U64)

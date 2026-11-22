@@ -1,6 +1,7 @@
 import Assets
 import Daylight
 import Grass
+import Lattice
 import Ground
 import linalg.Quat
 import mesh.Mesh
@@ -105,6 +106,12 @@ Roadside := [].{
 	grass_material : Material.Override
 	grass_material = { ..Material.surface(Grass.material(Assets.pack, Grass.material_default)), properties: [DoubleSided(Bool.True), Alpha(Mask(0.3))] }
 
+	## The towers' material: the Lattice shader, which draws a member
+	## thinner than a pixel a pixel wide and as faint as it is thin, so it
+	## blends.
+	tower_material : Material.Override
+	tower_material = { ..Material.surface(Lattice.material(Assets.pack, Lattice.material_default)), properties: [Alpha(Blend)] }
+
 	## Three broadcast towers, from scripts/tower/make_towers.roc: a guyed
 	## mast beside the road, a self-supporting tower farther on to the left,
 	## and a taller mast far ahead toward the sunset. Each is one Draw; its
@@ -113,8 +120,8 @@ Roadside := [].{
 	## The near mast's top lamp lights the mast around it. No tower casts a
 	## shadow: the lattice is finer than the shadow map, and would only
 	## flicker.
-	towers : Assets.Ids, Daylight.Moment, F32 -> List(Vocabulary.Node)
-	towers = |ids, moment, seconds| {
+	towers : Assets.Ids, Daylight.Moment, { seconds : F32, lattice : Bool } -> List(Vocabulary.Node)
+	towers = |ids, moment, { seconds, lattice }| {
 		standing = [
 			{ mesh: ids.mast, asset: Assets.mast_name, pos: { x: 38.0, y: 0.0, z: -150.0 }, yaw: 0.0, size: 1.0, phase: 0.0 },
 			{ mesh: ids.tower, asset: Assets.tower_name, pos: { x: -55.0, y: 0.0, z: -330.0 }, yaw: 0.4, size: 1.0, phase: 0.5 },
@@ -132,6 +139,7 @@ Roadside := [].{
 					scale: uniform(one.size),
 					tint: Daylight.dusk_tint(moment),
 					casts_shadow: Bool.False,
+					material: if (lattice) tower_material else Draw.default.material,
 					slot_materials: [{ slot: { mesh: { pack: Assets.pack, asset: one.asset }, source_material: lamp_material }, material: { ..Material.default, properties: [Emission(lamps)] } }],
 				})
 			},

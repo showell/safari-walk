@@ -10,7 +10,7 @@ Assets := [].{
 
 	## Every asset the walk draws, by the name `assets/` gives it.
 	names : List(Str)
-	names = List.join([tree_names, grass_names, ["Zebra", mast_name, tower_name, "sky/afternoon", "sky/dusk", "shader/Ground", "shader/Grass", "shader/Antialias"]])
+	names = List.join([tree_names, grass_names, ["Zebra", mast_name, tower_name, "sky/afternoon", "sky/dusk", "shader/Ground", "shader/Grass", "shader/Antialias", "shader/Lattice"]])
 
 	## The guyed mast and the self-supporting tower, as scripts/tower/make_towers.roc
 	## names them. A slot of either is named by this and its material's index.
@@ -67,6 +67,6 @@ tree_names = ["Pine_1", "Pine_3", "Pine_5"]
 grass_names : List(Str)
 grass_names = ["Grass_Common_Tall", "Grass_Wispy_Tall", "Grass_Common_Short"]
 
-expect Assets.names.len() == 14
+expect Assets.names.len() == 15
 
 expect Assets.ids_from_manifest([]).trees == [0, 0, 0]

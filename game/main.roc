@@ -4,6 +4,7 @@ import Antialias
 import Assets
 import Daylight
 import Grass
+import Lattice
 import Roadside
 import Switches
 import Walk
@@ -68,6 +69,14 @@ step = |model, input, _results, dt| {
 	{ model: { ..model, walked, walking, seconds }, commands: [] }
 }
 
+## The angle one pixel of the 960 by 600 picture spans, for the Lattice
+## shader: twice the tangent of half the camera's 1-radian field, over 600.
+pixel_angle : F32
+pixel_angle = 2.0 * half_field.tan() / 600.0
+
+half_field : F32
+half_field = 0.5
+
 toggle : [Walking, Standing] -> [Walking, Standing]
 toggle = |walking| match walking {
 	Walking => Standing
@@ -86,14 +95,14 @@ view = |model| {
 			[Daylight.sun_disc(moment, camera.eye), Roadside.ground],
 			Roadside.trees(model.ids, moment, model.walked),
 			if (model.switches.grass) Roadside.grass(model.ids, model.walked) else [],
-			Roadside.towers(model.ids, moment, model.seconds),
-			Zebra.nodes(model.ids, { walked: model.walked, seconds: model.seconds, moment }),
+			Roadside.towers(model.ids, moment, { seconds: model.seconds, lattice: model.switches.lattice }),
+			if (model.switches.zebras) Zebra.nodes(model.ids, { walked: model.walked, seconds: model.seconds, moment }) else [],
 			Warm.nodes(model.ids, { seconds: model.seconds, eye: camera.eye }),
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked), bloom: model.switches.bloom }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.
 		shadow: { ..Shadow.balanced, distance: 70.0, normal_bias: 0.08 },
-		shader_values: [Grass.scene(Assets.pack, { wind: 1.0, clock: model.seconds })],
+		shader_values: [Grass.scene(Assets.pack, { wind: 1.0, clock: model.seconds }), Lattice.scene(Assets.pack, { eye: camera.eye, pixel_angle })],
 		post: if (model.switches.antialias) [Post.after_tone_map(Antialias.draw(Assets.pack, Antialias.draw_default))] else [],
 	}
 }

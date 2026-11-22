@@ -13,7 +13,11 @@
 --   probe=readout presses F and records the frame readout every second
 --     (scripts/capture/readout.js);
 --   probe=report keeps the page's first console report, then pauses and
---     checks that the picture stands still (scripts/capture/report.js).
+--     checks that the picture stands still (scripts/capture/report.js);
+--   probe=flicker measures how the near mast's guys flicker while walking
+--     (scripts/capture/flicker.js);
+--   probe=gaps records every frame's gap and engine time for 40 s
+--     (scripts/capture/gaps.js).
 -- What it posts lands in build/capture-out, and the frames in
 -- build:shots/<shots>/ as <label>-<name>.png. `web=` loads another built
 -- page folder than build/web, such as an earlier published one.

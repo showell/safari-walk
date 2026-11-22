@@ -28,6 +28,31 @@
       ]
     },
     {
+      "name": "Lattice",
+      "kind": "surface",
+      "max_displacement": 1,
+      "skinning": false,
+      "instancing": false,
+      "vertex": "shaders/lattice.vert.glsl",
+      "surface": "shaders/lattice.frag.glsl",
+      "parameters": [
+        {
+          "name": "eye",
+          "type": "Vec3",
+          "scope": "Scene",
+          "stage": "vertex",
+          "default": [0, 0, 0]
+        },
+        {
+          "name": "pixel_angle",
+          "type": "F32",
+          "scope": "Scene",
+          "stage": "vertex",
+          "default": [0.00182]
+        }
+      ]
+    },
+    {
       "name": "Grass",
       "kind": "surface",
       "max_displacement": 2,

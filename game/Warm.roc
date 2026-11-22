@@ -37,7 +37,7 @@ Warm := [].{
 				|mesh, i| Draw({ ..Draw.default, id: 36 + i, mesh, pos: at(-1.0 + i.to_f32(), 4.0), casts_shadow: Bool.False, material: Roadside.grass_material }),
 			)
 			towers = [ids.mast, ids.tower].map_with_index(
-				|mesh, i| Draw({ ..Draw.default, id: 39 + i, mesh, pos: at(-8.0 + 16.0 * i.to_f32(), 30.0), casts_shadow: Bool.False }),
+				|mesh, i| Draw({ ..Draw.default, id: 39 + i, mesh, pos: at(-8.0 + 16.0 * i.to_f32(), 30.0), casts_shadow: Bool.False, material: Roadside.tower_material }),
 			)
 			List.join([zebras, trees, tufts, towers])
 		}
