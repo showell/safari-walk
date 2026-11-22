@@ -65,7 +65,12 @@ var WALK_PACE = 6.4;
 	var stage = document.getElementById("stage");
 	var clock = document.getElementById("clock");
 	var bar = document.getElementById("bar");
-	function progress(share) { bar.style.width = Math.round(share * 100) + "%"; }
+	// The bar never moves backward: it shows the furthest share reached.
+	var barShare = 0;
+	function progress(share) {
+		barShare = Math.max(barShare, Math.min(1, share));
+		bar.style.width = (barShare * 100).toFixed(1) + "%";
+	}
 	var loading = document.getElementById("loading");
 	var start = performance.now();
 	var done = false;
@@ -79,6 +84,7 @@ var WALK_PACE = 6.4;
 		if (done) return;
 		done = true;
 		walkLoad.shown = performance.now();
+		progress(1);
 		window.dispatchEvent(new Event("walk:shown"));
 		clearInterval(ticking);
 		// No fade here: the walk fades in from black itself, and a layer
@@ -137,7 +143,10 @@ var WALK_PACE = 6.4;
 			if (gap > longest) longest = gap;
 			steady = gap < STEADY_MS ? steady + 1 : 0;
 			last = now;
-			progress(0.7 + 0.3 * steady / STEADY);
+			// The run of steady frames resets on a slow frame, so the bar
+			// follows the best run so far, and creeps on a little each frame
+			// regardless, up to 95 percent; it fills when the walk shows.
+			progress(Math.min(0.95, Math.max(0.7 + 0.25 * steady / STEADY, barShare + 0.002)));
 			if (steady >= STEADY || now - ready > SETTLE_CAP_MS) {
 				walkLoad.settle = { ms: now - ready, frames: frames, longest: longest, steady: steady >= STEADY };
 				// Let the walk go, then hide this screen three frames later,
