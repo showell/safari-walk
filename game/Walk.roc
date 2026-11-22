@@ -37,21 +37,22 @@ Walk := [].{
 		{ eye, target: Vec3.add(eye, ahead), up: { x: roll, y: 1.0, z: 0.0 }, fov_y: 1.0 }
 	}
 
-	## Fine road dust lifted at the feet and carried off by the breeze.
+	## Fine road dust lifted at the feet. The breeze at the walker's back
+	## carries it ahead and up into view, where the low sun lights it.
 	dust : F32 -> Vocabulary.Emitter
 	dust = |walked| {
 		..Emitter.default,
 		id: 1,
 		position: { x: 0.0, y: 0.05, z: -walked - 0.7 },
-		rate: 22.0,
-		lifetime: 2.4,
-		start_size: 0.06,
-		end_size: 0.55,
-		start_colour: { r: 0.62, g: 0.48, b: 0.34, a: 0.28 },
-		end_colour: { r: 0.66, g: 0.55, b: 0.44, a: 0.0 },
-		velocity: { x: 0.35, y: 0.18, z: 0.5 },
-		velocity_spread: { x: 0.3, y: 0.12, z: 0.3 },
-		drag: 0.6,
+		rate: 18.0,
+		lifetime: 4.5,
+		start_size: 0.08,
+		end_size: 1.3,
+		start_colour: { r: 0.70, g: 0.55, b: 0.38, a: 0.22 },
+		end_colour: { r: 0.78, g: 0.64, b: 0.48, a: 0.0 },
+		velocity: { x: 0.3, y: 0.3, z: -2.4 },
+		velocity_spread: { x: 0.35, y: 0.12, z: 0.4 },
+		drag: 0.15,
 		seed: 7,
 	}
 }
