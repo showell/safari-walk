@@ -1,0 +1,35 @@
+-- Screenshots the page's loading screen in headless Firefox 160: it serves
+-- `web=` (build/web unless named) on 127.0.0.1 and has Firefox take a
+-- screenshot of the whole window once the page has loaded, which comes
+-- while the engine is still loading and the loading screen is up. It writes
+-- build:shots/<shots>/<label>-<width>.png, at `width=` by `height=` (1280
+-- by 720 unless named; 390 by 844 for a phone).
+--
+--   shale scripts/shoot_loading.shale label=after width=390 height=844
+local label = arg("label", "loading")
+local shots = arg("shots", "safari-walk-14")
+local web = arg("web", "build/web")
+local width = arg("width", "1280")
+local height = arg("height", "720")
+local port = arg("port", "8791")
+local out = "build/loading-out"
+if exists(out) then remove_tree(out) end
+mkdir(out)
+local profile = "build/firefox-shot-profile"
+if exists(profile) then remove_tree(profile) end
+mkdir(profile)
+copy("scripts/capture/user.js", profile .. "/user.js")
+local server = job_start({"python3", real("scripts/capture/capture_server.py"), real(web), port, real(out)},
+  {log = "build/loading-server.log", want = "capture: a static server for the page"})
+sleep(1000)
+local png = real(out) .. "/shot.png"
+local r = run({real("tools:firefox-160.0/firefox/firefox"), "--headless", "--no-remote", "--profile", real(profile),
+  "--window-size=" .. width .. "," .. height, "--screenshot", png, "http://127.0.0.1:" .. port .. "/index.html"},
+  {timeout_ms = 120000, tail = 5})
+job_stop(server)
+if not exists(out .. "/shot.png") then print(r.out) fail("shoot_loading: Firefox wrote no screenshot") end
+mkdir("build:shots/" .. shots)
+local shot = "build:shots/" .. shots .. "/" .. label .. "-" .. width .. ".png"
+if exists(shot) then remove(shot) end
+copy(out .. "/shot.png", shot)
+print("frame", shot)
