@@ -29,7 +29,9 @@ launch = |config| {
 	..Launch.default,
 	window: { ..Launch.default.window, title: "Safari Walk", width: 960, height: 600, high_dpi: Bool.True, samples: Switches.from_args(config.args).samples },
 	step_hz: 60,
+	# Two 1024 maps: the shadows that show are the trees' within about 70 m.
 	shadow_cascades: 2,
+	shadow_map: 1024,
 }
 
 init : Vocabulary.Config -> { model : Model, commands : List(Command) }
@@ -85,7 +87,8 @@ view = |model| {
 			Zebra.nodes(model.ids, { walked: model.walked, seconds: model.seconds, moment }),
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked), bloom: model.switches.bloom }),
-		shadow: { ..Shadow.balanced, distance: 110.0, normal_bias: 0.08 },
+		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.
+		shadow: { ..Shadow.balanced, distance: 70.0, normal_bias: 0.08 },
 		shader_values: [Grass.scene(Assets.pack, { wind: 1.0, clock: model.seconds })],
 	}
 }

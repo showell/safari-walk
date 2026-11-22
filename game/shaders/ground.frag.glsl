@@ -1,6 +1,8 @@
 // The ground: dry savanna grass, and a dirt road along z with ragged edges,
 // two wheel ruts and a scatter of pale stones. All noise is computed here,
-// so the ground needs no texture.
+// so the ground needs no texture. It covers half the screen, so each layer of
+// noise has only the octaves it shows: two for the fine grain and the ruts,
+// three for the rest.
 float ground_hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -14,10 +16,10 @@ float ground_noise(vec2 p) {
     return mix(a, b, f.y);
 }
 
-float ground_fbm(vec2 p) {
+float ground_fbm(vec2 p, int octaves) {
     float sum = 0.0;
     float amplitude = 0.5;
-    for (int octave = 0; octave < 5; octave++) {
+    for (int octave = 0; octave < octaves; octave++) {
         sum += amplitude * ground_noise(p);
         p = p * 2.03 + vec2(1.7, 9.2);
         amplitude *= 0.5;
@@ -27,12 +29,12 @@ float ground_fbm(vec2 p) {
 
 void rocco_surface(inout Surface surface, SurfaceInput data) {
     vec2 p = data.world.xz;
-    float edge = param_road_half_width() + (ground_fbm(p * vec2(0.6, 0.12)) - 0.5) * 1.2;
+    float edge = param_road_half_width() + (ground_fbm(p * vec2(0.6, 0.12), 3) - 0.5) * 1.2;
     float road = 1.0 - smoothstep(edge - 0.45, edge + 0.3, abs(p.x));
-    float rut = exp(-pow((abs(p.x) - 0.85) / 0.25, 2.0)) * (0.6 + 0.4 * ground_fbm(p * vec2(3.0, 0.4)));
-    float broad = ground_fbm(p * 0.045);
-    float middle = ground_fbm(p * 0.37 + 3.1);
-    float fine = ground_fbm(p * 2.3 + 7.7);
+    float rut = exp(-pow((abs(p.x) - 0.85) / 0.25, 2.0)) * (0.6 + 0.4 * ground_fbm(p * vec2(3.0, 0.4), 2));
+    float broad = ground_fbm(p * 0.045, 3);
+    float middle = ground_fbm(p * 0.37 + 3.1, 3);
+    float fine = ground_fbm(p * 2.3 + 7.7, 2);
     vec3 grass = mix(vec3(0.075, 0.085, 0.022), vec3(0.23, 0.18, 0.06), smoothstep(0.3, 0.7, broad));
     grass *= mix(0.72, 1.15, middle) * mix(0.88, 1.08, fine);
     vec3 dirt = mix(vec3(0.19, 0.11, 0.055), vec3(0.33, 0.21, 0.11), fine) * mix(0.85, 1.1, middle);

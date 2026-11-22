@@ -61,7 +61,7 @@ of its height.
 
 **Switches** in the URL turn one thing off, to find what a frame's time goes
 to (Rocco passes the URL's query to the game as its `Config.args`):
-`?msaa=1` (no MSAA; `?msaa=2` for 2x), `?grass=0`, `?shadows=0`,
+`?msaa=1` (no MSAA; WebGPU offers only 1 or 4 samples), `?grass=0`, `?shadows=0`,
 `?bloom=0`, and `?scale=0.5` (draw 480 by 300, scaled up the same way). They
 combine, `?msaa=1&grass=0`, and the report names those in force.
 
@@ -131,6 +131,14 @@ instanced draws, one a tuft shape), 450,000 triangles and 790 instances, in
 16 render passes, plus 18 small sky-blend passes while the sky is changing.
 Every shader, pipeline and render target is made before the first frame,
 which the loading line waits for.
+
+The first report from a real GPU (Firefox 160 on Windows, 960 x 600, 4x
+MSAA) gave 36 ms of GPU a frame: main 21, shadows 11, bloom 1.9, post 1.8.
+The shadows were mostly the ground plane drawn into both maps, and trees out
+to 110 m in 2048 maps; the ground now casts none, and the maps are 1024 and
+reach 70 m, which headless cuts the shadow passes by about 65 percent. The
+ground's noise has fewer octaves. Headless, the main pass is about half MSAA
+and half grass; `?msaa=1` and `?grass=0` measure each on a real GPU.
 
 ## Layout
 
