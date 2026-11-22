@@ -4,7 +4,6 @@ import Antialias
 import Assets
 import Daylight
 import Grass
-import Jeep
 import Kangaroo
 import Lattice
 import Pond
@@ -114,7 +113,7 @@ view = |model| {
 			if (model.switches.pond) Pond.nodes({ seconds: model.seconds, moment }) else [],
 			if (model.switches.kangaroo) Kangaroo.nodes({ walked: model.walked, eye: camera.eye, moment }) else [],
 			if (model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment }) else [],
-			Jeep.nodes(model.walked),
+
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked), bloom: model.switches.bloom }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.

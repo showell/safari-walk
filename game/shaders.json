@@ -77,16 +77,6 @@
       ]
     },
     {
-      "name": "Fur",
-      "kind": "surface",
-      "max_displacement": 0,
-      "skinning": false,
-      "instancing": false,
-      "surface": "shaders/fur.frag.glsl",
-      "lighting": "shaders/fur.light.glsl",
-      "parameters": []
-    },
-    {
       "name": "Grass",
       "kind": "surface",
       "max_displacement": 2,

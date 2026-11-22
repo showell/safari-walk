@@ -1,6 +1,4 @@
-import Assets
 import Daylight
-import Fur
 import Walk
 import linalg.Quat
 import linalg.Vec3
@@ -174,7 +172,7 @@ draws = |pose, eye, light| {
 		limb(212, Cube, Vec3.add(shoulder, { x: 0.0, y: 0.0, z: 0.1 }), Vec3.add(paw, { x: 0.0, y: 0.0, z: 0.08 }), 0.05),
 		limb(213, Cube, Vec3.add(shoulder, { x: 0.0, y: 0.0, z: -0.1 }), Vec3.add(paw, { x: 0.0, y: 0.0, z: -0.08 }), 0.05),
 	]
-	.map(|draw| { ..draw, tint: { r: draw.tint.r * fur.r * light.r, g: draw.tint.g * fur.g * light.g, b: draw.tint.b * fur.b * light.b }, material: fur_material })
+	.map(|draw| { ..draw, tint: { r: draw.tint.r * fur.r * light.r, g: draw.tint.g * fur.g * light.g, b: draw.tint.b * fur.b * light.b } })
 	.concat(
 		[
 			# The ears' darker inner faces.
@@ -187,11 +185,6 @@ draws = |pose, eye, light| {
 	)
 	.map(|draw| Draw({ ..draw, pos: Vec3.add(root, Quat.rotate(Vec3.scale(draw.pos, drawn_size), turn)), rot: Quat.mul(turn, draw.rot), scale: Vec3.scale(draw.scale, drawn_size) }))
 }
-
-## The fur's material: the Fur Surface shader, which grains, shades and
-## sheens the parts (fur.frag.glsl, fur.light.glsl).
-fur_material : Material.Override
-fur_material = Material.surface(Fur.material(Assets.pack, Fur.material_default))
 
 eye_material : Material.Override
 eye_material = { ..Material.default, properties: [Roughness(0.12)] }

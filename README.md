@@ -16,8 +16,7 @@ paddle and the low sun glints, another zebra crosses at sunset, and three broadc
 way: a guyed mast beside the road, a self-supporting tower with microwave
 dishes farther on, and a tall mast far ahead against the sunset. Each is a
 red and white steel lattice whose aviation lamps blink and bloom at the top
-and down its legs. The viewer rides in an open jeep, its hood in view, at 6.4 metres a second, so
-one ride down the 320 m road takes about 50 seconds; at its end the picture fades to black and
+and down its legs. The viewer rides down the road at 6.4 metres a second, so one ride down the 320 m road takes about 50 seconds; at its end the picture fades to black and
 the walk starts again in the afternoon. It plays no sound.
 
 The code was written by AI agents (Claude), under Steve Howell's supervision.
@@ -216,10 +215,7 @@ Past the pond a kangaroo bounds across the road from the left (it is not
 mentioned on the loading screen: a surprise). Halfway, with the walker 20 m
 away, it sits up on its tail and turns its whole body to face the walker's
 real place, holds 1.75 seconds, and turns back to bound off to the right
-when the walker is about 9 m away. Its parts wear the Fur Surface shader
-(`game/shaders/fur.frag.glsl` and `fur.light.glsl`): a fine grain of hairs
-raised into the normal, soft patches, a darker back and paler belly by
-which way each part faces, and a sheen at its outline; it has a neck, a
+when the walker is about 9 m away. It has a neck, a
 three-segment tapering tail, a narrower paler muzzle, dark inner ears and
 two glossy dark eyes. No
 CC0 kangaroo model could be fetched, so it is Rocco's primitives, drawn
@@ -260,7 +256,6 @@ point lights spill its blue and the windows' warmth on the forecourt.
 | `game/Switches.roc` | what the URL's switches turn off |
 | `game/Warm.roc` | one of everything, drawn while the page holds the walk at its start |
 | `game/Pond.roc` | the duck pond: the water, the four ducks and where they drift, and the places where no tree or tuft stands |
-| `game/Jeep.roc` | the open jeep's hood, fenders, dash top and spare tyre, fixed to the rider's eye |
 | `game/Kangaroo.roc` | the kangaroo: its crossing, its hops, its sit and look, worked out each frame from the walk's clock, and the primitives it is built of |
 | `game/Tavern.roc` | the tavern, its neon sign ROO'S REST and its buzz, and the light they spill |
 | `game/Water.roc` | the Water shader's helper (as Rocco's shader tools write them) |

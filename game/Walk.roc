@@ -43,14 +43,14 @@ Walk := [].{
 		F32.max(0.0, F32.min(fade_in, fade_out))
 	}
 
-	## The eye: a rider seated in an open jeep, 1.4 m up, drifting a little
-	## across the road. The jeep's body rolls slowly from side to side and
-	## jolts a little over the dirt road's bumps, about as much as the walk's
-	## stride once swayed it.
+	## The eye: 1.65 m up, riding down the road and drifting a little across
+	## it. It rolls slowly from side to side and jolts a little over the dirt
+	## road's bumps, as a vehicle would, about as much as the walk's stride
+	## once swayed it.
 	camera : F32 -> Vocabulary.Camera
 	camera = |walked| {
-		eye = { x: 0.03 * (walked * 0.37).sin() + 0.4 * (walked * 0.021).sin(), y: 1.4 + bump(walked), z: -walked }
-		ahead = { x: 0.6 * (walked * 0.013).sin(), y: -0.3, z: -12.0 }
+		eye = { x: 0.03 * (walked * 0.37).sin() + 0.4 * (walked * 0.021).sin(), y: 1.65 + bump(walked), z: -walked }
+		ahead = { x: 0.6 * (walked * 0.013).sin(), y: -0.25, z: -12.0 }
 		{ eye, target: Vec3.add(eye, ahead), up: { x: roll(walked), y: 1.0, z: 0.0 }, fov_y: 1.0 }
 	}
 
@@ -72,7 +72,7 @@ bump = |walked| {
 
 expect Walk.walked_after(319.5, 0.5) < 3.0
 
-expect Walk.camera(0.0).eye.y == 1.4
+expect Walk.camera(0.0).eye.y == 1.65
 
 expect Walk.shown(0.0) == 0.0 and Walk.shown(100.0) == 1.0 and Walk.shown(Walk.road_length) == 0.0
 
