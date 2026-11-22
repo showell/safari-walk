@@ -1,5 +1,5 @@
 // Loaded before rocco.js by scripts/capture_frames.shale. When the game is
-// ready it presses 1, 2 and 3 in turn (late afternoon, sunset, dusk), lets
+// ready it presses 1, 2 and 3 in turn (the zebra's crossing, sunset, dusk), lets
 // each settle, times the frames, and posts each frame as a PNG with its
 // timings and the page's console lines to the capture server.
 (function () {
@@ -52,7 +52,7 @@
 	}
 
 	async function run() {
-		var moments = [["afternoon", "Digit1", "1"], ["sunset", "Digit2", "2"], ["dusk", "Digit3", "3"]];
+		var moments = [["zebra", "Digit1", "1"], ["sunset", "Digit2", "2"], ["dusk", "Digit3", "3"]];
 		for (var i = 0; i < moments.length; i++) {
 			var m = moments[i];
 			press(m[1], m[2]);

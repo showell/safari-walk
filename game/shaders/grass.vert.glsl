@@ -27,6 +27,6 @@ void rocco_vertex(inout Vertex vertex) {
     vec3 up = normalize(vertex.world_to_local_direction * vec3(0.0, 1.0, 0.0));
     vertex.normal = normalize(mix(vertex.normal, up, 0.75));
     float patch_noise = grass_noise(vertex.world_position.xz * 0.2);
-    vec3 dry_tip = mix(colour_linear(vec3(1.10, 0.95, 0.62)), colour_linear(vec3(1.25, 1.05, 0.55)), smoothstep(0.45, 0.8, patch_noise));
+    vec3 dry_tip = mix(colour_linear(vec3(0.86, 0.74, 0.46)), colour_linear(vec3(0.92, 0.78, 0.40)), smoothstep(0.45, 0.8, patch_noise));
     vertex.colour = vec4(mix(colour_linear(vec3(0.45, 0.46, 0.28)), dry_tip, smoothstep(0.0, 0.85, tip)), vertex.colour.a);
 }

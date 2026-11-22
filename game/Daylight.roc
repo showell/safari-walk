@@ -53,19 +53,24 @@ Daylight := [].{
 		]
 	}
 
-	## The sky blend, AgX, linear fog in the horizon's colour, and bloom.
-	environment : Moment, Assets.Ids -> Vocabulary.Environment
-	environment = |moment, ids| {
-		afternoon_horizon = { r: 0.66, g: 0.64, b: 0.60 }
-		dusk_horizon = { r: 0.50, g: 0.32, b: 0.30 }
+	## The sky blend, Aces (which keeps the afternoon sky blue where AgX greys
+	## it), linear fog in the horizon's colour, and bloom. Aces darkens the
+	## dusk, so the exposure rises as the light goes.
+	## `shown` scales the exposure, from 0 (black) to 1, for the fade at
+	## each end of the road. The host takes an exposure of 0 as 1, so black
+	## is a small exposure instead.
+	environment : Moment, Assets.Ids, F32 -> Vocabulary.Environment
+	environment = |moment, ids, shown| {
+		afternoon_haze = { r: 0.50, g: 0.58, b: 0.70 }
+		dusk_haze = { r: 0.24, g: 0.14, b: 0.15 }
 		{
 			..Environment.default,
 			sky: ids.afternoon_sky,
 			sky_blend: { to: ids.dusk_sky, amount: moment.dusk_share },
-			clear: dusk_horizon,
-			tone_map: AgX,
-			exposure: 1.05 + 0.3 * moment.dusk_share,
-			fog: { color: mix_colour(afternoon_horizon, { toward: dusk_horizon, share: moment.dusk_share }), start: 40.0, end: 340.0, amount: 0.45, sky: 0.3 },
+			clear: dusk_haze,
+			tone_map: Aces,
+			exposure: F32.max(0.001, shown * (1.1 + 0.45 * moment.dusk_share)),
+			fog: { color: mix_colour(afternoon_haze, { toward: dusk_haze, share: moment.dusk_share }), start: 40.0, end: 340.0, amount: 0.4, sky: 0.12 },
 			bloom: { strength: 0.22, threshold: 1.4, knee: 0.6 },
 		}
 	}
@@ -87,6 +92,15 @@ Daylight := [].{
 			casts_shadow: Bool.False,
 			material: { ..Material.default, properties: [Unlit(Bool.True)] },
 		})
+	}
+
+	## The tint of the conifers and the zebras as the sun drops: none in the
+	## afternoon, and much darker once the sun has set. The light of the sky
+	## alone leaves them too bright at dusk, as if lit from the afternoon sky.
+	dusk_tint : Moment -> Vocabulary.Rgb
+	dusk_tint = |moment| {
+		level = 1.0 - 0.55 * moment.dusk_share
+		{ r: level, g: level, b: level }
 	}
 }
 

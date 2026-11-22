@@ -1,4 +1,5 @@
 import Assets
+import Daylight
 import Grass
 import Ground
 import linalg.Quat
@@ -25,9 +26,10 @@ Roadside := [].{
 		material: Material.surface(Ground.material(Assets.pack, Ground.material_default)),
 	})
 
-	## Twenty conifers, ten to a side, at steady but uneven spacing.
-	trees : Assets.Ids -> List(Vocabulary.Node)
-	trees = |ids| List.repeat({}, tree_count).map_with_index(
+	## Twenty conifers, ten to a side, at steady but uneven spacing, darkening
+	## as the sun drops.
+	trees : Assets.Ids, Daylight.Moment -> List(Vocabulary.Node)
+	trees = |ids, moment| List.repeat({}, tree_count).map_with_index(
 		|_, i| {
 			side = if (i % 2 == 0) -1.0 else 1.0
 			spread = unit_hash(i, 1)
@@ -38,6 +40,7 @@ Roadside := [].{
 				pos: { x: side * (6.5 + 9.0 * spread), y: 0.0, z: -8.0 - i.to_f32() * 9.0 - 5.0 * unit_hash(i, 2) },
 				rot: Quat.from_yaw(6.2831853 * unit_hash(i, 3)),
 				scale: uniform(1.05 + 0.55 * unit_hash(i, 4)),
+				tint: Daylight.dusk_tint(moment),
 			}
 		},
 	).map(|draw| Draw(draw))
@@ -134,7 +137,7 @@ unit_hash = |i, salt| {
 	spread.shr_zf_wrap(40).to_f32() / 16777216.0
 }
 
-expect Roadside.trees(Assets.unloaded).len() == 20
+expect Roadside.trees(Assets.unloaded, Daylight.moment_at(0.0)).len() == 20
 
 expect List.repeat({}, 50).map_with_index(|_, i| unit_hash(i, 3)).all(|u| u >= 0.0 and u < 1.0)
 
