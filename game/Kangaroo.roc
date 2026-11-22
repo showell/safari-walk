@@ -1,9 +1,12 @@
+import Assets
 import Daylight
+import Fur
 import Walk
 import linalg.Quat
 import linalg.Vec3
 import mesh.Mesh
 import pf.Draw
+import pf.Material
 import pf.Vocabulary
 
 ## A kangaroo that bounds across the road ahead, past the duck pond and the
@@ -31,9 +34,10 @@ Kangaroo := [].{
 }
 
 ## The road's z where it crosses, and the second of the walk when it reaches
-## the road's middle and sits up: the walker is then 15 m away (115 m down
-## the road). It sits two seconds, facing the walker, and bounds off when
-## the walker is about 5 m away, before the walker reaches its spot.
+## the road's middle and sits up: the walker is then 20 m away (110 m down
+## the road). It sits 2.3 seconds, facing the walker, and bounds off when
+## the walker is about 9 m away: near enough to see it look, not so near
+## that its primitive shapes give it away.
 crossing_z : F32
 crossing_z = -130.0
 
@@ -42,7 +46,7 @@ sits_at = Walk.seconds_in(sits_walked)
 
 ## How far the walker has walked when it sits up.
 sits_walked : F32
-sits_walked = 115.0
+sits_walked = 110.0
 
 ## How much larger than the body plan below it is drawn: a big red
 ## kangaroo, about 1.5 m sitting up.
@@ -51,7 +55,7 @@ drawn_size = 1.25
 
 ## How long it sits, how fast it bounds, and where it starts and ends.
 sitting : F32
-sitting = 2.0
+sitting = 2.3
 
 bound_speed : F32
 bound_speed = 6.0
@@ -152,7 +156,9 @@ draws = |pose, eye, light| {
 		blob(201, Vec3.add(hip, { x: 0.02, y: -0.04, z: 0.0 }), { x: 0.5, y: 0.87, z: 0.0 }, { x: 0.56, y: 0.62, z: 0.5 }),
 		turned(202, Sphere, head, head_turn, { x: 0.34, y: 0.2, z: 0.19 }),
 		# The muzzle and the ears.
-		turned(203, Cube, at_head({ x: 0.15, y: -0.03, z: 0.0 }), head_turn, { x: 0.14, y: 0.08, z: 0.08 }),
+		{ ..turned(203, Cube, at_head({ x: 0.17, y: -0.035, z: 0.0 }), head_turn, { x: 0.16, y: 0.07, z: 0.06 }), tint: { r: 1.35, g: 1.3, b: 1.25 } },
+		# The neck, joining the chest to the head.
+		blob(214, Vec3.scale(Vec3.add(chest, head), 0.5), Vec3.sub(head, chest), { x: 0.17, y: 0.3, z: 0.16 }),
 		limb(204, Cube, at_head({ x: -0.05, y: 0.09, z: 0.06 }), at_head({ x: -0.09, y: 0.29, z: 0.08 }), 0.07),
 		limb(205, Cube, at_head({ x: -0.05, y: 0.09, z: -0.06 }), at_head({ x: -0.09, y: 0.29, z: -0.08 }), 0.07),
 		# The legs: haunch to knee to heel, and the long feet.
@@ -161,13 +167,40 @@ draws = |pose, eye, light| {
 		limb(208, Cube, Vec3.add(heel, { x: 0.0, y: 0.0, z: 0.1 }), Vec3.add(toe, { x: 0.0, y: 0.0, z: 0.1 }), 0.07),
 		limb(209, Cube, Vec3.add(heel, { x: 0.0, y: 0.0, z: -0.1 }), Vec3.add(toe, { x: 0.0, y: 0.0, z: -0.1 }), 0.07),
 		# The tail, thick at the base.
-		limb(210, Cylinder, tail_base, tail_mid, 0.16),
-		limb(211, Cylinder, tail_mid, tail_tip, 0.1),
+		limb(210, Cylinder, Vec3.add(tail_base, { x: 0.12, y: 0.03, z: 0.0 }), tail_mid, 0.17),
+		limb(211, Cylinder, tail_mid, Vec3.scale(Vec3.add(tail_mid, tail_tip), 0.5), 0.11),
+		limb(215, Cylinder, Vec3.scale(Vec3.add(tail_mid, tail_tip), 0.5), tail_tip, 0.065),
 		# The small forearms, tucked.
 		limb(212, Cube, Vec3.add(shoulder, { x: 0.0, y: 0.0, z: 0.1 }), Vec3.add(paw, { x: 0.0, y: 0.0, z: 0.08 }), 0.05),
 		limb(213, Cube, Vec3.add(shoulder, { x: 0.0, y: 0.0, z: -0.1 }), Vec3.add(paw, { x: 0.0, y: 0.0, z: -0.08 }), 0.05),
-	].map(|draw| Draw({ ..draw, pos: Vec3.add(root, Quat.rotate(Vec3.scale(draw.pos, drawn_size), turn)), rot: Quat.mul(turn, draw.rot), scale: Vec3.scale(draw.scale, drawn_size), tint: { r: fur.r * light.r, g: fur.g * light.g, b: fur.b * light.b } }))
+	]
+	.map(|draw| { ..draw, tint: { r: draw.tint.r * fur.r * light.r, g: draw.tint.g * fur.g * light.g, b: draw.tint.b * fur.b * light.b }, material: fur_material })
+	.concat(
+		[
+			# The ears' darker inner faces.
+			{ ..limb(216, Cube, at_head({ x: -0.025, y: 0.11, z: 0.06 }), at_head({ x: -0.055, y: 0.27, z: 0.08 }), 0.045), tint: scale_rgb(inner_ear, light) },
+			{ ..limb(217, Cube, at_head({ x: -0.025, y: 0.11, z: -0.06 }), at_head({ x: -0.055, y: 0.27, z: -0.08 }), 0.045), tint: scale_rgb(inner_ear, light) },
+			# The eyes: small, dark and glossy.
+			{ ..turned(218, Cube, at_head({ x: 0.1, y: 0.045, z: 0.078 }), head_turn, { x: 0.04, y: 0.04, z: 0.03 }), tint: { r: 0.02, g: 0.015, b: 0.01 }, material: eye_material },
+			{ ..turned(219, Cube, at_head({ x: 0.1, y: 0.045, z: -0.078 }), head_turn, { x: 0.04, y: 0.04, z: 0.03 }), tint: { r: 0.02, g: 0.015, b: 0.01 }, material: eye_material },
+		],
+	)
+	.map(|draw| Draw({ ..draw, pos: Vec3.add(root, Quat.rotate(Vec3.scale(draw.pos, drawn_size), turn)), rot: Quat.mul(turn, draw.rot), scale: Vec3.scale(draw.scale, drawn_size) }))
 }
+
+## The fur's material: the Fur Surface shader, which grains, shades and
+## sheens the parts (fur.frag.glsl, fur.light.glsl).
+fur_material : Material.Override
+fur_material = Material.surface(Fur.material(Assets.pack, Fur.material_default))
+
+eye_material : Material.Override
+eye_material = { ..Material.default, properties: [Roughness(0.12)] }
+
+inner_ear : Vocabulary.Rgb
+inner_ear = { r: 0.16, g: 0.07, b: 0.05 }
+
+scale_rgb : Vocabulary.Rgb, Vocabulary.Rgb -> Vocabulary.Rgb
+scale_rgb = |a, b| { r: a.r * b.r, g: a.g * b.g, b: a.b * b.b }
 
 ## A sphere whose long axis (its y) lies along `axis`.
 blob : U64, Vocabulary.Vec3, Vocabulary.Vec3, Vocabulary.Vec3 -> Vocabulary.Draw
@@ -204,10 +237,10 @@ fur = { r: 0.46, g: 0.22, b: 0.11 }
 # It reaches the road's middle and sits there, facing the walker.
 
 # It bounds off before the walker reaches its spot, with the walker still
-# about 5 m away.
+# about 9 m away.
 expect {
 	left_at = (0.0 - crossing_z) - (sits_walked + Walk.pace * sitting)
-	left_at > 4.0 and left_at < 7.0
+	left_at > 8.0 and left_at < 10.0
 }
 
 expect {
@@ -221,4 +254,4 @@ expect {
 	pose.bounding and pose.rise > 0.0
 }
 
-expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 14
+expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 20

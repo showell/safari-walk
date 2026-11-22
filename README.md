@@ -213,10 +213,15 @@ pass and 7 to the shadow passes (`?pond=0` to compare).
 ## The kangaroo
 
 Past the pond a kangaroo bounds across the road from the left (it is not
-mentioned on the loading screen: a surprise). Halfway, with the walker 15 m
+mentioned on the loading screen: a surprise). Halfway, with the walker 20 m
 away, it sits up on its tail and turns its whole body to face the walker's
-real place, holds two seconds, and turns back to bound off to the right
-when the walker is about 5 m away. No
+real place, holds 2.3 seconds, and turns back to bound off to the right
+when the walker is about 9 m away. Its parts wear the Fur Surface shader
+(`game/shaders/fur.frag.glsl` and `fur.light.glsl`): a fine grain of hairs
+raised into the normal, soft patches, a darker back and paler belly by
+which way each part faces, and a sheen at its outline; it has a neck, a
+three-segment tapering tail, a narrower paler muzzle, dark inner ears and
+two glossy dark eyes. No
 CC0 kangaroo model could be fetched, so it is Rocco's primitives, drawn
 1.25 times the plan's size: three spheres (the body, the haunches and the
 head), two cylinders for the long thick tail, and boxes for the long feet,
