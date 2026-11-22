@@ -9,6 +9,7 @@ import Lattice
 import Pond
 import Roadside
 import Switches
+import Tavern
 import Walk
 import Warm
 import Zebra
@@ -45,7 +46,7 @@ launch = |config| {
 
 init : Vocabulary.Config -> { model : Model, commands : List(Command) }
 init = |config| {
-	model: { ids: Assets.unloaded, walked: 0.0, seconds: 0.0, walking: Walking, held: Bool.False, switches: Switches.from_args(config.args) },
+	model: { ids: Assets.unloaded, walked: Switches.from_args(config.args).start, seconds: 0.0, walking: Walking, held: Bool.False, switches: Switches.from_args(config.args) },
 	commands: [Load({ pack: Assets.pack, assets: Assets.names })],
 }
 
@@ -54,7 +55,7 @@ loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manif
 
 ## 1, 2 and 3 jump to the first zebra's crossing, sunset and dusk, 4 to the near
 ## radio mast, 5 to where the first zebra crosses in front of the duck pond, and 6
-## to the kangaroo bounding toward the road. Space stops and starts the walk, and with it the walk's clock: the
+## to the kangaroo bounding toward the road, 7 to the first sight of the tavern's sign. Space stops and starts the walk, and with it the walk's clock: the
 ## grass, the zebras and the aviation lamps stand still until it walks on.
 step : Model, Vocabulary.Input, Vocabulary.QueryResults, F32 -> { model : Model, commands : List(Command) }
 step = |model, input, _results, dt| {
@@ -68,6 +69,7 @@ step = |model, input, _results, dt| {
 		else if (Key.pressed(input, Num4)) 95.0
 		else if (Key.pressed(input, Num5)) 36.0
 		else if (Key.pressed(input, Num6)) 88.0
+		else if (Key.pressed(input, Num7)) 240.0
 		else match moving {
 			Walking => Walk.walked_after(model.walked, dt)
 			Standing => model.walked
@@ -110,6 +112,7 @@ view = |model| {
 			Warm.nodes(model.ids, { seconds: model.seconds, held: model.held, eye: camera.eye }),
 			if (model.switches.pond) Pond.nodes({ seconds: model.seconds, moment }) else [],
 			if (model.switches.kangaroo) Kangaroo.nodes({ walked: model.walked, eye: camera.eye, moment }) else [],
+			if (model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment }) else [],
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked), bloom: model.switches.bloom }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.

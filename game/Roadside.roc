@@ -4,6 +4,7 @@ import Grass
 import Lattice
 import Kangaroo
 import Pond
+import Tavern
 import Ground
 import linalg.Quat
 import mesh.Mesh
@@ -60,7 +61,7 @@ Roadside := [].{
 				tint: Daylight.dusk_tint(moment),
 			}
 		},
-	).keep_if(|draw| Pond.clear(draw.pos.x, draw.pos.z, 3.0) and Kangaroo.clear(draw.pos.z)).map(|draw| Draw(draw))
+	).keep_if(|draw| Pond.clear(draw.pos.x, draw.pos.z, 3.0) and Kangaroo.clear(draw.pos.z) and Tavern.clear(draw.pos.x, draw.pos.z)).map(|draw| Draw(draw))
 
 	## Grass tufts on both verges, thickest near the road, out to about 90
 	## metres ahead; past that the ground's own paint stands for the grass. A
@@ -100,7 +101,7 @@ Roadside := [].{
 					material: grass_material,
 				}
 			},
-		).keep_if(|draw| draw.scale.x > 0.0 and Pond.grass_clear(draw.pos.x, draw.pos.z)).map(|draw| Draw(draw))
+		).keep_if(|draw| draw.scale.x > 0.0 and Pond.grass_clear(draw.pos.x, draw.pos.z) and Tavern.clear(draw.pos.x, draw.pos.z)).map(|draw| Draw(draw))
 	}
 
 	## The tufts' material: the Grass shader, both faces, cut out where the
