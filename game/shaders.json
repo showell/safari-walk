@@ -34,6 +34,13 @@
           "scope": "Scene",
           "stage": "vertex",
           "default": [1]
+        },
+        {
+          "name": "clock",
+          "type": "F32",
+          "scope": "Scene",
+          "stage": "vertex",
+          "default": [0]
         }
       ]
     }

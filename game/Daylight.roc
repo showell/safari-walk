@@ -40,15 +40,16 @@ Daylight := [].{
 		{ x: across.x * level, y: up, z: across.z * level }
 	}
 
-	## The sun, which casts the shadows, and a dim blue fill from the sky.
-	lights : Moment -> List(Vocabulary.Node)
-	lights = |moment| {
+	## The sun, which casts the shadows unless `shadows` is off, and a dim
+	## blue fill from the sky.
+	lights : Moment, Bool -> List(Vocabulary.Node)
+	lights = |moment, shadows| {
 		strength = smooth_rise(moment.sun_elevation, { from: degrees(-2.0), to: degrees(4.0) })
 		high_sun = { r: 3.4, g: 2.75, b: 1.95 }
 		low_sun = { r: 2.6, g: 1.05, b: 0.38 }
 		colour = scale_colour(mix_colour(high_sun, { toward: low_sun, share: moment.dusk_share }), strength)
 		[
-			Light(Light.sun(Vec3.neg(toward_sun(moment)), colour)),
+			Light(if (shadows) Light.sun(Vec3.neg(toward_sun(moment)), colour) else Light.directional(Vec3.neg(toward_sun(moment)), colour)),
 			Light(Light.ambient(mix_colour({ r: 0.035, g: 0.04, b: 0.05 }, { toward: { r: 0.03, g: 0.03, b: 0.06 }, share: moment.dusk_share }))),
 		]
 	}
@@ -58,12 +59,12 @@ Daylight := [].{
 	## dusk, so the exposure rises as the light goes.
 	## `shown` scales the exposure, from 0 (black) to 1, for the fade at
 	## each end of the road. The host takes an exposure of 0 as 1, so black
-	## is a small exposure instead.
+	## is a small exposure instead. `bloom` off draws none.
 	## The blend never falls below `least_blend`, so the host makes its blend
 	## pipeline and targets in the first frame, behind the loading line,
 	## rather than the moment the sun starts down, mid-walk.
-	environment : Moment, Assets.Ids, F32 -> Vocabulary.Environment
-	environment = |moment, ids, shown| {
+	environment : Moment, Assets.Ids, { shown : F32, bloom : Bool } -> Vocabulary.Environment
+	environment = |moment, ids, { shown, bloom }| {
 		afternoon_haze = { r: 0.50, g: 0.58, b: 0.70 }
 		dusk_haze = { r: 0.24, g: 0.14, b: 0.15 }
 		{
@@ -74,7 +75,7 @@ Daylight := [].{
 			tone_map: Aces,
 			exposure: F32.max(0.001, shown * (1.1 + 0.45 * moment.dusk_share)),
 			fog: { color: mix_colour(afternoon_haze, { toward: dusk_haze, share: moment.dusk_share }), start: 40.0, end: 340.0, amount: 0.4, sky: 0.12 },
-			bloom: { strength: 0.22, threshold: 1.4, knee: 0.6 },
+			bloom: { strength: if (bloom) 0.22 else 0.0, threshold: 1.4, knee: 0.6 },
 		}
 	}
 

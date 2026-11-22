@@ -11,7 +11,9 @@
 --     (scripts/capture/perf.js); its perf.json is printed as one line a
 --     stretch of the walk;
 --   probe=readout presses F and records the frame readout every second
---     (scripts/capture/readout.js).
+--     (scripts/capture/readout.js);
+--   probe=report keeps the page's first console report, then pauses and
+--     checks that the picture stands still (scripts/capture/report.js).
 -- What it posts lands in build/capture-out, and the frames in
 -- build:shots/<shots>/ as <label>-<name>.png. `web=` loads another built
 -- page folder than build/web, such as an earlier published one.
@@ -23,6 +25,11 @@ local probe = arg("probe", "timeline")
 local shots = arg("shots", "safari-walk-3")
 local web = arg("web", "build/web")
 local port = arg("port", "8790")
+-- query=msaa=1&grass=0 loads the page with those switches (on stdin, with
+-- --args-stdin, since & is no plain word).
+local query = arg("query", "")
+local address = "http://127.0.0.1:" .. port .. "/index.html"
+if query ~= "" then address = address .. "?" .. query end
 local page = "build/capture"
 local out = "build/capture-out"
 if exists(page) then remove_tree(page) end
@@ -42,7 +49,7 @@ mkdir(out)
 local server = job_start({"python3", real("scripts/capture/capture_server.py"), real(page), port, real(out)},
   {log = "build/capture-server.log", want = "capture: a static server that saves the page's posted frames"})
 local firefox = job_start({real("tools:firefox-160.0/firefox/firefox"), "--headless", "--no-remote", "--profile", real(profile),
-  "--window-size=1280,720", "http://127.0.0.1:" .. port .. "/index.html"}, {log = "build/capture-firefox.log"})
+  "--window-size=1280,720", address}, {log = "build/capture-firefox.log"})
 local waited = job_wait(firefox, {timeout_ms = 300000, file = out .. "/done.json", contains = "]"})
 job_stop(firefox)
 job_stop(server)

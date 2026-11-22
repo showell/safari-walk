@@ -7,15 +7,15 @@ Grass := [].{
 	asset = |pack| { pack, asset: "shader/Grass" }
 
 	## Numeric Scene values. Start from scene_default for declared defaults.
-	SceneParameters : { wind : F32 }
+	SceneParameters : { wind : F32, clock : F32 }
 
 	## Declared numeric defaults for Scene scope.
 	scene_default : SceneParameters
-	scene_default = { wind: 1.0 }
+	scene_default = { wind: 1.0, clock: 0.0 }
 
 	## Assign numeric values only to Scene scope.
 	scene : Str, SceneParameters -> Shader.Values
-	scene = |pack, values| { shader: asset(pack), scope: Scene, parameters: [{ name: "wind", value: Scalar(values.wind) }], textures: [] }
+	scene = |pack, values| { shader: asset(pack), scope: Scene, parameters: [{ name: "wind", value: Scalar(values.wind) }, { name: "clock", value: Scalar(values.clock) }], textures: [] }
 
 	## Numeric Material values. Start from material_default for declared defaults.
 	MaterialParameters : {}

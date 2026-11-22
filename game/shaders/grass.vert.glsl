@@ -1,5 +1,7 @@
 // Wind-blown grass, after Rocco's village example (shaders/grass.vert.glsl),
-// with the noise texture replaced by noise computed here.
+// with the noise texture replaced by noise computed here. The wind runs on the
+// walk's clock (the `clock` parameter), not the engine's, so it stops when
+// the walk does.
 float grass_hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -20,8 +22,9 @@ vec3 colour_linear(vec3 colour) {
 void rocco_vertex(inout Vertex vertex) {
     float tip = vertex.colour.r;
     vec2 direction = normalize(vec2(1.0, 0.35));
-    float gust = grass_noise(vertex.world_position.xz * 0.12 - vertex.time * 0.35 * direction);
-    float sway = sin(vertex.time * 1.6 + dot(vertex.world_position.xz, vec2(0.55, 0.35))) * 0.5 + 0.5;
+    float clock = param_clock();
+    float gust = grass_noise(vertex.world_position.xz * 0.12 - clock * 0.35 * direction);
+    float sway = sin(clock * 1.6 + dot(vertex.world_position.xz, vec2(0.55, 0.35))) * 0.5 + 0.5;
     vec3 offset = vec3(direction.x, -0.15, direction.y) * (sway * 0.5 + gust * 1.2) * 0.22 * tip * tip;
     vertex.position += vertex.world_to_local_direction * offset * param_wind();
     vec3 up = normalize(vertex.world_to_local_direction * vec3(0.0, 1.0, 0.0));
