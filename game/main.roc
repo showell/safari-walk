@@ -64,12 +64,12 @@ step = |model, input, _results, dt| {
 	moving = if (held) Standing else walking
 	walked =
 		if (Key.pressed(input, Num1)) 44.0
-		else if (Key.pressed(input, Num2)) 200.0
-		else if (Key.pressed(input, Num3)) 260.0
+		else if (Key.pressed(input, Num2)) 170.0
+		else if (Key.pressed(input, Num3)) 215.0
 		else if (Key.pressed(input, Num4)) 95.0
 		else if (Key.pressed(input, Num5)) 36.0
 		else if (Key.pressed(input, Num6)) 83.0
-		else if (Key.pressed(input, Num7)) 240.0
+		else if (Key.pressed(input, Num7)) 150.0
 		else match moving {
 			Walking => Walk.walked_after(model.walked, dt)
 			Standing => model.walked

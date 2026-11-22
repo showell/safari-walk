@@ -16,8 +16,8 @@ paddle and the low sun glints, another zebra crosses at sunset, and three broadc
 way: a guyed mast beside the road, a self-supporting tower with microwave
 dishes farther on, and a tall mast far ahead against the sunset. Each is a
 red and white steel lattice whose aviation lamps blink and bloom at the top
-and down its legs. The walker jogs at 4.8 metres a second, so one walk down
-the 400 m road takes about 83 seconds; at its end the picture fades to black and
+and down its legs. The walker jogs at 5.3 metres a second, so one walk down
+the 320 m road takes about 60 seconds; at its end the picture fades to black and
 the walk starts again in the afternoon. It plays no sound.
 
 The code was written by AI agents (Claude), under Steve Howell's supervision.
@@ -68,7 +68,7 @@ to (Rocco passes the URL's query to the game as its `Config.args`):
 `?msaa=4` (4x MSAA in place of the post anti-alias pass, as rounds 1 to 4
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
 all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`, `?pond=0`,
-`?kangaroo=0`, `?tavern=0`, `?start=330` (begin the walk 330 m down the road),
+`?kangaroo=0`, `?tavern=0`, `?start=300` (begin the walk 300 m down the road),
 `?grass=0`, `?shadows=0`, `?bloom=0`, and `?scale=0.5` (draw 480 by
 300, scaled up the same way). They combine, `?msaa=4&grass=0`, and the
 report names those in force.
@@ -215,7 +215,7 @@ pass and 7 to the shadow passes (`?pond=0` to compare).
 Past the pond a kangaroo bounds across the road from the left (it is not
 mentioned on the loading screen: a surprise). Halfway, with the walker 20 m
 away, it sits up on its tail and turns its whole body to face the walker's
-real place, holds 2.3 seconds, and turns back to bound off to the right
+real place, holds 2.1 seconds, and turns back to bound off to the right
 when the walker is about 9 m away. Its parts wear the Fur Surface shader
 (`game/shaders/fur.frag.glsl` and `fur.light.glsl`): a fine grain of hairs
 raised into the normal, soft patches, a darker back and paler belly by
@@ -244,7 +244,7 @@ roof slopes, the porch, posts and rail, the door, the chimney and the lamp
 post; glowing boxes for four warm windows, the door's edge and the lamp;
 and 35 thin glowing boxes for the letters, an electric blue, hot enough to
 bloom, which reads against the dusk's orange and violet. On the walk's
-clock the sign stutters every 9.7 s and its E misfires every 5.3 s. Three
+clock the sign glows steadily, and its E misfires for about 1.6 s every 6.5 s. Three
 point lights spill its blue and the windows' warmth on the forecourt.
 
 ## Layout

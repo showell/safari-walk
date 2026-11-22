@@ -35,7 +35,7 @@ Kangaroo := [].{
 
 ## The road's z where it crosses, and the second of the walk when it reaches
 ## the road's middle and sits up: the walker is then 20 m away (110 m down
-## the road). It sits 2.3 seconds, facing the walker, and bounds off when
+## the road). It sits 2.1 seconds, facing the walker, and bounds off when
 ## the walker is about 9 m away: near enough to see it look, not so near
 ## that its primitive shapes give it away.
 crossing_z : F32
@@ -55,7 +55,7 @@ drawn_size = 1.25
 
 ## How long it sits, how fast it bounds, and where it starts and ends.
 sitting : F32
-sitting = 2.3
+sitting = 2.1
 
 bound_speed : F32
 bound_speed = 6.0

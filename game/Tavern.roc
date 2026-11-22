@@ -41,7 +41,7 @@ front_x : F32
 front_x = -13.0
 
 front_z : F32
-front_z = -428.0
+front_z = -359.0
 
 ## The neon's colour: an electric blue, which stands out against the dusk's
 ## orange and violet where a red or pink would melt into it.
@@ -180,19 +180,16 @@ signage = |seconds, lit| {
 tube : F32
 tube = 0.09
 
-## How bright the sign is at `seconds`: on, but every 9.7 seconds it
-## stutters for 0.45 s, on and off at random every twentieth of a second.
+## How bright the sign is at `seconds`: steadily on. (A whole-sign stutter
+## was too much; only the E misfires.)
 sign_on : F32 -> F32
-sign_on = |seconds| {
-	into = seconds - 9.7 * (seconds / 9.7).div_floor_by(1.0)
-	if (into < 0.45 and hash((seconds * 20.0).div_floor_by(1.0)) < 0.55) 0.08 else 1.0
-}
+sign_on = |_seconds| 1.0
 
-## The E misfires more: every 5.3 seconds it flickers for 1.6 s, lit only
-## now and then.
+## The E misfires: every 6.5 seconds it flickers for 1.6 s, lit only now
+## and then.
 letter_on : F32 -> F32
 letter_on = |seconds| {
-	into = seconds + 2.1 - 5.3 * ((seconds + 2.1) / 5.3).div_floor_by(1.0)
+	into = seconds + 2.1 - 6.5 * ((seconds + 2.1) / 6.5).div_floor_by(1.0)
 	if (into < 1.6 and hash((seconds * 12.0).div_floor_by(1.0) + 7.0) < 0.75) 0.05 else 1.0
 }
 

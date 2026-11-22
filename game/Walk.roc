@@ -9,14 +9,14 @@ Walk := [].{
 	## the walk starts again from the afternoon. The trees and the grass
 	## repeat along it (Roadside), so a longer road costs no more draws.
 	road_length : F32
-	road_length = 400.0
+	road_length = 320.0
 
 	## Walking pace, in metres a second: a brisk jog, so the verges stream
 	## past; one walk down the road takes about 83 seconds. What happens on
 	## the road (the zebras, the pond, the kangaroo, the sunset) is placed by
 	## the walker's distance, so a change of pace moves none of it.
 	pace : F32
-	pace = 4.8
+	pace = 5.3
 
 	## The walked distance after `seconds` more, back to the start past the end.
 	walked_after : F32, F32 -> F32
@@ -48,21 +48,21 @@ Walk := [].{
 	camera : F32 -> Vocabulary.Camera
 	camera = |walked| {
 		stride = walked * 3.1415927 / step_length
-		eye = { x: 0.05 * (stride / 2.0).sin() + 0.4 * (walked * 0.021).sin(), y: 1.65 + 0.035 * stride.sin().abs(), z: -walked }
+		eye = { x: 0.033 * (stride / 2.0).sin() + 0.4 * (walked * 0.021).sin(), y: 1.65 + 0.023 * stride.sin().abs(), z: -walked }
 		ahead = { x: 0.6 * (walked * 0.013).sin(), y: -0.25, z: -12.0 }
-		roll = 0.008 * (stride / 2.0).sin()
+		roll = 0.0053 * (stride / 2.0).sin()
 		{ eye, target: Vec3.add(eye, ahead), up: { x: roll, y: 1.0, z: 0.0 }, fov_y: 1.0 }
 	}
 
 }
 
 ## Metres from one footfall to the next: a faster jogger's longer stride,
-## about 3.3 footfalls a second at the pace (the bob and the roll follow
+## about 3.4 footfalls a second at the pace (the bob and the roll follow
 ## the footfalls).
 step_length : F32
-step_length = 1.45
+step_length = 1.55
 
-expect Walk.walked_after(399.5, 0.5) < 2.0
+expect Walk.walked_after(319.5, 0.5) < 3.0
 
 expect Walk.camera(0.0).eye.y == 1.65
 

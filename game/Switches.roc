@@ -9,7 +9,7 @@ import pf.Vocabulary
 ## thin members as they are, without the Lattice shader's widening;
 ## `?zebras=0` leaves out the zebras; `?pond=0` the duck pond and its ducks;
 ## `?kangaroo=0` the kangaroo; `?tavern=0` the tavern and its sign;
-## `?start=330` starts the walk 330 metres down the road (0 to 399);
+## `?start=300` starts the walk 300 metres down the road (0 to 319);
 ## `?grass=0`, `?shadows=0` and `?bloom=0` leave out the grass, the sun's
 ## shadows and the bloom. The page itself reads `?scale=`. Any other word is
 ## left alone.
@@ -46,7 +46,7 @@ Switches := [].{
 			0.0,
 			|start, word| match word.split_on("=") {
 				["start", text] => match F32.from_str(text) {
-					Ok(metres) => if (metres >= 0.0 and metres < 399.0) metres else start
+					Ok(metres) => if (metres >= 0.0 and metres < 319.0) metres else start
 					Err(_) => start
 				}
 				_ => start
@@ -64,4 +64,4 @@ expect Switches.from_args(["grass=0", "scale=0.5"]) == { ..Switches.all_on, gras
 
 expect Switches.from_args(["msaa=4"]) == { ..Switches.all_on, samples: X4, antialias: Bool.False }
 
-expect Switches.from_args(["start=330"]).start == 330.0 and Switches.from_args(["start=x"]).start == 0.0
+expect Switches.from_args(["start=300"]).start == 300.0 and Switches.from_args(["start=x"]).start == 0.0

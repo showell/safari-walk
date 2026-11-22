@@ -34,7 +34,7 @@ Zebra := [].{
 ## Where each zebra crosses, and how far the walker has walked when it is
 ## on the road's middle (so a change of pace leaves it where it was).
 crossings : List({ z : F32, middle_walked : F32 })
-crossings = [{ z: -62.0, middle_walked: 44.0 }, { z: -274.0, middle_walked: 248.0 }]
+crossings = [{ z: -62.0, middle_walked: 44.0 }, { z: -210.0, middle_walked: 184.0 }]
 
 ## A zebra's walking pace in metres a second, which suits its Walk clip.
 zebra_speed : F32

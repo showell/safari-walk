@@ -127,8 +127,8 @@ Roadside := [].{
 	towers = |ids, moment, { seconds, lattice }| {
 		standing = [
 			{ mesh: ids.mast, asset: Assets.mast_name, pos: { x: 38.0, y: 0.0, z: -150.0 }, yaw: 0.0, size: 1.0, phase: 0.0 },
-			{ mesh: ids.tower, asset: Assets.tower_name, pos: { x: -55.0, y: 0.0, z: -330.0 }, yaw: 0.4, size: 1.0, phase: 0.5 },
-			{ mesh: ids.mast, asset: Assets.mast_name, pos: { x: 150.0, y: 0.0, z: -620.0 }, yaw: 0.9, size: 1.3, phase: 1.1 },
+			{ mesh: ids.tower, asset: Assets.tower_name, pos: { x: -55.0, y: 0.0, z: -250.0 }, yaw: 0.4, size: 1.0, phase: 0.5 },
+			{ mesh: ids.mast, asset: Assets.mast_name, pos: { x: 150.0, y: 0.0, z: -500.0 }, yaw: 0.9, size: 1.3, phase: 1.1 },
 		]
 		draws = standing.map_with_index(
 			|one, i| {
