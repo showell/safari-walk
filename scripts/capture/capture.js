@@ -1,7 +1,9 @@
 // Loaded before rocco.js by scripts/capture_frames.shale. When the game is
-// ready it presses 1, 2 and 3 in turn (the zebra's crossing, sunset, dusk), lets
-// each settle, times the frames, and posts each frame as a PNG with its
-// timings and the page's console lines to the capture server.
+// ready it presses 4, 1, 2 and 3 in turn (the near mast, the zebra's crossing,
+// sunset, dusk), lets each settle, times the frames, and posts two frames of
+// each as PNGs, 2.5 seconds apart so the aviation lamps show both on and off,
+// with their timings. Last it presses F and posts what the frame-rate readout
+// says, with the page's console lines, to the capture server.
 (function () {
 	var lines = [];
 	["error", "warn", "log"].forEach(function (kind) {
@@ -52,16 +54,21 @@
 	}
 
 	async function run() {
-		var moments = [["zebra", "Digit1", "1"], ["sunset", "Digit2", "2"], ["dusk", "Digit3", "3"]];
+		var moments = [["tower", "Digit4", "4"], ["zebra", "Digit1", "1"], ["sunset", "Digit2", "2"], ["dusk", "Digit3", "3"]];
+		var canvas = document.getElementById("canvas");
 		for (var i = 0; i < moments.length; i++) {
 			var m = moments[i];
 			press(m[1], m[2]);
 			await wait(3000);
 			var timing = summary(await frameTimes(6000));
-			var png = document.getElementById("canvas").toDataURL("image/png");
-			await post(m[0], { timing: timing, png: png });
+			await post(m[0] + "-a", { timing: timing, png: canvas.toDataURL("image/png") });
+			await wait(2500);
+			await post(m[0] + "-b", { timing: timing, png: canvas.toDataURL("image/png") });
 		}
-		await post("done", { lines: lines.slice(0, 80) });
+		press("KeyF", "f");
+		await wait(9000);
+		var readout = document.getElementById("rate").textContent;
+		await post("done", { readout: readout, lines: lines.slice(0, 80) });
 	}
 
 	window.addEventListener("rocco:ready", function () { setTimeout(run, 2000); });

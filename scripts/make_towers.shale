@@ -1,0 +1,33 @@
+-- Makes the walk's two broadcast towers, game/assets/meshes/RadioMast.glb and
+-- RadioTower.glb, from scripts/tower/make_towers.roc, a Roc program run on
+-- Shale's Roc platform (in the shale checkout, the `repos` mount's shale).
+-- That platform writes text, so the program writes each GLB as hex under
+-- build/towers, and `xxd -r -p` turns the hex into the binary.
+--
+--   shale scripts/make_towers.shale          remake the committed GLBs
+--   shale scripts/make_towers.shale check=1  fail if a committed GLB is stale
+-- budget: programs=10
+local check = arg("check", false)
+local out = "build/towers"
+if exists(out) then remove_tree(out) end
+local shale_checkout = real("repos:shale")
+local r = run({"shale", "--root", shale_checkout, shale_checkout .. "/roc_platform/run.shale", "--args-stdin"},
+  {stdin = "script=repos:safari-walk/scripts/tower/make_towers.roc\nin=" .. real(".") .. "\nout=" .. out .. "\n",
+   timeout_ms = 300000, tail = 40, nice = 19})
+print(trim_end(r.out))
+if r.code ~= 0 then fail("make_towers: the Roc program stopped (exit " .. r.code .. ")") end
+local stale = {}
+for name in {"RadioMast", "RadioTower"} do
+  local built = out .. "/" .. name .. ".glb"
+  must(run({"xxd", "-r", "-p", real(out .. "/" .. name .. ".hex"), real(out) .. "/" .. name .. ".glb"}, {timeout_ms = 30000, tail = 5}))
+  local committed = "game/assets/meshes/" .. name .. ".glb"
+  if check then
+    if not exists(committed) or read(committed) ~= read(built) then push(stale, committed) end
+  else
+    if exists(committed) then remove(committed) end
+    copy(built, committed)
+    print("wrote", committed, #read(committed))
+  end
+end
+if #stale > 0 then fail("stale, remake with `shale scripts/make_towers.shale`: " .. join(stale, ", ")) end
+if check then print("the committed towers match make_towers.roc") end

@@ -7,19 +7,21 @@
 --   probe=capture presses 1, 2 and 3 and saves each moment's frame and frame
 --     times (scripts/capture/capture.js).
 -- What it posts lands in build/capture-out, and the frames in
--- build:shots/<shots>/ as <label>-<name>.png.
+-- build:shots/<shots>/ as <label>-<name>.png. `web=` loads another built
+-- page folder than build/web, such as an earlier published one.
 --
 --   shale scripts/capture_frames.shale label=walk
 -- budget: steps=60000000
 local label = arg("label", "walk")
 local probe = arg("probe", "timeline")
-local shots = arg("shots", "safari-walk-2")
+local shots = arg("shots", "safari-walk-3")
+local web = arg("web", "build/web")
 local port = arg("port", "8790")
 local page = "build/capture"
 local out = "build/capture-out"
 if exists(page) then remove_tree(page) end
 if exists(out) then remove_tree(out) end
-copy("build/web", page)
+copy(web, page)
 copy("scripts/capture/" .. probe .. ".js", page .. "/probe.js")
 -- moments=0.3:start,12:zebra names the timeline's frames, in seconds after the first.
 local moments = arg("moments", "0.3:start,4:early,12:zebra,45:sunset,80:dusk")

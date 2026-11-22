@@ -10,7 +10,15 @@ Assets := [].{
 
 	## Every asset the walk draws, by the name `assets/` gives it.
 	names : List(Str)
-	names = List.join([tree_names, grass_names, ["Zebra", "sky/afternoon", "sky/dusk", "shader/Ground", "shader/Grass"]])
+	names = List.join([tree_names, grass_names, ["Zebra", mast_name, tower_name, "sky/afternoon", "sky/dusk", "shader/Ground", "shader/Grass"]])
+
+	## The guyed mast and the self-supporting tower, as scripts/tower/make_towers.roc
+	## names them. A slot of either is named by this and its material's index.
+	mast_name : Str
+	mast_name = "RadioMast"
+
+	tower_name : Str
+	tower_name = "RadioTower"
 
 	## The ids of the loaded assets. Before `loaded`, every id is 0.
 	Ids : {
@@ -25,13 +33,17 @@ Assets := [].{
 		## The zebra's walking Clip, and its length in seconds.
 		zebra_walk : { clip : U32, duration : F32 },
 
+		## The two broadcast towers' meshes.
+		mast : U32,
+		tower : U32,
+
 		## The late-afternoon sky and the dusk sky the walk blends toward.
 		afternoon_sky : U32,
 		dusk_sky : U32,
 	}
 
 	unloaded : Ids
-	unloaded = { trees: [], grasses: [], zebra: 0, zebra_walk: { clip: 0, duration: 0.0 }, afternoon_sky: 0, dusk_sky: 0 }
+	unloaded = { trees: [], grasses: [], zebra: 0, zebra_walk: { clip: 0, duration: 0.0 }, mast: 0, tower: 0, afternoon_sky: 0, dusk_sky: 0 }
 
 	ids_from_manifest : Vocabulary.Manifest -> Ids
 	ids_from_manifest = |manifest| {
@@ -41,6 +53,8 @@ Assets := [].{
 			grasses: grass_names.map(|name| Mesh.resolve(manifest, name)),
 			zebra: Mesh.resolve(manifest, "Zebra"),
 			zebra_walk: { clip, duration: Mesh.clip_duration(manifest, clip) },
+			mast: Mesh.resolve(manifest, Assets.mast_name),
+			tower: Mesh.resolve(manifest, Assets.tower_name),
 			afternoon_sky: Mesh.resolve(manifest, "sky/afternoon"),
 			dusk_sky: Mesh.resolve(manifest, "sky/dusk"),
 		}
@@ -53,6 +67,6 @@ tree_names = ["Pine_1", "Pine_3", "Pine_5"]
 grass_names : List(Str)
 grass_names = ["Grass_Common_Tall", "Grass_Wispy_Tall", "Grass_Common_Short"]
 
-expect Assets.names.len() == 11
+expect Assets.names.len() == 13
 
 expect Assets.ids_from_manifest([]).trees == [0, 0, 0]

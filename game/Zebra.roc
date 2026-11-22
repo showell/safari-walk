@@ -34,7 +34,7 @@ Zebra := [].{
 ## Where each zebra crosses, and the second of the walk when it is on the
 ## road's middle.
 crossings : List({ z : F32, middle_at : F32 })
-crossings = [{ z: -40.0, middle_at: 11.0 }, { z: -150.0, middle_at: 62.0 }]
+crossings = [{ z: -62.0, middle_at: 11.0 }, { z: -274.0, middle_at: 62.0 }]
 
 ## A zebra's walking pace in metres a second, which suits its Walk clip.
 zebra_speed : F32
@@ -45,9 +45,9 @@ model_scale : F32
 model_scale = 0.22
 
 expect {
-	nodes = Zebra.nodes(Assets.unloaded, { walked: 22.0, seconds: 0.0, moment: Daylight.moment_at(0.0) })
+	nodes = Zebra.nodes(Assets.unloaded, { walked: 44.0, seconds: 0.0, moment: Daylight.moment_at(0.0) })
 	match nodes.first() {
-		Ok(Draw(draw)) => draw.pos.x == 0.0 and draw.pos.z == -40.0
+		Ok(Draw(draw)) => draw.pos.x == 0.0 and draw.pos.z == -62.0
 		_ => Bool.False
 	}
 }

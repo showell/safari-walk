@@ -14,7 +14,7 @@ import pf.Shadow
 import pf.Vocabulary exposing [Command, Manifest]
 
 ## The walk so far. `walked` sets the place and the hour; `seconds` drives
-## what moves on its own: the wind, the zebra's legs and the beacon.
+## what moves on its own: the wind, the zebra's legs and the aviation lamps.
 Model : { ids : Assets.Ids, walked : F32, seconds : F32, walking : [Walking, Standing] }
 
 launch : Vocabulary.Config -> Vocabulary.Launch
@@ -34,15 +34,17 @@ init = |_config| {
 loaded : Model, Str, Manifest -> Model
 loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manifest) }
 
-## 1, 2 and 3 jump to the first zebra's crossing, sunset and dusk. Space stops and starts
-## the walk; time runs on, so the grass and the zebra still move.
+## 1, 2 and 3 jump to the first zebra's crossing, sunset and dusk, and 4 to the near
+## radio mast. Space stops and starts the walk; time runs on, so the grass, the zebra
+## and the aviation lamps still move.
 step : Model, Vocabulary.Input, Vocabulary.QueryResults, F32 -> { model : Model, commands : List(Command) }
 step = |model, input, _results, dt| {
 	walking = if (Key.pressed(input, Space)) toggle(model.walking) else model.walking
 	walked =
-		if (Key.pressed(input, Num1)) 20.0
-		else if (Key.pressed(input, Num2)) 100.0
-		else if (Key.pressed(input, Num3)) 130.0
+		if (Key.pressed(input, Num1)) 44.0
+		else if (Key.pressed(input, Num2)) 200.0
+		else if (Key.pressed(input, Num3)) 260.0
+		else if (Key.pressed(input, Num4)) 95.0
 		else match walking {
 			Walking => Walk.walked_after(model.walked, dt)
 			Standing => model.walked
@@ -66,9 +68,9 @@ view = |model| {
 		nodes: List.join([
 			Daylight.lights(moment),
 			[Daylight.sun_disc(moment, camera.eye), Roadside.ground],
-			Roadside.trees(model.ids, moment),
-			Roadside.grass(model.ids),
-			Roadside.tower(model.seconds),
+			Roadside.trees(model.ids, moment, model.walked),
+			Roadside.grass(model.ids, model.walked),
+			Roadside.towers(model.ids, moment, model.seconds),
 			Zebra.nodes(model.ids, { walked: model.walked, seconds: model.seconds, moment }),
 		]),
 		environment: Daylight.environment(moment, model.ids, Walk.shown(model.walked)),
