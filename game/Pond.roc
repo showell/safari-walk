@@ -19,8 +19,9 @@ import pf.Vocabulary
 ## No CC0 duck model turned up (Quaternius's and Kenney's packs, Quaternius's
 ## farm animals, Poly Pizza), so each duck is built of Rocco's primitives:
 ## a sphere each for the body and the head, a flat box for the beak and a
-## small tilted one for the tail, a mallard drake's green head and grey body
-## or a hen's browns. (The primitive sphere is finely tessellated, so two
+## small one for the tail, and a thin disc for the drake's white neck ring:
+## a mallard drake's green head and pale grey body or a hen's light browns,
+## pale enough to read against the dark water. (The primitive sphere is finely tessellated, so two
 ## spheres a duck, not more.)
 Pond := [].{
 
@@ -135,11 +136,11 @@ duck_draws = |drift, i, seconds, light| {
 	part = |shape, offset, size, colour, n| {
 		Draw({
 			..Draw.default,
-			id: 80 + i * 4 + n,
+			id: 80 + i * 5 + n,
 			mesh: Mesh.primitive(shape),
-			pos: { x: x + forward.x * offset.x, y: offset.y + bob, z: z + forward.z * offset.x },
+			pos: { x: x + forward.x * offset.x * duck_size, y: offset.y * duck_size + bob, z: z + forward.z * offset.x * duck_size },
 			rot: Quat.from_yaw(heading),
-			scale: size,
+			scale: { x: size.x * duck_size, y: size.y * duck_size, z: size.z * duck_size },
 			tint: { r: colour.r * light.r, g: colour.g * light.g, b: colour.b * light.b },
 		})
 	}
@@ -149,27 +150,36 @@ duck_draws = |drift, i, seconds, light| {
 		part(Sphere, { x: 0.21 + 0.08 * dip, y: 0.29 - 0.24 * dip }, { x: 0.16, y: 0.15, z: 0.14 }, colours.head, 1),
 		part(Cube, { x: 0.32 + 0.1 * dip, y: 0.27 - 0.24 * dip }, { x: 0.11, y: 0.03, z: 0.06 }, colours.beak, 2),
 		part(Cube, { x: -0.25, y: 0.14 }, { x: 0.1, y: 0.05, z: 0.1 }, colours.tail, 3),
+		part(Cylinder, { x: 0.18 + 0.06 * dip, y: 0.21 - 0.12 * dip }, { x: 0.15, y: 0.025, z: 0.15 }, colours.ring, 4),
 	]
 }
 
-Colours : { body : Vocabulary.Rgb, head : Vocabulary.Rgb, beak : Vocabulary.Rgb, tail : Vocabulary.Rgb }
+## How much larger than life the ducks are drawn, so they read at 20 m.
+duck_size : F32
+duck_size = 1.3
 
-## A mallard drake: grey body, green head, yellow beak, dark tail.
+Colours : { body : Vocabulary.Rgb, head : Vocabulary.Rgb, beak : Vocabulary.Rgb, tail : Vocabulary.Rgb, ring : Vocabulary.Rgb }
+
+## A mallard drake: pale grey body, green head, white neck ring, yellow beak,
+## dark tail.
 drake : Colours
 drake = {
-	body: { r: 0.5, g: 0.48, b: 0.43 },
-	head: { r: 0.03, g: 0.24, b: 0.08 },
-	beak: { r: 0.85, g: 0.7, b: 0.12 },
-	tail: { r: 0.08, g: 0.08, b: 0.08 },
+	body: { r: 0.74, g: 0.72, b: 0.67 },
+	head: { r: 0.06, g: 0.42, b: 0.14 },
+	beak: { r: 0.92, g: 0.76, b: 0.15 },
+	tail: { r: 0.12, g: 0.12, b: 0.12 },
+	ring: { r: 0.95, g: 0.95, b: 0.93 },
 }
 
-## A mallard hen: browns all over, an orange beak.
+## A mallard hen: light browns all over, an orange beak; her ring is her
+## breast's brown, so it does not show.
 hen : Colours
 hen = {
-	body: { r: 0.42, g: 0.29, b: 0.15 },
-	head: { r: 0.38, g: 0.27, b: 0.15 },
-	beak: { r: 0.8, g: 0.42, b: 0.1 },
-	tail: { r: 0.25, g: 0.17, b: 0.09 },
+	body: { r: 0.64, g: 0.47, b: 0.27 },
+	head: { r: 0.58, g: 0.43, b: 0.26 },
+	beak: { r: 0.88, g: 0.48, b: 0.12 },
+	tail: { r: 0.4, g: 0.28, b: 0.15 },
+	ring: { r: 0.6, g: 0.45, b: 0.26 },
 }
 
 expect Pond.clear(0.0, -80.0, 2.0) and !Pond.clear(12.0, -80.0, 0.0)
@@ -179,4 +189,4 @@ expect List.repeat({}, 40).map_with_index(|_, t| t.to_f32() * 7.0).all(
 	|t| drifts.all(|drift| !Pond.clear(duck_at(drift, t).x, duck_at(drift, t).z, -1.5)),
 )
 
-expect Pond.nodes({ seconds: 0.0, moment: Daylight.moment_at(0.0) }).len() == 17
+expect Pond.nodes({ seconds: 0.0, moment: Daylight.moment_at(0.0) }).len() == 21

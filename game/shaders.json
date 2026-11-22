@@ -66,6 +66,7 @@
       "skinning": false,
       "instancing": false,
       "surface": "shaders/water.frag.glsl",
+      "lighting": "shaders/water.light.glsl",
       "parameters": [
         { "name": "clock", "type": "F32", "scope": "Scene", "stage": "fragment", "default": [0] },
         { "name": "pond", "type": "Vec3", "scope": "Scene", "stage": "fragment", "default": [0, 0, 0] },

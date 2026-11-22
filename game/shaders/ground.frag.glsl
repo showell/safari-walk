@@ -43,13 +43,14 @@ void rocco_surface(inout Surface surface, SurfaceInput data) {
     dirt = mix(dirt, vec3(0.30, 0.26, 0.21), stones * 0.6);
     // Round the duck pond (`pond`: its centre in x and z, its radius in y; a
     // radius of 0 is no pond), wet dark mud that fades into the grass over
-    // three metres, a little smoother, so it catches the light.
+    // three metres. It is only a little smoother than the grass: at 0.45 it
+    // caught the low sun as a white glare bigger than the pond.
     vec3 pond = param_pond();
     float from_pond = length(p - pond.xz) - pond.y;
     float wet = pond.y > 0.0 ? 1.0 - smoothstep(-0.5, 3.0 + 1.5 * fine, from_pond) : 0.0;
     vec3 mud = vec3(0.055, 0.04, 0.022) * mix(0.8, 1.1, middle);
     surface.base_colour = mix(mix(grass, dirt, road), mud, wet);
-    surface.roughness = mix(mix(0.96, 0.86, road), 0.45, wet);
+    surface.roughness = mix(mix(0.96, 0.86, road), 0.82, wet);
     surface.metallic = 0.0;
     surface.occlusion *= mix(1.0, 0.8, rut * road);
 }

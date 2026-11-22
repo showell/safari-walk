@@ -185,17 +185,24 @@ the water takes its glint. The water is a flat plane drawn by the Water
 Surface shader (`game/shaders/water.frag.glsl`): dark, smooth and not
 metallic, so Rocco's image-based light reflects the sky into it, most at a
 grazing angle (its Fresnel term), with the sky's blend from afternoon to
-dusk, fog, the trees' shadows, and a sun glint that blooms. A few moving
+dusk, fog and the trees' shadows. The reflection is held to about two
+fifths, and a lighting hook (`water.light.glsl`) cuts the sun's highlight
+to a twentieth under the bloom's threshold, so the pond reads as dark water
+with a soft sheen and a little glitter, not a white sheet. A few moving
 waves and rings spreading from each duck bend its normal; the game sends
 the ducks' places as Scene values, and the waves run on the walk's clock,
 so a pause stills them. The shore is a ragged circle that thins over a
 metre. It reflects only the sky: Rocco has no planar reflections. The
-ground shader lays wet mud round it, Roadside leaves out the trees within 3
+ground shader lays wet mud round it (nearly matte: glossier mud caught the
+low sun as a white glare bigger than the pond), Roadside leaves out the trees within 3
 m of it and the tufts in it and in a strip down to the road, so the water
 shows over the verge. No CC0 duck model turned up (Quaternius's and Kenney's
 packs, the farm animals the zebra came from; Poly Pizza refused the fetch),
-so each duck is Rocco's primitives: a sphere for the body and the head and
-boxes for the beak and the tail, in a mallard drake's or hen's colours,
+and a second search (OpenGameArt and Poly Pizza refused the fetch, and
+Quaternius's CC0 animated pack does not list its twelve animals), so each
+duck is Rocco's primitives, drawn 1.3 times life size: a sphere for the
+body and the head, boxes for the beak and the tail and a disc for the
+drake's white neck ring, in a mallard drake's or hen's light colours,
 drifting in loops, bobbing and dipping to feed. Headless, at the shared
 moment (key 5), the pond and its ducks add about 4 percent to the main
 pass and 7 to the shadow passes (`?pond=0` to compare).

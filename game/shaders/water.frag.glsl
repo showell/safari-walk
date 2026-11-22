@@ -1,7 +1,10 @@
 // The duck pond's water. It is a flat plane; this hook makes it water:
-// a dark, smooth, non-metallic surface, so the engine's image-based light
-// reflects the sky into it, strongest at a grazing angle (the engine's
-// Fresnel term), and the low sun leaves a glint that blooms. Its normal is
+// a dark, fairly smooth, non-metallic surface, so the engine's image-based
+// light reflects the sky into it, strongest at a grazing angle (the engine's
+// Fresnel term). The reflection is held to about two fifths (`occlusion`
+// scales the engine's sky light), so the pond reads as dark water with a
+// soft sheen, and the lighting hook (water.light.glsl) keeps the low sun's
+// highlight to a glitter. Its normal is
 // bent by a few moving waves and by rings spreading from each duck (the
 // game sends the ducks' places), all on the walk's clock, so a pause stills
 // the water. The shore is a ragged circle round `pond` (its centre in x and
@@ -55,8 +58,8 @@ void rocco_surface(inout Surface surface, SurfaceInput data) {
     vec3 deep = vec3(0.012, 0.03, 0.028);
     vec3 shallow = vec3(0.07, 0.06, 0.035);
     surface.base_colour = mix(shallow, deep, smoothstep(shore - 0.6, shore - 3.5, distance));
-    surface.roughness = 0.07;
+    surface.roughness = 0.24;
     surface.metallic = 0.0;
-    surface.occlusion = 1.0;
+    surface.occlusion = 0.4;
     surface.opacity = water * 0.94;
 }
