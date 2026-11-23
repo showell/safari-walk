@@ -77,12 +77,13 @@ They combine, `?msaa=4&grass=0`, and the report names those in force.
 leave unused (Ground, Grass, Lattice, Water, Antialias) is not loaded, so
 none of its shader modules or pipelines is made. Rocco itself reads
 `?shadows=0`, `?bloom=0`, `?skinned=0` (the zebras' skinned meshes; the walk
-then leaves out the zebras), `?coverage=0` (the depth and selection passes,
-which this walk never draws), `?particles=0` and `?ui=0`, and makes none of
-that group's shaders or pipelines. `?pipelines=min` turns off everything
-optional at once. The report's `programs` line counts the pipelines and
-shader modules made by the first frame, by group, so each switch's effect
-shows there.
+then leaves out the zebras), `?coverage=0`, `?particles=0` and `?ui=0`, and
+makes none of that group's shaders or pipelines. `?pipelines=min` turns off
+everything optional at once. The walk itself never makes the last three:
+its Launch (main.roc) tells Rocco it draws no depth or selection coverage,
+no particles and no UI. The report's `programs` line counts the pipelines
+and shader modules made by the first frame, by group, so each switch's
+effect shows there, and the distinct WGSL sources among the modules.
 
 **Anti-aliasing.** The walk draws without MSAA and smooths its edges after
 tone mapping with FXAA 3.11's quality algorithm (`game/shaders/antialias.glsl`,
@@ -131,9 +132,12 @@ device only when a game first plays a sound (so this page, which plays none,
 makes no AudioContext and draws no browser warning), one that passes the
 page's URL query to the game as `Config.args`, one that makes the Selection
 pipelines on first use, one that remakes only the bloom mips when only the
-pixel ratio changes, and one that labels a game shader's GPU objects by its
+pixel ratio changes, one that labels a game shader's GPU objects by its
 name and lets the URL leave out whole groups of Rocco's pipelines, for
-measuring.
+measuring, one that lets a game's Launch leave out the coverage, particle
+and UI programs it never draws, and one that makes one WebGPU shader module
+for each distinct WGSL source (sokol made one for each stage of each shader,
+86 for this walk from 48 sources).
 
 1. `git submodule update --init --recursive`
 2. Install Rocco's pinned tools once, from `rocco-engine/`:

@@ -42,6 +42,9 @@ launch = |config| {
 	# Two 1024 maps: the shadows that show are the trees' within about 70 m.
 	shadow_cascades: 2,
 	shadow_map: 1024,
+	# The walk reads no scene depth or Selection and draws no particles or UI,
+	# so a browser compiles none of their programs before the first frame.
+	programs: { coverage: Bool.False, particles: Bool.False, ui: Bool.False },
 }
 
 init : Vocabulary.Config -> { model : Model, commands : List(Command) }

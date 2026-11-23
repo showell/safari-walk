@@ -376,7 +376,10 @@ var walkView = (function () {
 	// wait after the first frame to the browser's GPU process compiling
 	// them. A module's group comes from its label (sokol labels the engine's
 	// own shaders, and Rocco's fork labels a game shader by its asset's
-	// name), a pipeline's from its vertex module's.
+	// name), a pipeline's from its fragment module's, else its vertex
+	// module's: Rocco makes one module for each distinct source, so a vertex
+	// stage such as the full screen triangle carries the label of the first
+	// shader that made it.
 	// `sources` counts the modules by their WGSL text, which is all WebGPU
 	// keys a module on (a pipeline names the entry point), so the line says
 	// how many of the modules made were a source made before.
@@ -458,7 +461,7 @@ var walkView = (function () {
 			wrap(GPUDevice.prototype, name, function (original, args) {
 				madeAfter(name, args);
 				var d = args[0] || {};
-				var module = d.vertex && d.vertex.module;
+				var module = (d.fragment && d.fragment.module) || (d.vertex && d.vertex.module);
 				programs.made.push({ kind: "pipeline", group: (module && programs.groups.get(module)) || programGroup(d.label), after: walkLoad.first_frame !== null });
 				return original.apply(this, args);
 			});
