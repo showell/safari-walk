@@ -68,9 +68,21 @@ to (Rocco passes the URL's query to the game as its `Config.args`):
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
 all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`, `?pond=0`,
 `?kangaroo=0`, `?tavern=0`, `?start=300` (begin the walk 300 m down the road),
-`?grass=0`, `?shadows=0`, `?bloom=0`, and `?scale=0.5` (draw 480 by
-300, scaled up the same way). They combine, `?msaa=4&grass=0`, and the
-report names those in force.
+`?grass=0`, `?shadows=0`, `?bloom=0`, `?towers=0`, `?ground=0` (a plain
+ground in place of the Ground shader), `?skyblend=0` (the afternoon sky
+throughout), and `?scale=0.5` (draw 480 by 300, scaled up the same way).
+They combine, `?msaa=4&grass=0`, and the report names those in force.
+
+**Switches that measure the pipelines.** A game shader that the switches
+leave unused (Ground, Grass, Lattice, Water, Antialias) is not loaded, so
+none of its shader modules or pipelines is made. Rocco itself reads
+`?shadows=0`, `?bloom=0`, `?skinned=0` (the zebras' skinned meshes; the walk
+then leaves out the zebras), `?coverage=0` (the depth and selection passes,
+which this walk never draws), `?particles=0` and `?ui=0`, and makes none of
+that group's shaders or pipelines. `?pipelines=min` turns off everything
+optional at once. The report's `programs` line counts the pipelines and
+shader modules made by the first frame, by group, so each switch's effect
+shows there.
 
 **Anti-aliasing.** The walk draws without MSAA and smooths its edges after
 tone mapping with FXAA 3.11's quality algorithm (`game/shaders/antialias.glsl`,
@@ -95,7 +107,9 @@ Then it lets the walk go from its start. While held, the walk draws one of
 everything (Warm.roc) in front of the eye, so any pipeline a driver finishes
 on first use is finished then. Each console report has a `load` line (the
 seconds to the files, the engine's first and last shader, the first frame,
-the walk shown, and how long the walk waited and why), a line naming every
+the walk shown, and how long the walk waited and why), a `programs` line (the
+render pipelines and shader modules made by the first frame, in all and by
+the group that owns them), a line naming every
 GPU object the engine made after the first frame, by label, and a `stalls` line:
 every frame over 250 ms since the first frame, loading and paused included,
 each split into the wait for the browser to start the engine's frame and the
@@ -116,8 +130,10 @@ the compiled shader sources out of the page, one that opens the audio
 device only when a game first plays a sound (so this page, which plays none,
 makes no AudioContext and draws no browser warning), one that passes the
 page's URL query to the game as `Config.args`, one that makes the Selection
-pipelines on first use, and one that remakes only the bloom mips when only the
-pixel ratio changes.
+pipelines on first use, one that remakes only the bloom mips when only the
+pixel ratio changes, and one that labels a game shader's GPU objects by its
+name and lets the URL leave out whole groups of Rocco's pipelines, for
+measuring.
 
 1. `git submodule update --init --recursive`
 2. Install Rocco's pinned tools once, from `rocco-engine/`:
@@ -159,6 +175,9 @@ made after the first frame (a likely long frame on a real GPU).
 `probe=resize` narrows the canvas 2 s after the first frame and sends a resize
 event, as a browser bar opening over the page would, then keeps the first
 console report, whose `render targets` line says what the engine made again.
+`probe=programs` posts the page's programs line five seconds after the first
+frame, and `shale scripts/count_programs.shale` runs it once for each of a
+list of URL queries, to check what each switch leaves unmade.
 `web=` loads another page folder than `build/web`. The box has no GPU, so Firefox
 draws on Mesa's software Vulkan at about one frame a second, and the walk's
 clock, which takes at most a quarter second a frame, runs slowly there.

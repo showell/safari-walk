@@ -1,3 +1,4 @@
+import Switches
 import mesh.Mesh
 import pf.Vocabulary
 
@@ -11,6 +12,21 @@ Assets := [].{
 	## Every asset the walk draws, by the name `assets/` gives it.
 	names : List(Str)
 	names = List.join([tree_names, grass_names, ["Zebra", mast_name, tower_name, "sky/afternoon", "sky/dusk", "shader/Ground", "shader/Grass", "shader/Antialias", "shader/Lattice", "shader/Water"]])
+
+	## The assets the walk loads with the URL's switches: a game shader that
+	## nothing draws with is left out, so the browser makes none of its
+	## shader modules or pipelines.
+	names_for : Switches.Choices -> List(Str)
+	names_for = |on| Assets.names.keep_if(
+		|name| match name {
+			"shader/Ground" => on.ground
+			"shader/Grass" => on.grass
+			"shader/Antialias" => on.antialias
+			"shader/Lattice" => on.towers and on.lattice
+			"shader/Water" => on.pond
+			_ => Bool.True
+		},
+	)
 
 	## The guyed mast and the self-supporting tower, as scripts/tower/make_towers.roc
 	## names them. A slot of either is named by this and its material's index.
@@ -68,5 +84,9 @@ grass_names : List(Str)
 grass_names = ["Grass_Common_Tall", "Grass_Wispy_Tall", "Grass_Common_Short"]
 
 expect Assets.names.len() == 16
+
+expect Assets.names_for(Switches.all_on) == Assets.names
+
+expect Assets.names_for(Switches.from_args(["pipelines=min"])).len() == 11
 
 expect Assets.ids_from_manifest([]).trees == [0, 0, 0]

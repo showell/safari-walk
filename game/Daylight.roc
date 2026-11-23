@@ -64,15 +64,16 @@ Daylight := [].{
 	## is a small exposure instead. `bloom` off draws none.
 	## The blend never falls below `least_blend`, so the host makes its blend
 	## pipeline and targets in the first frame, behind the loading line,
-	## rather than the moment the sun starts down, mid-walk.
-	environment : Moment, Assets.Ids, { shown : F32, bloom : Bool } -> Vocabulary.Environment
-	environment = |moment, ids, { shown, bloom }| {
+	## rather than the moment the sun starts down, mid-walk. `skyblend` off
+	## keeps the afternoon sky, with no blend.
+	environment : Moment, Assets.Ids, { shown : F32, bloom : Bool, skyblend : Bool } -> Vocabulary.Environment
+	environment = |moment, ids, { shown, bloom, skyblend }| {
 		afternoon_haze = { r: 0.50, g: 0.58, b: 0.70 }
 		dusk_haze = { r: 0.24, g: 0.14, b: 0.15 }
 		{
 			..Environment.default,
 			sky: ids.afternoon_sky,
-			sky_blend: { to: ids.dusk_sky, amount: F32.max(least_blend, moment.dusk_share) },
+			sky_blend: if (skyblend) { to: ids.dusk_sky, amount: F32.max(least_blend, moment.dusk_share) } else Environment.default.sky_blend,
 			clear: dusk_haze,
 			tone_map: Aces,
 			exposure: F32.max(0.001, shown * (1.22 + 0.48 * moment.dusk_share)),

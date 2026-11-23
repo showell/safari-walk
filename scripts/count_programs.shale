@@ -1,0 +1,28 @@
+-- Loads build/web in headless Firefox once for each URL query given and
+-- prints the page's programs line for each: the pipelines and shader modules
+-- made by the first frame, by group (game/web/index.html). It checks that a
+-- URL switch really leaves its groups' programs unmade. Each load takes a
+-- minute or two on the box's software Vulkan, one at a time.
+--
+--   shale scripts/count_programs.shale --args-stdin <<'ARGS'
+--   queries=|pond=0&grass=0|pipelines=min
+--   ARGS
+--
+-- `queries` is a `|`-separated list; an empty item is the page with no
+-- switches. Each run's first frame lands in build:shots/<shots>/.
+-- budget: steps=200000000
+local queries = split(arg("queries", ""), "|")
+local shots = arg("shots", "safari-walk-18")
+local i = 0
+for query in queries do
+  i = i + 1
+  local label = "programs-" .. i
+  local args = "probe=programs\nlabel=" .. label .. "\nshots=" .. shots .. "\nquery=" .. query .. "\n"
+  local r = run({"shale", "scripts/capture_frames.shale", "--args-stdin"}, {stdin = args, timeout_ms = 400000, tail = 40})
+  local line = "no programs line"
+  for l in lines(r.out) do
+    local m = re_find(l, [=["line": "(.*)"]=])
+    if m ~= nil then line = m.group end
+  end
+  print("?" .. query .. " => " .. line)
+end

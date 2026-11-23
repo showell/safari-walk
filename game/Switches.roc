@@ -11,8 +11,16 @@ import pf.Vocabulary
 ## `?kangaroo=0` the kangaroo; `?tavern=0` the tavern and its sign;
 ## `?start=300` starts the walk 300 metres down the road (0 to 319);
 ## `?grass=0`, `?shadows=0` and `?bloom=0` leave out the grass, the sun's
-## shadows and the bloom. The page itself reads `?scale=`. Any other word is
-## left alone.
+## shadows and the bloom; `?towers=0` the three towers; `?ground=0` the
+## Ground shader (a plain ground in its place); `?skyblend=0` the blend
+## toward the dusk sky. `?skinned=0` leaves out the zebras too, since Rocco
+## then makes no skinned pipeline. `?pipelines=min` turns off everything
+## optional, every switch above but `start`, so the walk makes the fewest
+## pipelines it can. A game shader that a switch leaves unused is not
+## loaded, so its pipelines and shader modules are never made; Rocco reads
+## `shadows`, `bloom`, `skinned`, `coverage`, `particles`, `ui` and
+## `pipelines` itself and leaves out its own pipelines for them. The page
+## itself reads `?scale=`. Any other word is left alone.
 Switches := [].{
 
 	Choices : {
@@ -27,34 +35,44 @@ Switches := [].{
 		grass : Bool,
 		shadows : Bool,
 		bloom : Bool,
+		towers : Bool,
+		ground : Bool,
+		skyblend : Bool,
 	}
 
 	## Everything on: no MSAA, and the post pass.
 	all_on : Choices
-	all_on = { samples: Off, antialias: Bool.True, lattice: Bool.True, zebras: Bool.True, pond: Bool.True, kangaroo: Bool.True, tavern: Bool.True, start: 0.0, grass: Bool.True, shadows: Bool.True, bloom: Bool.True }
+	all_on = { samples: Off, antialias: Bool.True, lattice: Bool.True, zebras: Bool.True, pond: Bool.True, kangaroo: Bool.True, tavern: Bool.True, start: 0.0, grass: Bool.True, shadows: Bool.True, bloom: Bool.True, towers: Bool.True, ground: Bool.True, skyblend: Bool.True }
 
 	from_args : List(Str) -> Choices
 	from_args = |args| {
-		samples: if (args.contains("msaa=4")) X4 else Off,
-		antialias: !args.contains("msaa=4") and !args.contains("fxaa=0"),
-		lattice: !args.contains("lattice=0"),
-		zebras: !args.contains("zebras=0"),
-		pond: !args.contains("pond=0"),
-		kangaroo: !args.contains("kangaroo=0"),
-		tavern: !args.contains("tavern=0"),
-		start: args.fold(
-			0.0,
-			|start, word| match word.split_on("=") {
-				["start", text] => match F32.from_str(text) {
-					Ok(metres) => if (metres >= 0.0 and metres < 319.0) metres else start
-					Err(_) => start
-				}
-				_ => start
-			},
-		),
-		grass: !args.contains("grass=0"),
-		shadows: !args.contains("shadows=0"),
-		bloom: !args.contains("bloom=0"),
+		least = args.contains("pipelines=min")
+		on = |word| !least and !args.contains(word)
+		{
+			samples: if (args.contains("msaa=4")) X4 else Off,
+			antialias: !args.contains("msaa=4") and on("fxaa=0"),
+			lattice: on("lattice=0"),
+			zebras: on("zebras=0") and !args.contains("skinned=0"),
+			pond: on("pond=0"),
+			kangaroo: on("kangaroo=0"),
+			tavern: on("tavern=0"),
+			start: args.fold(
+				0.0,
+				|start, word| match word.split_on("=") {
+					["start", text] => match F32.from_str(text) {
+						Ok(metres) => if (metres >= 0.0 and metres < 319.0) metres else start
+						Err(_) => start
+					}
+					_ => start
+				},
+			),
+			grass: on("grass=0"),
+			shadows: on("shadows=0"),
+			bloom: on("bloom=0"),
+			towers: on("towers=0"),
+			ground: on("ground=0"),
+			skyblend: on("skyblend=0"),
+		}
 	}
 }
 
@@ -65,3 +83,7 @@ expect Switches.from_args(["grass=0", "scale=0.5"]) == { ..Switches.all_on, gras
 expect Switches.from_args(["msaa=4"]) == { ..Switches.all_on, samples: X4, antialias: Bool.False }
 
 expect Switches.from_args(["start=300"]).start == 300.0 and Switches.from_args(["start=x"]).start == 0.0
+
+expect Switches.from_args(["skinned=0"]) == { ..Switches.all_on, zebras: Bool.False }
+
+expect Switches.from_args(["pipelines=min", "start=100"]) == { samples: Off, antialias: Bool.False, lattice: Bool.False, zebras: Bool.False, pond: Bool.False, kangaroo: Bool.False, tavern: Bool.False, start: 100.0, grass: Bool.False, shadows: Bool.False, bloom: Bool.False, towers: Bool.False, ground: Bool.False, skyblend: Bool.False }

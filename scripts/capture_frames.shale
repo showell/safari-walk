@@ -24,6 +24,10 @@
 --   probe=kangaroo presses 6 and saves eight frames in a row, then one every
 --     1.5 s for 36 s, through the kangaroo's crossing
 --     (scripts/capture/kangaroo.js);
+--   probe=programs posts the page's programs line (the pipelines and shader
+--     modules made by the first frame, by group) five seconds after it
+--     (scripts/capture/programs.js; scripts/count_programs.shale runs it
+--     for a list of URL queries);
 --   probe=resize narrows the canvas 2 s after the first frame and sends a
 --     resize event, so the pixel ratio changes and the drawing size does not,
 --     then keeps the first console report (scripts/capture/resize.js).

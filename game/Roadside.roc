@@ -29,16 +29,18 @@ Roadside := [].{
 	## The ground: one wide plane whose Surface shader paints the dry grass
 	## and the dirt road down its middle, and wet mud round the duck pond. It casts no shadow: nothing lies
 	## under it, and drawing the whole plane into both shadow maps was 40
-	## percent of the shadow passes' time.
-	ground : Vocabulary.Node
-	ground = Draw({
+	## percent of the shadow passes' time. With `painted` off (`?ground=0`)
+	## it is a plain plane the colour of the dry grass, with no shader of its own.
+	ground : Bool -> Vocabulary.Node
+	ground = |painted| Draw({
 		..Draw.default,
 		id: 2,
 		mesh: Mesh.primitive(Plane),
 		pos: { x: 0.0, y: 0.0, z: -350.0 },
 		scale: { x: 1800.0, y: 1.0, z: 1800.0 },
 		casts_shadow: Bool.False,
-		material: Material.surface(Ground.material(Assets.pack, { ..Ground.material_default, pond: Pond.place })),
+		tint: if (painted) Draw.default.tint else { r: 0.42, g: 0.34, b: 0.2 },
+		material: if (painted) Material.surface(Ground.material(Assets.pack, { ..Ground.material_default, pond: Pond.place })) else Draw.default.material,
 	})
 
 	## Twenty conifers a tile, ten to a side, at steady but uneven spacing,

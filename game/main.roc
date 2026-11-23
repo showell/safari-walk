@@ -47,7 +47,7 @@ launch = |config| {
 init : Vocabulary.Config -> { model : Model, commands : List(Command) }
 init = |config| {
 	model: { ids: Assets.unloaded, walked: Switches.from_args(config.args).start, seconds: 0.0, walking: Walking, held: Bool.False, switches: Switches.from_args(config.args) },
-	commands: [Load({ pack: Assets.pack, assets: Assets.names })],
+	commands: [Load({ pack: Assets.pack, assets: Assets.names_for(Switches.from_args(config.args)) })],
 }
 
 loaded : Model, Str, Manifest -> Model
@@ -104,21 +104,26 @@ view = |model| {
 		camera,
 		nodes: List.join([
 			Daylight.lights(moment, model.switches.shadows),
-			[Daylight.sun_disc(moment, camera.eye), Roadside.ground],
+			[Daylight.sun_disc(moment, camera.eye), Roadside.ground(model.switches.ground)],
 			Roadside.trees(model.ids, moment, model.walked),
 			if (model.switches.grass) Roadside.grass(model.ids, model.walked) else [],
-			Roadside.towers(model.ids, moment, { seconds: model.seconds, lattice: model.switches.lattice }),
+			if (model.switches.towers) Roadside.towers(model.ids, moment, { seconds: model.seconds, lattice: model.switches.lattice }) else [],
 			if (model.switches.zebras) Zebra.nodes(model.ids, { walked: model.walked, seconds: model.seconds, moment }) else [],
-			Warm.nodes(model.ids, { seconds: model.seconds, held: model.held, eye: camera.eye }),
+			Warm.nodes(model.ids, { seconds: model.seconds, held: model.held, eye: camera.eye, on: model.switches }),
 			if (model.switches.pond) Pond.nodes({ seconds: model.seconds, moment }) else [],
 			if (model.switches.kangaroo) Kangaroo.nodes({ walked: model.walked, eye: camera.eye, moment }) else [],
 			if (model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment }) else [],
 
 		]),
-		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked), bloom: model.switches.bloom }),
+		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked), bloom: model.switches.bloom, skyblend: model.switches.skyblend }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.
 		shadow: { ..Shadow.balanced, distance: 70.0, normal_bias: 0.08 },
-		shader_values: [Grass.scene(Assets.pack, { wind: 1.0, clock: model.seconds }), Lattice.scene(Assets.pack, { eye: camera.eye, pixel_angle }), Pond.values(model.seconds)],
+		# Values only for the shaders the walk loaded (Assets.names_for).
+		shader_values: List.join([
+			if (model.switches.grass) [Grass.scene(Assets.pack, { wind: 1.0, clock: model.seconds })] else [],
+			if (model.switches.towers and model.switches.lattice) [Lattice.scene(Assets.pack, { eye: camera.eye, pixel_angle })] else [],
+			if (model.switches.pond) [Pond.values(model.seconds)] else [],
+		]),
 		post: if (model.switches.antialias) [Post.after_tone_map(Antialias.draw(Assets.pack, Antialias.draw_default))] else [],
 	}
 }
