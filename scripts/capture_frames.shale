@@ -23,7 +23,10 @@
 --     (scripts/capture/pond.js);
 --   probe=kangaroo presses 6 and saves eight frames in a row, then one every
 --     1.5 s for 36 s, through the kangaroo's crossing
---     (scripts/capture/kangaroo.js).
+--     (scripts/capture/kangaroo.js);
+--   probe=resize narrows the canvas 2 s after the first frame and sends a
+--     resize event, so the pixel ratio changes and the drawing size does not,
+--     then keeps the first console report (scripts/capture/resize.js).
 -- What it posts lands in build/capture-out, and the frames in
 -- build:shots/<shots>/ as <label>-<name>.png. `web=` loads another built
 -- page folder than build/web, such as an earlier published one.

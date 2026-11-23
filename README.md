@@ -96,8 +96,16 @@ everything (Warm.roc) in front of the eye, so any pipeline a driver finishes
 on first use is finished then. Each console report has a `load` line (the
 seconds to the files, the engine's first and last shader, the first frame,
 the walk shown, and how long the walk waited and why), a line naming every
-GPU object the engine made after the first frame, and a `stalls` line:
-every frame over 250 ms since the first frame, loading and paused included.
+GPU object the engine made after the first frame, by label, and a `stalls` line:
+every frame over 250 ms since the first frame, loading and paused included,
+each split into the wait for the browser to start the engine's frame and the
+frame's own time, with its slowest WebGPU call. A `render targets` line says
+each time the engine made its render targets and why: the first time, a
+change of the drawing size, or a change of the pixel ratio sokol read at a
+window resize, with each resize's window sizes. The page answers a pixel ratio
+that keeps the drawing 960 by 600, so a resize that changes the canvas's CSS
+width changes the ratio, not the canvas's pixels; Rocco used to remake every
+target then, and now remakes only the bloom mips, which the ratio sizes.
 
 ## Building
 
@@ -106,8 +114,10 @@ Rocco is the submodule `rocco-engine`, on the `firefox-fixes` branch of
 main plus two fixes that let the sky blend run in Firefox, one that leaves
 the compiled shader sources out of the page, one that opens the audio
 device only when a game first plays a sound (so this page, which plays none,
-makes no AudioContext and draws no browser warning), and one that passes the
-page's URL query to the game as `Config.args`.
+makes no AudioContext and draws no browser warning), one that passes the
+page's URL query to the game as `Config.args`, one that makes the Selection
+pipelines on first use, and one that remakes only the bloom mips when only the
+pixel ratio changes.
 
 1. `git submodule update --init --recursive`
 2. Install Rocco's pinned tools once, from `rocco-engine/`:
@@ -146,6 +156,9 @@ draws, instances, triangles, pipeline switches and bytes written a frame,
 each kind of pass's GPU time, and every shader, pipeline, texture or buffer
 made after the first frame (a likely long frame on a real GPU).
 `probe=readout` presses F and records the readout every second.
+`probe=resize` narrows the canvas 2 s after the first frame and sends a resize
+event, as a browser bar opening over the page would, then keeps the first
+console report, whose `render targets` line says what the engine made again.
 `web=` loads another page folder than `build/web`. The box has no GPU, so Firefox
 draws on Mesa's software Vulkan at about one frame a second, and the walk's
 clock, which takes at most a quarter second a frame, runs slowly there.
