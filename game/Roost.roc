@@ -573,7 +573,12 @@ back_of_room = {
 		ball(31.0, 0.7, { r: 0.03, g: 0.03, b: 0.03 }),
 		ball(31.3, 0.85, { r: 0.1, g: 0.15, b: 0.6 }),
 		no_shadow(block(at(31.0, 1.95, 0.0), { x: 0.42, y: 0.2, z: 1.6 }, { r: 0.04, g: 0.2, b: 0.06 })),
-		lamp_glow(Cube, at(31.0, 1.845, 0.0), { x: 0.34, y: 0.02, z: 1.5 }, Quat.identity, { r: 2.6, g: 2.3, b: 1.6 }),
+		# The lamp's glass, a lit panel hanging 10 cm below the shade. The
+		# walker's eye (1.96 m) stays above the shade's foot, so only the
+		# panel's side ever shows: a glow 2 cm thick showed as a sliver under
+		# a pixel across the hall, which one frame hit and the next missed,
+		# and the bloom made it flicker. 10 cm is two pixels from the doors.
+		lamp_glow(Cube, at(31.0, 1.81, 0.0), { x: 0.36, y: 0.12, z: 1.54 }, Quat.identity, { r: 2.2, g: 1.95, b: 1.35 }),
 		no_shadow(block(at(31.0, 2.83, -0.6), { x: 0.02, y: 1.55, z: 0.02 }, { r: 0.05, g: 0.05, b: 0.05 })),
 		no_shadow(block(at(31.0, 2.83, 0.6), { x: 0.02, y: 1.55, z: 0.02 }, { r: 0.05, g: 0.05, b: 0.05 })),
 	]

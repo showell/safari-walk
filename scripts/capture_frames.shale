@@ -37,6 +37,11 @@
 --   probe=cardtable, with a `start=` query inside the Roost, pauses and saves
 --     the room from there, then walks 15 s and posts the interior line, the
 --     room's draws a frame (scripts/capture/cardtable.js);
+--   probe=poollamp, with a `start=` query before the walk down the hall
+--     (start=470), reads 24 frames in a row and sums the light at the foot
+--     of the pool table's long lamp in each, tracking its green shade, so a
+--     lamp that comes and goes from frame to frame shows as a jump
+--     (scripts/capture/poollamp.js);
 --   probe=closeup, with a `start=` query and `crop=X,Y,W,H` (a part of the
 --     960 by 600 picture), pauses and saves the frame and that part enlarged
 --     four times, for a close look at a small figure
