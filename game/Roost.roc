@@ -414,7 +414,7 @@ bar = {
 		),
 	)
 	stools = List.join([5.0, 7.0, 9.5, 11.5, 14.5, 17.0, 19.5, 22.0, 29.0].map(|dx| stool(at(dx, floor, 5.85), 0.78, 0.36)))
-	lamps = List.join(bar_lamps.map(|dx| hanging_lamp(at(dx, 0.0, 6.5), { shade: { r: 0.05, g: 0.16, b: 0.07 }, width: 0.55, bulb: 2.5 })))
+	lamps = List.join(bar_lamps.map(|dx| hanging_lamp(at(dx, 0.0, lamp_dz(dx)), { shade: { r: 0.05, g: 0.16, b: 0.07 }, width: 0.55, bulb: 2.5 })))
 	List.join([counter, bottles, stools, lamps])
 }
 
@@ -955,7 +955,9 @@ halos = {
 		[haze(Sphere, pos, size, glow, 0.018), haze(Sphere, pos, Vec3.scale(size, 0.55), glow, 0.03)]
 	}
 	bulbs = List.join([
-		bar_lamps.map(|dx| at(dx, 2.66, 6.5)),
+		# None round the barkeep's lamp: hung over the back bar, its halo would
+		# wrap the barkeep's head.
+		bar_lamps.keep_if(|dx| dx != barkeep_lamp).map(|dx| at(dx, 2.66, lamp_dz(dx))),
 		booth_places.map(|dx| at(dx, 2.66, -7.15)),
 		[Vec3.add(card_table, { x: 0.0, y: 2.66, z: 0.0 })],
 	])
@@ -994,12 +996,33 @@ smoke = |seconds| {
 ## sink into the smoke.
 ## The light of the two Spot lamps over the bar (`spot_lamps`): inside, a
 ## Spot down from under each shade, casting; outside, a point light.
+##
+## The barkeep's lamp hangs over the back bar behind it, not over the
+## counter, and shines down and forward: it pools on the back bar and the
+## counter, lights the barkeep from behind, and throws the barkeep's shadow,
+## ears and all, forward across the counter toward the walker. Its face,
+## turned to the walker and away from the lamp, takes a small warm fill
+## (`barkeep_fill`) instead, so it is never washed out.
 lamp_lights : Bool -> List(Vocabulary.Node)
 lamp_lights = |inside| spot_lamps.map(
 	|dx|
-		if (inside) Light(Light.shadowed_spot(at(dx, 2.62, 6.5), Vec3.normalize({ x: 0.0, y: -1.0, z: -0.25 }), scale(warm, 5.0), 6.5, 0.8))
-		else Light(Light.point(at(dx, 2.55, 6.2), scale(warm, 2.2), 5.5)),
+		if (!inside) Light(Light.point(at(dx, 2.55, 6.2), scale(warm, 2.2), 5.5))
+		else if (dx == barkeep_lamp) Light(Light.shadowed_spot(at(dx, 2.62, lamp_dz(dx)), Vec3.normalize({ x: 0.0, y: -1.0, z: -0.75 }), scale(warm, 3.5), 6.5, 0.9))
+		else Light(Light.shadowed_spot(at(dx, 2.62, 6.5), Vec3.normalize({ x: 0.0, y: -1.0, z: -0.25 }), scale(warm, 5.0), 6.5, 0.8)),
 )
+
+## The bar lamp over the barkeep, and how far across the room each bar lamp
+## hangs: over the counter, but the barkeep's over the back bar behind it.
+barkeep_lamp : F32
+barkeep_lamp = 26.0
+
+lamp_dz : F32 -> F32
+lamp_dz = |dx| if (dx == barkeep_lamp) 7.35 else 6.5
+
+## A small warm light in front of the barkeep's face, which its lamp lights
+## from behind.
+barkeep_fill : Vocabulary.Node
+barkeep_fill = Light(Light.point(at(barkeep_lamp, 1.95, 6.1), scale(warm, 0.12), 1.6))
 
 lights : List(Vocabulary.Node)
 lights = List.join([
@@ -1015,6 +1038,7 @@ lights = List.join([
 		Light(Light.point(at(31.0, 1.7, 0.5), { r: 2.0, g: 1.8, b: 1.25 }, 3.2)),
 		Light(Light.point(at(34.9, 1.2, -7.3), { r: 1.5, g: 0.45, b: 0.8 }, 2.6)),
 		Light(Light.point(at(-2.0, 4.0, Tavern.front.door_z - mid_z), scale(neon, 0.6), 7.0)),
+		barkeep_fill,
 	],
 ])
 
@@ -1053,7 +1077,7 @@ expect {
 
 expect Roost.shadow_light(0.0, Bool.True).is_empty() and Roost.shadow_light(1.0, Bool.True).len() == 1
 
-expect Roost.point_lights == 24
+expect Roost.point_lights == 25
 
 # Before the walker comes through the doors, and after the look, the late
 # model looks at its cards.
