@@ -37,7 +37,7 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | C | Hide or show the chapter key (below) |
 | 1, 2, 3 | Jump to the first zebra's crossing, sunset and dusk |
 | 4 | Jump to the near radio mast |
-| Space | Pause, or walk on: the walk's own clock stops, so the grass, the zebras and the aviation lamps stand still too |
+| Space | Pause, or walk on: the walk's own clock stops, so the grass, the zebras and the aviation lamps stand still too, and a notice over the picture says "Paused. Press Space to continue." until the walk walks on |
 | F | Show or hide the frame readout (below) |
 
 **The chapter key** sits at the picture's top-right corner once the walk
@@ -52,6 +52,15 @@ long frames). The key is HTML over the canvas, not Rocco's UI, which the
 walk leaves out of the build; it takes no clicks or keys and never
 animates. 5, 6 and 7, the keys Z, K and R replaced, still jump to the same
 places.
+
+**The paused notice.** Whenever the walk is paused, however it got there,
+"Paused. Press Space to continue." sits over the middle of the picture, and
+it goes when the walk walks on. A chapter key pressed while paused shows
+that chapter's first frame and stays paused, the notice still up. The page
+knows the state from the game, not from the keys: each time Space stops or
+starts the walk, main.roc logs `walk paused` or `walk walking`, and the page
+takes those two lines out of the console. The notice is HTML, takes no
+clicks or keys and never animates.
 
 **The frame readout** (F) says, over the last five seconds: the frames a
 second, the longest frame, and how many frames took over 33 ms, with that
@@ -197,6 +206,11 @@ ducks start by itself, then presses C, and saves a frame at each with the
 chapter key laid over it (a canvas's frame leaves out the page's HTML, so
 the probe has the browser draw the key's elements, with their computed
 styles, over the frame).
+`probe=pause` presses Space, then R while paused, then Space again, and
+saves a frame at each with the chapter key and the paused notice laid over
+it. `probe=cardtable`, with a `start=` query inside the Roost
+(`--args-stdin`, `query=start=487` for the doorway), pauses and saves the
+room from there, then walks 15 s and posts the interior line.
 `probe=resize` narrows the canvas 2 s after the first frame and sends a resize
 event, as a browser bar opening over the page would, then keeps the first
 console report, whose `render targets` line says what the engine made again.
@@ -321,8 +335,9 @@ doors). Rocco gives one shadow-casting light, a directional one, so the bar
 lamp's shadow light shines down across the whole room, faintly; the room's
 eight other lights are point lights. The cast, standing still this round:
 the kangaroo from the road as the barkeep, in an apron; Rivet, a
-barrel-bodied robot on a bar stool, his one orange eye lit; three robots of
-different builds at a card table; a prospector asleep in the first booth,
+barrel-bodied robot on a bar stool, his one orange eye lit; at a card table,
+three friendly early-model robots of different builds and a later model,
+the room's jaded, suspicious one (below); a prospector asleep in the first booth,
 his hat tipped forward; the road's zebra at the pool table in a red
 waistcoat, a cue at its shoulder; and a hooded stranger in the far booth.
 All of it is the walk's own primitives and materials, so it makes no new
@@ -330,6 +345,22 @@ pipeline or shader module. The console report's `interior` line gives the
 draws a frame inside against the road's, and the room's lights;
 `probe=roost` presses 7 and saves a frame every 6 s of the walk-in, named by
 the metres walked, then posts that line.
+
+**The card table's late model.** Rivet and the three early-model robots at
+the card table are boxy, friendly first models, and stay so. The fourth
+player is a later model, the room's jaded, suspicious one: a humanoid in
+smooth dark gunmetal, a capsule of a torso on a rounded pelvis, cylinders
+for the upper and lower arms and legs, ball joints at the shoulders, elbows
+and knees, its forearms on the table, and a head on a neck with a dark
+visor and two narrow, cold blue-white eyes slanted into a scowl, tipped
+down at the cards. It is 26 of the walk's primitives on a stool of its own
+(its joints, hands, feet and visor cast no shadow). It sits on the booths' side of the
+table, facing the bar's wall, so from the doorway it shows in profile and
+the doors lie about 68 degrees to its left: its head is built round the top
+of its neck, so a later round can turn it toward the walker coming in
+(`Roost.late_model`'s `turn`, about 1.19) and back to the cards. To make
+room, the tall robot moved round to the far side of the table and the
+domed robot toward the bar; the squat robot kept its seat.
 
 ## Layout
 

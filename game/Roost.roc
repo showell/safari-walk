@@ -27,7 +27,8 @@ import pf.Vocabulary
 ##
 ## The cast stands still this round, as blockouts: the kangaroo from the
 ## road as the barkeep, in an apron; Rivet, a barrel-bodied robot on a bar
-## stool; three robots of different builds at a card table; a prospector
+## stool; at a card table, three early-model robots of different builds and
+## a later model, sleek and humanoid, the jaded, suspicious one; a prospector
 ## asleep in the first booth; a zebra in a waistcoat with a cue at the pool
 ## table; and a hooded stranger alone in the far booth.
 ##
@@ -332,42 +333,112 @@ back_of_room = {
 		lamp_glow(Cube, at(11.18, floor + 0.75, -3.35), { x: 0.04, y: 0.75, z: 0.6 }, Quat.identity, { r: 2.2, g: 0.7, b: 0.5 }),
 		lamp_glow(Cylinder, at(11.45, floor + 1.4, -3.35), { x: 0.85, y: 0.5, z: 0.85 }, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, { x: 1.0, y: 0.0, z: 0.0 }), { r: 1.4, g: 0.5, b: 0.25 }),
 	]
+	card = { r: 0.85, g: 0.82, b: 0.75 }
 	cards = [
 		piece(Cylinder, at(5.6, floor + 0.74, -1.0), { x: 1.1, y: 0.05, z: 1.1 }, Quat.identity, { r: 0.05, g: 0.2, b: 0.08 }),
 		piece(Cylinder, at(5.6, floor + 0.37, -1.0), { x: 0.1, y: 0.72, z: 0.1 }, Quat.identity, dark_wood),
 		piece(Cylinder, at(5.6, floor + 0.02, -1.0), { x: 0.55, y: 0.04, z: 0.55 }, Quat.identity, dark_wood),
-		block(at(5.6, floor + 0.77, -1.45), { x: 0.07, y: 0.01, z: 0.1 }, { r: 0.85, g: 0.82, b: 0.75 }),
-		block(at(5.25, floor + 0.77, -0.75), { x: 0.1, y: 0.01, z: 0.07 }, { r: 0.85, g: 0.82, b: 0.75 }),
-		block(at(5.95, floor + 0.77, -0.75), { x: 0.1, y: 0.01, z: 0.07 }, { r: 0.85, g: 0.82, b: 0.75 }),
+		# Each player's hand face down in front of it, and the pot.
+		block(at(5.6, floor + 0.77, -1.45), { x: 0.07, y: 0.01, z: 0.1 }, card),
+		block(at(5.25, floor + 0.77, -0.75), { x: 0.1, y: 0.01, z: 0.07 }, card),
+		block(at(5.8, floor + 0.77, -0.65), { x: 0.1, y: 0.01, z: 0.07 }, card),
+		block(at(5.99, floor + 0.77, -1.1), { x: 0.1, y: 0.01, z: 0.07 }, card),
 		block(at(5.6, floor + 0.77, -1.0), { x: 0.08, y: 0.03, z: 0.11 }, { r: 0.6, g: 0.1, b: 0.08 }),
 	]
-	seats = List.join([tall_seat, squat_seat, domed_seat].map(|seat| stool(seat, 0.5)))
+	seats = List.join([late_seat, tall_seat, squat_seat, domed_seat].map(|seat| stool(seat, 0.5)))
 	List.join([pool, jukebox, cards, seats])
 }
 
-## Where the three card players sit, round the card table.
+## Where the four card players sit, round the card table, each 0.85 m from
+## its middle. The late model sits on the booths' side, facing the bar's wall,
+## so the doors lie about 68 degrees to its left: from the doorway it shows
+## in profile, and a turn of its head toward the doors (Quat.from_yaw of
+## about 1.19 in its frame) reads as a turn. The tall robot sits round the
+## far side from it, the domed robot toward the bar, and the squat robot
+## where it sat, the side toward the doors left open.
+late_seat : Vocabulary.Vec3
+late_seat = at(5.6, floor, -1.85)
+
 tall_seat : Vocabulary.Vec3
-tall_seat = at(5.6, floor, -1.85)
+tall_seat = at(6.42, floor, -1.22)
 
 squat_seat : Vocabulary.Vec3
 squat_seat = at(4.85, floor, -0.45)
 
 domed_seat : Vocabulary.Vec3
-domed_seat = at(6.35, floor, -0.45)
+domed_seat = at(6.03, floor, -0.26)
 
 card_table : Vocabulary.Vec3
 card_table = at(5.6, floor, -1.0)
 
-## The cast, standing still: Rivet at the bar, the three card players, the
+## The cast, standing still: Rivet at the bar, the four card players, the
 ## prospector, the zebra and the stranger. (The barkeep is Kangaroo.roc's.)
 cast : Assets.Ids -> List(Vocabulary.Draw)
 cast = |ids| {
-	List.join([rivet, tall_robot(tall_seat), squat_robot(squat_seat), domed_robot(domed_seat), prospector, zebra(ids), stranger])
+	List.join([rivet, late_model(late_seat, 0.0), tall_robot(tall_seat), squat_robot(squat_seat), domed_robot(domed_seat), prospector, zebra(ids), stranger])
 }
 
 ## The figure's frame for a card player: on its stool, facing the table.
 facing_table : Vocabulary.Vec3 -> Vocabulary.Vec3
 facing_table = |seat| Vec3.sub(card_table, seat)
+
+## The late model: a newer robot than the other three, and the room's jaded,
+## suspicious one. A humanoid build in smooth dark gunmetal: a capsule of a
+## torso on a rounded pelvis, cylinders for the upper and lower arms and
+## legs, ball joints at the shoulders, elbows and knees, forearms on the
+## table, and a head on a neck with a dark visor and two narrow cold eyes
+## slanted into a scowl. The head is built round the top of its neck,
+## tipped down at the cards and turned `turn` radians from the table toward
+## its left (toward the doors, from its seat); it sits still at 0 this
+## round.
+late_model : Vocabulary.Vec3, F32 -> List(Vocabulary.Draw)
+late_model = |seat, turn| {
+	gunmetal = { r: 0.2, g: 0.21, b: 0.24 }
+	joint = { r: 0.05, g: 0.05, b: 0.06 }
+	sleek = { ..Material.default, properties: [Metallic(0.9), Roughness(0.24)] }
+	satin = { ..Material.default, properties: [Metallic(0.6), Roughness(0.45)] }
+	# The joints, the hands, the feet and the visor are too small to cast a
+	# shadow worth its triangles.
+	ball = |pos, size| no_shadow({ ..piece(Sphere, pos, { x: size, y: size, z: size }, Quat.identity, joint), material: satin })
+	limb = |a, b, width| { ..rod(Cylinder, a, b, width, gunmetal), material: sleek }
+	shoulder = |side| { x: 0.2 * side, y: 1.13, z: -0.03 }
+	elbow = |side| { x: 0.23 * side, y: 0.86, z: 0.14 }
+	wrist = |side| { x: 0.12 * side, y: 0.83, z: 0.42 }
+	hip = |side| { x: 0.1 * side, y: 0.6, z: 0.0 }
+	knee = |side| { x: 0.11 * side, y: 0.6, z: 0.42 }
+	ankle = |side| { x: 0.11 * side, y: 0.08, z: 0.43 }
+	arm = |side| [
+		ball(shoulder(side), 0.1),
+		limb(shoulder(side), elbow(side), 0.075),
+		ball(elbow(side), 0.085),
+		limb(elbow(side), wrist(side), 0.065),
+		no_shadow({ ..piece(Sphere, Vec3.add(wrist(side), { x: -0.02 * side, y: -0.01, z: 0.05 }), { x: 0.07, y: 0.05, z: 0.1 }, Quat.identity, gunmetal), material: sleek }),
+	]
+	leg = |side| [
+		limb(hip(side), knee(side), 0.11),
+		ball(knee(side), 0.11),
+		limb(knee(side), ankle(side), 0.085),
+		no_shadow({ ..piece(Sphere, Vec3.add(ankle(side), { x: 0.0, y: -0.04, z: 0.06 }), { x: 0.1, y: 0.06, z: 0.2 }, Quat.identity, gunmetal), material: sleek }),
+	]
+	body = [
+		{ ..piece(Sphere, { x: 0.0, y: 0.64, z: -0.02 }, { x: 0.34, y: 0.18, z: 0.26 }, Quat.identity, gunmetal), material: sleek },
+		{ ..piece(Cylinder, { x: 0.0, y: 0.92, z: -0.03 }, { x: 0.3, y: 0.42, z: 0.22 }, Quat.identity, gunmetal), material: sleek },
+		{ ..piece(Sphere, { x: 0.0, y: 1.13, z: -0.03 }, { x: 0.3, y: 0.16, z: 0.22 }, Quat.identity, gunmetal), material: sleek },
+		{ ..piece(Cylinder, { x: 0.0, y: 1.25, z: -0.03 }, { x: 0.07, y: 0.14, z: 0.07 }, Quat.identity, joint), material: satin },
+	]
+	# The head in its own frame, the top of the neck at its origin.
+	eye_glow = { r: 1.7, g: 2.1, b: 3.0 }
+	head = [
+		{ ..piece(Sphere, { x: 0.0, y: 0.14, z: 0.0 }, { x: 0.2, y: 0.25, z: 0.22 }, Quat.identity, gunmetal), material: sleek },
+		no_shadow({ ..piece(Sphere, { x: 0.0, y: 0.16, z: 0.045 }, { x: 0.18, y: 0.075, z: 0.16 }, Quat.identity, { r: 0.01, g: 0.01, b: 0.012 }), material: glossy }),
+		lamp_glow(Cube, { x: 0.04, y: 0.163, z: 0.118 }, { x: 0.045, y: 0.011, z: 0.01 }, Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, 0.22), eye_glow),
+		lamp_glow(Cube, { x: -0.04, y: 0.163, z: 0.118 }, { x: 0.045, y: 0.011, z: 0.01 }, Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, -0.22), eye_glow),
+	]
+	neck_top = { x: 0.0, y: 1.31, z: -0.03 }
+	tilt = Quat.mul(Quat.from_yaw(turn), Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, 0.25))
+	turned = head.map(|draw| { ..draw, pos: Vec3.add(neck_top, Quat.rotate(draw.pos, tilt)), rot: Quat.mul(tilt, draw.rot) })
+	figure(seat, facing_table(seat), List.join([body, arm(1.0), arm(-1.0), leg(1.0), leg(-1.0), turned]))
+}
 
 ## A tall, thin robot: a slab of a body, a small head with a cyan visor, and
 ## an antenna with a red tip.
