@@ -24,6 +24,9 @@
 --   probe=kangaroo presses 6 and saves eight frames in a row, then one every
 --     1.5 s for 36 s, through the kangaroo's crossing
 --     (scripts/capture/kangaroo.js);
+--   probe=roost presses 7 and saves a frame every 6 s of the walk into the
+--     Roo's Roost, each named by the metres walked, then posts the programs
+--     and interior lines (scripts/capture/roost.js);
 --   probe=programs posts the page's programs line (the pipelines and shader
 --     modules made by the first frame, by group) five seconds after it
 --     (scripts/capture/programs.js; scripts/count_programs.shale runs it

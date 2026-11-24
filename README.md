@@ -16,8 +16,8 @@ paddle and the low sun glints, another zebra crosses at sunset, and three broadc
 way: a guyed mast beside the road, a self-supporting tower with microwave
 dishes farther on, and a tall mast far ahead against the sunset. Each is a
 red and white steel lattice whose aviation lamps blink and bloom at the top
-and down its legs. The viewer rides down the road at 6.4 metres a second, so one ride down the 320 m road takes about 50 seconds; at its end the picture fades to black and
-the walk starts again in the afternoon. It plays no sound.
+and down its legs. The viewer rides down the road at 6.4 metres a second, so one ride down the 320 m road takes about 50 seconds. At its end the jeep pulls up at a roadside tavern, the Roo's Roost, and the walker goes in on foot
+(below); after about 45 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
 
 The code was written by AI agents (Claude), under Steve Howell's supervision.
 
@@ -34,7 +34,7 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | 4 | Jump to the near radio mast |
 | 5 | Jump to the first zebra crossing in front of the duck pond |
 | 6 | Jump to the kangaroo bounding toward the road |
-| 7 | Jump to the first sight of the tavern's sign |
+| 7 | Jump to the Roost's doors, on foot (with `?interior=0`, to the first sight of the tavern's sign) |
 | Space | Pause, or walk on: the walk's own clock stops, so the grass, the zebras and the aviation lamps stand still too |
 | F | Show or hide the frame readout (below) |
 
@@ -67,7 +67,8 @@ to (Rocco passes the URL's query to the game as its `Config.args`):
 `?msaa=4` (4x MSAA in place of the post anti-alias pass, as rounds 1 to 4
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
 all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`, `?pond=0`,
-`?kangaroo=0`, `?tavern=0`, `?start=300` (begin the walk 300 m down the road),
+`?kangaroo=0`, `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
+short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 784),
 `?grass=0`, `?shadows=0`, `?bloom=0`, `?towers=0`, `?ground=0` (a plain
 ground in place of the Ground shader), `?skyblend=0` (the afternoon sky
 throughout), and `?scale=0.5` (draw 480 by 300, scaled up the same way).
@@ -267,24 +268,55 @@ keep 3 m off its path.
 ## The tavern
 
 Past the road's end, on the left verge, stands a roadside tavern, ROO'S
-REST, its neon sign on a frame by the road (not on the loading screen: a
+ROOST, its neon sign on a frame by the road (not on the loading screen: a
 surprise). The sign is a speck of blue from about 190 m, legible from about
-100 m; the walk fades out and starts again while the tavern is still about
-40 m ahead, so the walker never reaches the door (left clear for an
-interior later). It is Rocco's primitives: boxes for the walls, the two
+100 m. It is Rocco's primitives: boxes for the walls, the two
 roof slopes, the porch, posts and rail, the door, the chimney and the lamp
-post; glowing boxes for four warm windows, the door's edge and the lamp;
-and 35 thin glowing boxes for the letters, an electric blue, hot enough to
+post; glowing boxes for the warm windows and the lamp;
+and 39 thin glowing boxes for the letters, an electric blue, hot enough to
 bloom, which reads against the dusk's orange and violet. On the walk's
-clock the sign glows steadily, and its E misfires for about 1.6 s every 6.5 s. Three
-point lights spill its blue and the windows' warmth on the forecourt.
+clock the sign glows steadily, and its seventh letter (the first O of ROOST,
+where the E of its old name, ROO'S REST, stood) misfires for about 1.6 s
+every 6.5 s. Three point lights spill its blue and the windows' warmth on
+the forecourt.
+
+**The Roost** (`game/Roost.roc`, round one: the room and the walk-in, the cast
+as still blockouts). The jeep slows past the road's end and stops across the
+road from the door, turning toward it; the walker climbs out (the eye rises
+from the jeep's 1.65 m to 1.72), crosses the forecourt, steps up onto the
+porch and pushes through a pair of batwing doors, which swing back and
+forth behind; then drifts down the room, past the booths, looks toward the
+pool table at the back, and turns left to stop at the bar, facing the
+barkeep and, behind it, a front window open to the dusk. It is one shot on
+rails (`Walk.roc`'s visit: a cubic through a few keys, each slope the
+slope between its neighbours, so the eye never jerks), about 25 s from the
+road's end to the doors and 47 inside; then it fades. The room is about 12
+by 8 m: the bar down the left wall, with bottles on two shelves and a small
+copy of the neon sign behind it; three booths on the right under hanging
+lamps; a pool table under a long green lamp and a glowing jukebox at the
+back; two open front windows. Most of it sits in shadow, with warm pools of
+light at the bar, each booth and the pool table, blue spill from the neon
+and a light smoky fog (the fog draws in as the walker comes through the
+doors). Rocco gives one shadow-casting light, a directional one, so the bar
+lamp's shadow light shines down across the whole room, faintly; the room's
+eight other lights are point lights. The cast, standing still this round:
+the kangaroo from the road as the barkeep, in an apron; Rivet, a
+barrel-bodied robot on a bar stool, his one orange eye lit; three robots of
+different builds at a card table; a prospector asleep in the first booth,
+his hat tipped forward; the road's zebra at the pool table in a red
+waistcoat, a cue at its shoulder; and a hooded stranger in the far booth.
+All of it is the walk's own primitives and materials, so it makes no new
+pipeline or shader module. The console report's `interior` line gives the
+draws a frame inside against the road's, and the room's lights;
+`probe=roost` presses 7 and saves a frame every 6 s of the walk-in, named by
+the metres walked, then posts that line.
 
 ## Layout
 
 | Module | What it holds |
 | --- | --- |
 | `game/main.roc` | the Model, the keys, and the Scene each step |
-| `game/Walk.roc` | the walker: pace, the bobbing eye, the fade at each end of the road |
+| `game/Walk.roc` | the walker: pace, the bobbing eye, the fade at each end of the road, and the visit to the Roost: the jeep's stop, the path on foot and the swinging doors |
 | `game/Daylight.roc` | the sun's height over the walk, the lights, sky blend, fog, bloom and the sun's disc |
 | `game/Roadside.roc` | the ground and road, the conifers (repeating every 200 m of road, so a longer road costs no more draws), the grass (repeating every 100 m, out to 90 m ahead, listed nearest first), and the towers |
 | `game/Zebra.roc` | the two zebras' crossings |
@@ -293,7 +325,8 @@ point lights spill its blue and the windows' warmth on the forecourt.
 | `game/Warm.roc` | one of everything, drawn while the page holds the walk at its start |
 | `game/Pond.roc` | the duck pond: the water, the four ducks and where they drift, and the places where no tree or tuft stands |
 | `game/Kangaroo.roc` | the kangaroo: its crossing, its hops, its sit and look, worked out each frame from the walk's clock, and the primitives it is built of |
-| `game/Tavern.roc` | the tavern, its neon sign ROO'S REST and its buzz, and the light they spill |
+| `game/Tavern.roc` | the tavern, its neon sign ROO'S ROOST and its buzz, and the light they spill |
+| `game/Roost.roc` | the tavern's room: the hollow building and its doors, the bar, the booths, the pool table and the jukebox, the cast, and the room's lights |
 | `game/Water.roc` | the Water shader's helper (as Rocco's shader tools write them) |
 | `game/Antialias.roc` | the post anti-alias pass's helper (as Rocco's shader tools write them) |
 | `game/Ground.roc`, `game/Grass.roc` | generated by Rocco's shader tools from `game/shaders.json` |

@@ -29,6 +29,16 @@ Kangaroo := [].{
 		pose = pose_at(Walk.seconds_in(walked))
 		draws(pose, eye, Daylight.dusk_tint(moment))
 	}
+
+	## The same kangaroo behind the Roost's bar, in an apron: sitting up on
+	## its tail as it does on the road, its feet at `at`, facing `facing`.
+	## It stands still this round. Its draw ids are 500 to 520.
+	barkeep : { at : Vocabulary.Vec3, facing : Vocabulary.Vec3, light : Vocabulary.Rgb } -> List(Vocabulary.Node)
+	barkeep = |{ at, facing, light }| {
+		pose = { x: 0.0, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: 1.0, look: 1.0 }
+		turn = Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, Vec3.normalize({ x: facing.x, y: 0.0, z: facing.z }))
+		placed(List.join([parts(pose, light), [apron(pose, light)]]), { root: at, turn, first_id: 300 })
+	}
 }
 
 ## The road's z where it crosses, and the second of the walk when it reaches
@@ -111,11 +121,25 @@ smooth = |t| {
 	c * c * (3.0 - 2.0 * c)
 }
 
-## The parts, in the kangaroo's own frame (x forward, y up, z to its left),
-## placed by the pose; then each is turned and moved into the world.
+## The kangaroo on the road: its parts, turned from its path (+x) to face
+## the walker as it sits up and looks, and back as it bounds off.
 draws : Pose, Vocabulary.Vec3, Vocabulary.Rgb -> List(Vocabulary.Node)
 draws = |pose, eye, light| {
-	root = { x: pose.x, y: pose.rise * drawn_size, z: crossing_z }
+	to_eye = Vec3.normalize({ x: eye.x - pose.x, y: 0.0, z: eye.z - crossing_z })
+	facing = Vec3.normalize(mix_vec({ x: 1.0, y: 0.0, z: 0.0 }, to_eye, pose.look))
+	turn = Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, facing)
+	placed(parts(pose, light), { root: { x: pose.x, y: pose.rise * drawn_size, z: crossing_z }, turn, first_id: 0 })
+}
+
+## Each part turned by `turn` and moved to `root`, drawn at the kangaroo's
+## size, its id moved on by `first_id`.
+placed : List(Vocabulary.Draw), { root : Vocabulary.Vec3, turn : Quat.Quat, first_id : U64 } -> List(Vocabulary.Node)
+placed = |draws_here, { root, turn, first_id }| draws_here.map(|draw| Draw({ ..draw, id: draw.id + first_id, pos: Vec3.add(root, Quat.rotate(Vec3.scale(draw.pos, drawn_size), turn)), rot: Quat.mul(turn, draw.rot), scale: Vec3.scale(draw.scale, drawn_size) }))
+
+## The parts, in the kangaroo's own frame (x forward, y up, z to its left),
+## placed by the pose.
+parts : Pose, Vocabulary.Rgb -> List(Vocabulary.Draw)
+parts = |pose, light| {
 	hop = pose.hop
 	# Squash at the ground, stretch just after take-off.
 	contact = if (pose.bounding) 1.0 - smooth(F32.min(hop, 1.0 - hop) / 0.12) else 0.0
@@ -127,11 +151,7 @@ draws = |pose, eye, light| {
 	along = { x: lean.sin(), y: lean.cos(), z: 0.0 }
 	hip = { x: 0.0, y: mix(0.5, 0.46, pose.upright), z: 0.0 }
 	chest = Vec3.add(hip, Vec3.scale(along, 0.62 * (1.0 + squash)))
-	# The whole kangaroo turns from its path (+x) to face the walker as it
-	# sits up and looks, and back as it bounds off; the head turns with it.
-	to_eye = Vec3.normalize({ x: eye.x - pose.x, y: 0.0, z: eye.z - crossing_z })
-	facing = Vec3.normalize(mix_vec({ x: 1.0, y: 0.0, z: 0.0 }, to_eye, pose.look))
-	turn = Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, facing)
+	# The head turns with the whole kangaroo.
 	head_turn = Quat.identity
 	head = Vec3.add(chest, { x: 0.08 + 0.06 * pose.upright, y: 0.16 + 0.04 * pose.upright, z: 0.0 })
 	at_head = |offset| Vec3.add(head, Quat.rotate(offset, head_turn))
@@ -183,7 +203,18 @@ draws = |pose, eye, light| {
 			{ ..turned(219, Cube, at_head({ x: 0.1, y: 0.045, z: -0.078 }), head_turn, { x: 0.04, y: 0.04, z: 0.03 }), tint: { r: 0.02, g: 0.015, b: 0.01 }, material: eye_material },
 		],
 	)
-	.map(|draw| Draw({ ..draw, pos: Vec3.add(root, Quat.rotate(Vec3.scale(draw.pos, drawn_size), turn)), rot: Quat.mul(turn, draw.rot), scale: Vec3.scale(draw.scale, drawn_size) }))
+}
+
+## The barkeep's apron: a pale cloth down the front of its body, from the
+## chest to the belly, in the kangaroo's own frame.
+apron : Pose, Vocabulary.Rgb -> Vocabulary.Draw
+apron = |pose, light| {
+	lean = mix(1.12, 0.22, pose.upright)
+	along = { x: lean.sin(), y: lean.cos(), z: 0.0 }
+	front = { x: lean.cos(), y: 0.0 - lean.sin(), z: 0.0 }
+	middle = Vec3.add({ x: 0.0, y: mix(0.5, 0.46, pose.upright), z: 0.0 }, Vec3.add(Vec3.scale(along, 0.3), Vec3.scale(front, 0.19)))
+	cloth = { r: 0.78, g: 0.74, b: 0.64 }
+	{ ..turned(220, Cube, middle, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, along), { x: 0.04, y: 0.6, z: 0.3 }), tint: scale_rgb(cloth, light) }
 }
 
 eye_material : Material.Override
@@ -248,3 +279,5 @@ expect {
 }
 
 expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 20
+
+expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 } }).len() == 21

@@ -49,6 +49,9 @@ Assets := [].{
 		## The zebra's walking Clip, and its length in seconds.
 		zebra_walk : { clip : U32, duration : F32 },
 
+		## The zebra's Idle Clip: the Roost's zebra stands in it.
+		zebra_idle : U32,
+
 		## The two broadcast towers' meshes.
 		mast : U32,
 		tower : U32,
@@ -59,7 +62,7 @@ Assets := [].{
 	}
 
 	unloaded : Ids
-	unloaded = { trees: [], grasses: [], zebra: 0, zebra_walk: { clip: 0, duration: 0.0 }, mast: 0, tower: 0, afternoon_sky: 0, dusk_sky: 0 }
+	unloaded = { trees: [], grasses: [], zebra: 0, zebra_walk: { clip: 0, duration: 0.0 }, zebra_idle: 0, mast: 0, tower: 0, afternoon_sky: 0, dusk_sky: 0 }
 
 	ids_from_manifest : Vocabulary.Manifest -> Ids
 	ids_from_manifest = |manifest| {
@@ -69,6 +72,7 @@ Assets := [].{
 			grasses: grass_names.map(|name| Mesh.resolve(manifest, name)),
 			zebra: Mesh.resolve(manifest, "Zebra"),
 			zebra_walk: { clip, duration: Mesh.clip_duration(manifest, clip) },
+			zebra_idle: Mesh.clip(manifest, "Zebra", "Idle"),
 			mast: Mesh.resolve(manifest, Assets.mast_name),
 			tower: Mesh.resolve(manifest, Assets.tower_name),
 			afternoon_sky: Mesh.resolve(manifest, "sky/afternoon"),

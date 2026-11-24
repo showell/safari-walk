@@ -8,19 +8,20 @@ import pf.Material
 import pf.Vocabulary
 
 ## A roadside tavern on the left verge past the road's end, its neon sign,
-## ROO'S REST, on a tall frame by the road, facing the walker. The sign
-## glows from about 185 m off, late in the sunset; the walk fades out and
-## starts again with the tavern still ahead, glowing (the door is left
-## clear for a later round's interior).
+## ROO'S ROOST, on a tall frame by the road, facing the walker. The sign
+## glows from about 185 m off, late in the sunset. With the interior on, the
+## jeep pulls up there and the walker goes in (Roost.roc draws the building
+## then, hollow); with `?interior=0` the walk fades out and starts again
+## with the tavern still ahead, and this module draws the closed building.
 ##
 ## It is built from Rocco's primitives (no CC0 building could be fetched):
 ## boxes for the walls, the two pitched roof slopes, the porch's floor, roof,
 ## posts and rail, the door, the chimney and the lamp post; warm windows and
 ## the lamp that glow; and the sign's letters, each stroke a thin box that
 ## glows hot enough to bloom. The sign buzzes on the walk's clock (so a
-## pause holds it): now and then it stutters, and its E misfires more often.
-## Three point lights spill its colour and the windows' warmth onto the
-## road and verge.
+## pause holds it): its seventh letter misfires now and then (the E of the
+## old name, ROO'S REST; now the first O of ROOST). Three point lights spill
+## its colour and the windows' warmth onto the road and verge.
 Tavern := [].{
 
 	## Whether a tree or a tuft at (x, z) stands clear of the tavern, its
@@ -28,12 +29,30 @@ Tavern := [].{
 	clear : F32, F32 -> Bool
 	clear = |x, z| !(x > front_x - 12.0 and x < 1.0 and z > front_z - 16.0 and z < front_z + 14.0)
 
-	nodes : { seconds : F32, moment : Daylight.Moment } -> List(Vocabulary.Node)
-	nodes = |{ seconds, moment }| {
+	## The building's front wall (facing the road, +x), its middle along z,
+	## and the middle of its door, which the Roost's swinging doors fill.
+	front : { x : F32, z : F32, door_z : F32 }
+	front = { x: front_x, z: front_z, door_z: front_z + 0.4 }
+
+	## The sign, the light it spills, and, unless `hollow` (the Roost draws
+	## the building then), the closed building.
+	nodes : { seconds : F32, moment : Daylight.Moment, hollow : Bool } -> List(Vocabulary.Node)
+	nodes = |{ seconds, moment, hollow }| {
 		light = Daylight.dusk_tint(moment)
 		lit = sign_on(seconds)
-		List.join([building(light), signage(seconds, lit), lights(lit)])
+		List.join([if (hollow) [] else building(light), signage(seconds, lit), lights(lit)])
 	}
+
+	## The sign's letters again, `height` high, each tube `tube_width` thick:
+	## the line starts at `origin` (its left end, at the letters' foot) and
+	## runs along `frame`'s x, the letters standing up its y. Ids from
+	## `first_id`, eight to a letter.
+	neon_line : { first_id : U64, origin : Vocabulary.Vec3, frame : Quat.Quat, height : F32, tube_width : F32, seconds : F32 } -> List(Vocabulary.Node)
+	neon_line = |{ first_id, origin, frame, height, tube_width, seconds }| line_strokes({ first_id, origin, frame, height, tube_width, seconds, lit: sign_on(seconds) })
+
+	## The line's width in letter heights.
+	text_width : F32
+	text_width = 8.15
 }
 
 ## The building's front wall (facing the road, +x) and its middle along z.
@@ -129,7 +148,7 @@ building = |light| {
 ## The sign: a dark board on two posts by the road, facing the walker, and
 ## the letters on it.
 sign_x : F32
-sign_x = -7.5
+sign_x = -7.8
 
 sign_z : F32
 sign_z = front_z + 11.0
@@ -143,7 +162,7 @@ board_bottom = 4.4
 
 signage : F32, F32 -> List(Vocabulary.Node)
 signage = |seconds, lit| {
-	width = text_width * letter_height
+	width = Tavern.text_width * letter_height
 	left = sign_x - width / 2.0
 	board = { r: 0.04, g: 0.04, b: 0.05 }
 	frame = [
@@ -151,30 +170,35 @@ signage = |seconds, lit| {
 		box(331, { x: sign_x - width / 2.0, y: board_bottom / 2.0, z: sign_z - 0.12 }, { x: 0.2, y: board_bottom, z: 0.2 }, board, { r: 1.0, g: 1.0, b: 1.0 }),
 		box(332, { x: sign_x + width / 2.0, y: board_bottom / 2.0, z: sign_z - 0.12 }, { x: 0.2, y: board_bottom, z: 0.2 }, board, { r: 1.0, g: 1.0, b: 1.0 }),
 	]
-	strokes = List.join(
-		letters.map_with_index(
-			|letter, n| {
-				on = if (n == misfiring) lit * letter_on(seconds) else lit
-				letter.strokes.map_with_index(
-					|stroke, k| {
-						a = { x: left + (letter.pen + stroke.x1) * letter_height, y: board_bottom + 0.25 + stroke.y1 * letter_height, z: sign_z }
-						b = { x: left + (letter.pen + stroke.x2) * letter_height, y: board_bottom + 0.25 + stroke.y2 * letter_height, z: sign_z }
-						span = Vec3.sub(b, a)
-						length = Vec3.length(span)
-						glowing(
-							400 + n * 8 + k,
-							Vec3.scale(Vec3.add(a, b), 0.5),
-							{ x: length + tube, y: tube, z: tube },
-							Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, Vec3.normalize(span)),
-							scale(neon, F32.max(0.03, on)),
-						)
-					},
-				)
-			},
-		),
-	)
+	strokes = line_strokes({ first_id: 400, origin: { x: left, y: board_bottom + 0.25, z: sign_z }, frame: Quat.identity, height: letter_height, tube_width: tube, seconds, lit })
 	List.join([frame, strokes])
 }
+
+## Each letter's tubes, placed along the line as `Tavern.neon_line` says,
+## the misfiring letter flickering at `seconds`.
+line_strokes : { first_id : U64, origin : Vocabulary.Vec3, frame : Quat.Quat, height : F32, tube_width : F32, seconds : F32, lit : F32 } -> List(Vocabulary.Node)
+line_strokes = |{ first_id, origin, frame, height, tube_width, seconds, lit }| List.join(
+	letters.map_with_index(
+		|letter, n| {
+			on = if (n == misfiring) lit * letter_on(seconds) else lit
+			letter.strokes.map_with_index(
+				|stroke, k| {
+					a = { x: (letter.pen + stroke.x1) * height, y: stroke.y1 * height, z: 0.0 }
+					b = { x: (letter.pen + stroke.x2) * height, y: stroke.y2 * height, z: 0.0 }
+					span = Vec3.sub(b, a)
+					length = Vec3.length(span)
+					glowing(
+						first_id + n * 8 + k,
+						Vec3.add(origin, Quat.rotate(Vec3.scale(Vec3.add(a, b), 0.5), frame)),
+						{ x: length + tube_width, y: tube_width, z: tube_width },
+						Quat.mul(frame, Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, Vec3.normalize(span))),
+						scale(neon, F32.max(0.03, on)),
+					)
+				},
+			)
+		},
+	),
+)
 
 ## The neon tube's thickness, in metres.
 tube : F32
@@ -212,7 +236,7 @@ hash = |n| {
 	v - v.div_floor_by(1.0)
 }
 
-## The letters of ROO'S REST, each a few straight tubes on a grid one unit
+## The letters of ROO'S ROOST, each a few straight tubes on a grid one unit
 ## high and a little over half a unit wide, and where each starts along the
 ## line (`pen`, in letter heights).
 Stroke : { x1 : F32, y1 : F32, x2 : F32, y2 : F32 }
@@ -245,14 +269,6 @@ s_strokes = [
 	{ x1: 0.55, y1: 0.0, x2: 0.0, y2: 0.0 },
 ]
 
-e_strokes : List(Stroke)
-e_strokes = [
-	{ x1: 0.0, y1: 0.0, x2: 0.0, y2: 1.0 },
-	{ x1: 0.0, y1: 1.0, x2: 0.55, y2: 1.0 },
-	{ x1: 0.0, y1: 0.5, x2: 0.42, y2: 0.5 },
-	{ x1: 0.0, y1: 0.0, x2: 0.55, y2: 0.0 },
-]
-
 t_strokes : List(Stroke)
 t_strokes = [
 	{ x1: 0.0, y1: 1.0, x2: 0.6, y2: 1.0 },
@@ -262,8 +278,8 @@ t_strokes = [
 apostrophe : List(Stroke)
 apostrophe = [{ x1: 0.08, y1: 0.72, x2: 0.08, y2: 1.0 }]
 
-## R O O ' S, a space, R E S T: a letter's step is 0.85 of its height, the
-## apostrophe's 0.3 and the space's 0.45.
+## R O O ' S, a space, R O O S T: a letter's step is 0.85 of its height,
+## the apostrophe's 0.3 and the space's 0.45.
 letters : List(Letter)
 letters = [
 	{ pen: 0.0, strokes: r_strokes },
@@ -272,20 +288,20 @@ letters = [
 	{ pen: 2.55, strokes: apostrophe },
 	{ pen: 2.85, strokes: s_strokes },
 	{ pen: 4.15, strokes: r_strokes },
-	{ pen: 5.0, strokes: e_strokes },
-	{ pen: 5.85, strokes: s_strokes },
-	{ pen: 6.7, strokes: t_strokes },
+	{ pen: 5.0, strokes: o_strokes },
+	{ pen: 5.85, strokes: o_strokes },
+	{ pen: 6.7, strokes: s_strokes },
+	{ pen: 7.55, strokes: t_strokes },
 ]
 
-## The line's width in letter heights, and which letter misfires (the E).
-text_width : F32
-text_width = 7.3
-
+## Which letter misfires: the seventh, where the E of the old name stood.
 misfiring : U64
 misfiring = 6
 
 expect sign_on(1.0) == 1.0 and letter_on(13.0) == 1.0
 
-expect Tavern.nodes({ seconds: 0.0, moment: Daylight.moment_at(0.0) }).len() == 19 + 3 + 35 + 3
+expect Tavern.nodes({ seconds: 0.0, moment: Daylight.moment_at(0.0), hollow: Bool.False }).len() == 19 + 3 + 39 + 3
+
+expect Tavern.nodes({ seconds: 0.0, moment: Daylight.moment_at(0.0), hollow: Bool.True }).len() == 3 + 39 + 3
 
 expect !Tavern.clear(front_x, front_z) and Tavern.clear(0.0, -200.0)

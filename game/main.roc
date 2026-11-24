@@ -8,6 +8,7 @@ import Kangaroo
 import Lattice
 import Pond
 import Roadside
+import Roost
 import Switches
 import Tavern
 import Walk
@@ -49,8 +50,16 @@ launch = |config| {
 
 init : Vocabulary.Config -> { model : Model, commands : List(Command) }
 init = |config| {
-	model: { ids: Assets.unloaded, walked: Switches.from_args(config.args).start, seconds: 0.0, walking: Walking, held: Bool.False, switches: Switches.from_args(config.args) },
+	model: { ids: Assets.unloaded, walked: start_at(Switches.from_args(config.args)), seconds: 0.0, walking: Walking, held: Bool.False, switches: Switches.from_args(config.args) },
 	commands: [Load({ pack: Assets.pack, assets: Assets.names_for(Switches.from_args(config.args)) })],
+}
+
+## Where `?start=` begins the walk: on the road, short of its last metre,
+## or with the interior anywhere short of the visit's end; else the start.
+start_at : Switches.Choices -> F32
+start_at = |switches| {
+	end = if (switches.interior) Walk.ride_end(Bool.True) - 1.0 else 319.0
+	if (switches.start < end) switches.start else 0.0
 }
 
 loaded : Model, Str, Manifest -> Model
@@ -58,7 +67,9 @@ loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manif
 
 ## 1, 2 and 3 jump to the first zebra's crossing, sunset and dusk, 4 to the near
 ## radio mast, 5 to where the first zebra crosses in front of the duck pond, and 6
-## to the kangaroo bounding toward the road, 7 to the first sight of the tavern's sign. Space stops and starts the walk, and with it the walk's clock: the
+## to the kangaroo bounding toward the road, and 7 to the tavern's doors, on
+## foot (or with `?interior=0` to the first sight of its sign). Space stops
+## and starts the walk, and with it the walk's clock: the
 ## grass, the zebras and the aviation lamps stand still until it walks on.
 step : Model, Vocabulary.Input, Vocabulary.QueryResults, F32 -> { model : Model, commands : List(Command) }
 step = |model, input, _results, dt| {
@@ -72,9 +83,9 @@ step = |model, input, _results, dt| {
 		else if (Key.pressed(input, Num4)) 95.0
 		else if (Key.pressed(input, Num5)) 36.0
 		else if (Key.pressed(input, Num6)) 83.0
-		else if (Key.pressed(input, Num7)) 150.0
+		else if (Key.pressed(input, Num7)) (if (model.switches.interior) Walk.doors_walked else 150.0)
 		else match moving {
-			Walking => Walk.walked_after(model.walked, dt)
+			Walking => Walk.walked_after(model.walked, dt, model.switches.interior)
 			Standing => model.walked
 		}
 	seconds = match moving {
@@ -100,25 +111,32 @@ toggle = |walking| match walking {
 
 view : Model -> Vocabulary.Scene
 view = |model| {
-	moment = Daylight.moment_at(Walk.fraction(model.walked))
-	camera = Walk.camera(model.walked)
+	interior = model.switches.interior
+	# The road's things stand by the jeep's place, which stops at the tavern.
+	along = Walk.along(model.walked)
+	moment = Daylight.moment_at(Walk.fraction(along))
+	camera = Walk.camera(model.walked, interior)
+	indoors = if (interior) Roost.indoors(camera.eye) else 0.0
 	{
 		..Scene.empty,
 		camera,
 		nodes: List.join([
+			# The bar lamp's shadow light comes first once inside: the host
+			# gives a shadow to the first directional light alone.
+			Roost.shadow_light(indoors, model.switches.shadows),
 			Daylight.lights(moment, model.switches.shadows),
 			[Daylight.sun_disc(moment, camera.eye), Roadside.ground(model.switches.ground)],
-			Roadside.trees(model.ids, moment, model.walked),
-			if (model.switches.grass) Roadside.grass(model.ids, model.walked) else [],
+			Roadside.trees(model.ids, moment, along),
+			if (model.switches.grass) Roadside.grass(model.ids, along) else [],
 			if (model.switches.towers) Roadside.towers(model.ids, moment, { seconds: model.seconds, lattice: model.switches.lattice }) else [],
-			if (model.switches.zebras) Zebra.nodes(model.ids, { walked: model.walked, seconds: model.seconds, moment }) else [],
+			if (model.switches.zebras) Zebra.nodes(model.ids, { walked: along, seconds: model.seconds, moment }) else [],
 			Warm.nodes(model.ids, { seconds: model.seconds, held: model.held, eye: camera.eye, on: model.switches }),
 			if (model.switches.pond) Pond.nodes({ seconds: model.seconds, moment }) else [],
-			if (model.switches.kangaroo) Kangaroo.nodes({ walked: model.walked, eye: camera.eye, moment }) else [],
-			if (model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment }) else [],
-
+			if (model.switches.kangaroo) Kangaroo.nodes({ walked: along, eye: camera.eye, moment }) else [],
+			if (model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment, hollow: interior }) else [],
+			if (interior) Roost.nodes(model.ids, { seconds: model.seconds, moment, doors: Walk.doors_open(model.walked) }) else [],
 		]),
-		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked), bloom: model.switches.bloom, skyblend: model.switches.skyblend }),
+		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.
 		shadow: { ..Shadow.balanced, distance: 70.0, normal_bias: 0.08 },
 		# Values only for the shaders the walk loaded (Assets.names_for).
