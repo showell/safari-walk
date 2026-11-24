@@ -403,8 +403,7 @@ shines down across the whole room, faintly; the room's 22 other lights,
 and the porch sign's blue spill, are point lights. The cast: the kangaroo
 from the road as the barkeep, in a bib apron of dark denim shaped to its
 chest and belly (a copy of the body's sphere, shrunk and pushed forward,
-shows only where it pokes out of the body), with a pouch pocket, a leather
-neck strap fixed with brass rivets and a waist band tied in a bow at the
+shows only where it pokes out of the body), with a leather neck strap fixed with brass rivets and a waist band tied in a bow at the
 back; Rivet, a barrel-bodied robot on
 a bar stool, his one orange eye lit; the road's zebra in a red waistcoat,
 standing at the bar with a mug; at the card table, three friendly

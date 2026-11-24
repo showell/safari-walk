@@ -36,7 +36,7 @@ Kangaroo := [].{
 	## its tail as it does on the road, its feet at `at`, facing `facing`,
 	## and serving by `serve` (Roost.serve): turned away to the back bar,
 	## its paws closed on a glass, and leaning to reach its paws to
-	## `reach_to` on the counter. Its draw ids are 500 to 543.
+	## `reach_to` on the counter. Its draw ids are 500 to 542.
 	barkeep : { at : Vocabulary.Vec3, facing : Vocabulary.Vec3, light : Vocabulary.Rgb, serve : Serve, reach_to : Vocabulary.Vec3 } -> List(Vocabulary.Node)
 	barkeep = |{ at, facing, light, serve, reach_to }| {
 		{ pose, turn } = behind_bar({ at, facing, serve, reach_to })
@@ -294,7 +294,7 @@ arm = |pose, side| {
 }
 
 ## The barkeep's apron, in the kangaroo's own frame: a bib apron of dark
-## denim with a pouch pocket on its front, a leather strap from the bib's top corners round the back of the
+## denim, a leather strap from the bib's top corners round the back of the
 ## neck, fixed with brass rivets, and a band of the same leather round the
 ## waist, tied in a bow at the back, its ends hanging. The pale throat
 ## shows over the bib, and the arms and paws stay in front of it.
@@ -320,8 +320,8 @@ apron = |pose, light| {
 	# The strap: from each top corner of the bib over the chest to the side
 	# of the neck, and across behind it.
 	corner = |side| on_body(0.64, 0.11, side * 0.075)
-	neck_side = |side| on_body(0.733, 0.03, side * 0.075)
-	nape = |side| on_body(0.733, -0.04, side * 0.05)
+	neck_side = |side| on_body(0.733, 0.05, side * 0.072)
+	nape = |side| on_body(0.733, -0.03, side * 0.045)
 	strap = [
 		limb(231, Cylinder, corner(1.0), neck_side(1.0), 0.022),
 		limb(232, Cylinder, corner(-1.0), neck_side(-1.0), 0.022),
@@ -340,14 +340,10 @@ apron = |pose, light| {
 		limb(239, Cube, bow_at, on_body(tie_at - 0.17, -0.215, 0.035), 0.018),
 		limb(240, Cube, bow_at, on_body(tie_at - 0.15, -0.21, -0.03), 0.018),
 	]
-	# The pocket, a patch of the denim worn a shade paler, standing just proud
-	# of the bib, on its middle.
-	pocket = { ..turned(243, Sphere, on_body(0.5, 0.189, 0.0), upright, { x: 0.04, y: 0.1, z: 0.13 }), tint: scale_rgb(scale_rgb(denim, { r: 1.35, g: 1.35, b: 1.35 }), light), material: cloth_material }
 	rivets = [1.0, -1.0].map_with_index(|side, i| { ..turned(241 + i, Sphere, on_body(0.64, 0.12, side * 0.075), Quat.identity, { x: 0.022, y: 0.022, z: 0.022 }), tint: scale_rgb(brass, light), material: brass_material })
 	List.join([
 		[bib, skirt].map(|draw| { ..draw, tint: scale_rgb(denim, light), material: cloth_material }),
 		List.join([strap, [band], bow]).map(|draw| { ..draw, tint: scale_rgb(strap_leather, light) }),
-		[pocket],
 		rivets,
 	])
 }
@@ -480,7 +476,7 @@ expect {
 
 expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 29
 
-expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 }, serve: { turn: 0.0, reach: 0.0, hold: 0.0 }, reach_to: { x: 0.0, y: 1.0, z: -0.7 } }).len() == 44
+expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 }, serve: { turn: 0.0, reach: 0.0, hold: 0.0 }, reach_to: { x: 0.0, y: 1.0, z: -0.7 } }).len() == 43
 
 # Reaching all the way, the barkeep's paws meet where it reaches to.
 expect {
