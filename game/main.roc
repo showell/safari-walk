@@ -2,6 +2,7 @@ app [init, launch, loaded, step, view] { linalg: "../rocco-engine/packages/linal
 
 import Antialias
 import Assets
+import Chapters
 import Daylight
 import Grass
 import Kangaroo
@@ -65,10 +66,12 @@ start_at = |switches| {
 loaded : Model, Str, Manifest -> Model
 loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manifest) }
 
-## 1, 2 and 3 jump to the first zebra's crossing, sunset and dusk, 4 to the near
-## radio mast, 5 to where the first zebra crosses in front of the duck pond, and 6
-## to the kangaroo bounding toward the road, and 7 to the tavern's doors, on
-## foot (or with `?interior=0` to the first sight of its sign). Space stops
+## B, Z, K and R jump to the start of each chapter (Chapters): the ride's
+## start, the first zebra crossing in front of the duck pond, the kangaroo
+## bounding toward the road, and the Roost's doors, on foot (or with
+## `?interior=0` the first sight of its sign); 5, 6 and 7, the keys they
+## replace, still jump to the last three. 1, 2 and 3 jump to the first
+## zebra's crossing, sunset and dusk, and 4 to the near radio mast. Space stops
 ## and starts the walk, and with it the walk's clock: the
 ## grass, the zebras and the aviation lamps stand still until it walks on.
 step : Model, Vocabulary.Input, Vocabulary.QueryResults, F32 -> { model : Model, commands : List(Command) }
@@ -81,9 +84,10 @@ step = |model, input, _results, dt| {
 		else if (Key.pressed(input, Num2)) 170.0
 		else if (Key.pressed(input, Num3)) 215.0
 		else if (Key.pressed(input, Num4)) 95.0
-		else if (Key.pressed(input, Num5)) 36.0
-		else if (Key.pressed(input, Num6)) 83.0
-		else if (Key.pressed(input, Num7)) (if (model.switches.interior) Walk.doors_walked else 150.0)
+		else if (Key.pressed(input, B)) Chapters.begin
+		else if (Key.pressed(input, Z) or Key.pressed(input, Num5)) Chapters.zebra_and_ducks
+		else if (Key.pressed(input, K) or Key.pressed(input, Num6)) Chapters.kangaroo
+		else if (Key.pressed(input, R) or Key.pressed(input, Num7)) Chapters.roost(model.switches.interior)
 		else match moving {
 			Walking => Walk.walked_after(model.walked, dt, model.switches.interior)
 			Standing => model.walked

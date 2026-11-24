@@ -10,6 +10,18 @@
 --   shale scripts/build_web.shale
 -- budget: read_bytes=200000000 steps=60000000
 local roc = arg("roc", "tools:roc-linux_x86_64-0.1.0_RC1/roc")
+-- The page's copy of where each chapter starts (CHAPTER_STARTS in
+-- game/web/index.html) must be game/Chapters.roc's, name by name.
+local chapters = read("game/Chapters.roc")
+local copy_line = grep("game/web/index.html", "var CHAPTER_STARTS = ")
+if #copy_line ~= 1 then fail("build_web: game/web/index.html has no one CHAPTER_STARTS line") end
+for name in {"begin", "zebra_and_ducks", "kangaroo", "roost_doors", "roost_sign"} do
+  local in_roc = re_find(chapters, "\\b" .. name .. " = ([0-9]+)\\.0\\b")
+  local in_page = re_find(copy_line[1].text, "\\b" .. name .. ": ([0-9]+)\\b")
+  if in_roc == nil or in_page == nil or in_roc.group ~= in_page.group then
+    fail("build_web: the chapter start `" .. name .. "` differs between game/Chapters.roc and the page's CHAPTER_STARTS")
+  end
+end
 local shdc = real("build:cache") .. "/rocco/shader-tools/11d0cf678105d614d675e6d9bd2aaf3eeff12f8c/sokol-shdc"
 local r = run({"python3", "rocco-engine/scripts/rocco_web.py", "game", "--out", "build/web", "--roc", real(roc)},
   {env = {ROCCO_SHDC = shdc}, timeout_ms = 300000, tail = 30, nice = 19, want = "rocco-build: Rocco's own web packager"})
