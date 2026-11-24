@@ -361,6 +361,8 @@ standing at the bar with a mug; at the card table, three friendly
 early-model robots of different builds and a later model, the room's
 jaded, suspicious one (below); a prospector asleep in the first booth, his
 hat tipped forward; a hooded stranger in the far booth; the two smokers;
+a second robot of the late model's make, nine tenths its size, smoking on
+a bar stool under its own bar lamp with its back to the hall;
 and two humans at the pool table, one bent low over a shot down the table,
 his bridge hand on the cloth, the other waiting at the far corner in a hat
 with his cue upright. Only the late model and the smoke move this round.

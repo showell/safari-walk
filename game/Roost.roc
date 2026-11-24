@@ -54,7 +54,7 @@ Roost := [].{
 	## `since_cut` seconds after the cut to the porch (Walk.since_cut).
 	nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, since_cut : F32 } -> List(Vocabulary.Node)
 	nodes = |ids, { seconds, moment, doors, eye, since_cut }| {
-		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, since_cut)), smokers(seconds), halos, smoke(seconds)])
+		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, since_cut)), smokers(seconds), smoking_robot(seconds), halos, smoke(seconds)])
 		numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 		inside_sign = Tavern.neon_line({ first_id: sign_first_id, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
 		front_sign = Tavern.neon_line({ first_id: front_sign_first_id, origin: front_sign_origin, frame: Quat.from_yaw(1.5707964), height: front_sign_height, tube_width: 0.07, seconds })
@@ -376,9 +376,10 @@ hall = {
 }
 
 ## Where the lamps hang over the bar, each over someone the walker should
-## see: Rivet, the zebra, the barkeep, and the smoker at the bar's end.
+## see: Rivet, the zebra, the smoking robot, the barkeep, and the smoker at
+## the bar's end.
 bar_lamps : List(F32)
-bar_lamps = [5.5, 12.8, 26.0, 29.0]
+bar_lamps = [5.5, 12.8, 22.0, 26.0, 29.0]
 
 ## The bar down the left wall: the counter and its top, a brass foot rail,
 ## the back bar's cabinet and two shelves of bottles near the barkeep,
@@ -589,18 +590,53 @@ cards_pitch = 0.3
 ## built round the top of its neck and turned and tilted by `look`
 ## (Roost.late_look), its eyes brighter as it stares.
 late_model : { share : F32, yaw : F32, pitch : F32 } -> List(Vocabulary.Draw)
-late_model = |look| {
+late_model = |look| gunmetal_robot({ seat: late_seat, frame: late_frame, size: late_size, look, arms: OnTable })
+
+## A second of the late model's make, nine tenths its size, on a bar stool
+## near the bar's far end, its back to the walk down the hall, under a bar
+## lamp. It smokes: one forearm on the counter, the other hand up by its
+## visor with a cigarette whose smoke rises as the smokers' does.
+smoking_robot : F32 -> List(Vocabulary.Draw)
+smoking_robot = |seconds| {
+	size = 0.9 * late_size
+	frame = facing_turn({ x: 0.0, y: 0.0, z: 1.0 })
+	List.join([
+		gunmetal_robot({ seat: smoking_robot_seat, frame, size, look: { share: 0.0, yaw: -0.25, pitch: 0.1 }, arms: Smoking }),
+		placed(smoking_robot_seat, frame, rising_smoke(Vec3.scale(robot_cigarette, size), size * 1.7, seconds, 0.7)),
+	])
+}
+
+smoking_robot_seat : Vocabulary.Vec3
+smoking_robot_seat = at(22.0, floor, 5.85)
+
+## Where the smoking robot's cigarette glows, in its frame before it is
+## grown: in the raised hand, in front of its visor.
+robot_cigarette : Vocabulary.Vec3
+robot_cigarette = { x: 0.06, y: 1.42, z: 0.26 }
+
+## The late model's make: built in its own frame, grown `size` times, set
+## on `seat` and turned by `frame`; its head turned and tilted by `look`, its
+## eyes brighter by `look.share`; its forearms on a card table, or one on
+## the bar's counter and the other hand up with a cigarette.
+gunmetal_robot : { seat : Vocabulary.Vec3, frame : Quat.Quat, size : F32, look : { share : F32, yaw : F32, pitch : F32 }, arms : [OnTable, Smoking] } -> List(Vocabulary.Draw)
+gunmetal_robot = |{ seat, frame, size, look, arms }| {
 	gunmetal = { r: 0.2, g: 0.21, b: 0.24 }
 	joint = { r: 0.05, g: 0.05, b: 0.06 }
 	sleek = { ..Material.default, properties: [Metallic(0.9), Roughness(0.24)] }
 	satin = { ..Material.default, properties: [Metallic(0.6), Roughness(0.45)] }
 	# The joints, the hands, the feet and the visor are too small to cast a
 	# shadow worth its triangles.
-	ball = |pos, size| no_shadow({ ..piece(Sphere, pos, { x: size, y: size, z: size }, Quat.identity, joint), material: satin })
+	ball = |pos, across| no_shadow({ ..piece(Sphere, pos, { x: across, y: across, z: across }, Quat.identity, joint), material: satin })
 	limb = |a, b, width| { ..rod(Cylinder, a, b, width, gunmetal), material: sleek }
 	shoulder = |side| { x: 0.25 * side, y: 1.13, z: -0.03 }
-	elbow = |side| { x: 0.3 * side, y: 0.78, z: 0.12 }
-	wrist = |side| { x: 0.14 * side, y: 0.58, z: 0.47 }
+	elbow = |side| match arms {
+		OnTable => { x: 0.3 * side, y: 0.78, z: 0.12 }
+		Smoking => if (side > 0.0) { x: 0.3, y: 0.92, z: 0.2 } else { x: -0.3, y: 0.82, z: 0.18 }
+	}
+	wrist = |side| match arms {
+		OnTable => { x: 0.14 * side, y: 0.58, z: 0.47 }
+		Smoking => if (side > 0.0) Vec3.add(robot_cigarette, { x: 0.02, y: -0.06, z: -0.1 }) else { x: -0.14, y: 0.88, z: 0.48 }
+	}
 	hip = |side| { x: 0.11 * side, y: 0.6, z: 0.0 }
 	knee = |side| { x: 0.13 * side, y: 0.6, z: 0.4 }
 	ankle = |side| { x: 0.13 * side, y: 0.08, z: 0.43 }
@@ -633,7 +669,11 @@ late_model = |look| {
 	]
 	tilt = Quat.mul(Quat.from_yaw(look.yaw), Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, look.pitch))
 	turned = placed(late_neck, tilt, head)
-	placed(late_seat, late_frame, grown(late_size, List.join([body, arm(1.0), arm(-1.0), leg(1.0), leg(-1.0), turned])))
+	cigarette = match arms {
+		OnTable => []
+		Smoking => [lamp_glow(Sphere, robot_cigarette, { x: 0.02, y: 0.02, z: 0.02 }, Quat.identity, { r: 6.0, g: 1.4, b: 0.25 })]
+	}
+	placed(seat, frame, grown(size, List.join([body, arm(1.0), arm(-1.0), leg(1.0), leg(-1.0), turned, cigarette])))
 }
 
 ## A tall, thin robot: a slab of a body, a small head with a cyan visor, and
@@ -869,6 +909,14 @@ smoker = |seat, facing, { hip, hat, coat, seconds, phase }| {
 			piece(Cylinder, { x: 0.0, y: hip + 1.0, z: 0.04 }, { x: 0.22, y: 0.14, z: 0.22 }, Quat.identity, felt),
 		] else [],
 	])
+	figure(seat, facing, List.join([body, rising_smoke(tip, hip + 1.65, seconds, phase)]))
+}
+
+## A cigarette's smoke in its smoker's frame, rising from `tip` in puffs that
+## swell, drift and fade as they climb, into a faint cloud `cloud_height` up,
+## on the walk's clock; `phase` keeps two smokers out of step.
+rising_smoke : Vocabulary.Vec3, F32, F32, F32 -> List(Vocabulary.Draw)
+rising_smoke = |tip, cloud_height, seconds, phase| {
 	grey = { r: 0.55, g: 0.53, b: 0.5 }
 	puffs = [0.0, 0.33, 0.67].map(
 		|k| {
@@ -879,8 +927,8 @@ smoker = |seat, facing, { hip, hat, coat, seconds, phase }| {
 			haze(Sphere, Vec3.add(tip, { x: sway, y: 0.08 + rise, z: 0.05 * p }), { x: size, y: size * 0.8, z: size }, grey, 0.12 * (1.0 - p) * F32.min(1.0, 6.0 * p))
 		},
 	)
-	cloud = haze(Sphere, { x: 0.15 * (seconds * 0.2 + phase * 7.0).sin(), y: hip + 1.65, z: 0.15 }, { x: 1.1, y: 0.45, z: 1.0 }, grey, 0.05)
-	figure(seat, facing, List.join([body, puffs, [cloud]]))
+	cloud = haze(Sphere, { x: 0.15 * (seconds * 0.2 + phase * 7.0).sin(), y: cloud_height, z: 0.15 }, { x: 1.1, y: 0.45, z: 1.0 }, grey, 0.05)
+	List.join([puffs, [cloud]])
 }
 
 ## What is left of `t` past its whole number.
@@ -985,7 +1033,7 @@ expect {
 
 expect Roost.shadow_light(0.0, Bool.True).is_empty() and Roost.shadow_light(1.0, Bool.True).len() == 1
 
-expect Roost.point_lights == 23
+expect Roost.point_lights == 24
 
 # Before the walker comes through the doors, and after the look, the late
 # model looks at its cards.
