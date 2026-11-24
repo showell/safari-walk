@@ -39,7 +39,7 @@
 -- page folder than build/web, such as an earlier published one.
 --
 --   shale scripts/capture_frames.shale label=walk
--- budget: steps=60000000
+-- budget: steps=60000000 arena_bytes=200000000 change_bytes=400000000
 local label = arg("label", "walk")
 local probe = arg("probe", "timeline")
 local shots = arg("shots", "safari-walk-3")

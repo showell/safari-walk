@@ -85,8 +85,8 @@ Walk := [].{
 	doors_open : F32 -> F32
 	doors_open = |walked| {
 		t = visit_time(walked) - stop_time
-		if (t < 13.0) 0.0
-		else if (t < 13.9) 1.25 * smooth((t - 13.0) / 0.9)
+		if (t < 12.0) 0.0
+		else if (t < 13.0) 1.25 * smooth((t - 12.0) / 1.0)
 		else if (t < 16.0) 1.25
 		else {
 			since = t - 16.0
