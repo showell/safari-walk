@@ -58,7 +58,7 @@ Roost := [].{
 		numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 		inside_sign = Tavern.neon_line({ first_id: sign_first_id, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
 		front_sign = Tavern.neon_line({ first_id: front_sign_first_id, origin: front_sign_origin, frame: Quat.from_yaw(1.5707964), height: front_sign_height, tube_width: 0.07, seconds })
-		List.join([numbered, Kangaroo.barkeep({ at: barkeep_at, facing: Vec3.sub(stand_at_bar, barkeep_at), light: white }), inside_sign, front_sign, lights])
+		List.join([numbered, Kangaroo.barkeep({ at: barkeep_at, facing: Vec3.sub(stand_at_bar, barkeep_at), light: white }), inside_sign, front_sign, lights, lamp_lights(Roost.indoors(eye) > 0.0)])
 	}
 
 	## The bar lamp's light from above, the one that casts shadows, brought in
@@ -76,7 +76,7 @@ Roost := [].{
 
 	## How many point lights the room adds, for the page's report.
 	point_lights : U64
-	point_lights = lights.len()
+	point_lights = lights.len() + spot_lamps.len()
 
 	## The late model's look at the walker, `since_cut` seconds after the
 	## cut to the porch: as the walker comes through the doors, before
@@ -380,6 +380,15 @@ hall = {
 ## the bar's end.
 bar_lamps : List(F32)
 bar_lamps = [5.5, 12.8, 22.0, 26.0, 29.0]
+
+## The two bar lamps whose light casts shadows once the walker is inside:
+## the smoking robot's and the barkeep's. Each is a Spot shining down from
+## under its shade, and Rocco draws one shadow map for each (main.roc's
+## Launch keeps room for two beside the Sun's two cascades). Outside, where
+## the room's corners hide them, they are plain point lights, so the road
+## pays for no Spot shadow pass.
+spot_lamps : List(F32)
+spot_lamps = [22.0, 26.0]
 
 ## The bar down the left wall: the counter and its top, a brass foot rail,
 ## the back bar's cabinet and two shelves of bottles near the barkeep,
@@ -983,9 +992,18 @@ smoke = |seconds| {
 ## glow on each small table, two under the pool table's long lamp, and the
 ## jukebox's glow. The front corners and the far end have none, so they
 ## sink into the smoke.
+## The light of the two Spot lamps over the bar (`spot_lamps`): inside, a
+## Spot down from under each shade, casting; outside, a point light.
+lamp_lights : Bool -> List(Vocabulary.Node)
+lamp_lights = |inside| spot_lamps.map(
+	|dx|
+		if (inside) Light(Light.shadowed_spot(at(dx, 2.62, 6.5), Vec3.normalize({ x: 0.0, y: -1.0, z: -0.25 }), scale(warm, 3.0), 6.5, 1.0))
+		else Light(Light.point(at(dx, 2.55, 6.2), scale(warm, 2.2), 5.5)),
+)
+
 lights : List(Vocabulary.Node)
 lights = List.join([
-	bar_lamps.map(|dx| Light(Light.point(at(dx, 2.55, 6.2), scale(warm, 2.2), 5.5))),
+	bar_lamps.keep_if(|dx| !spot_lamps.contains(dx)).map(|dx| Light(Light.point(at(dx, 2.55, 6.2), scale(warm, 2.2), 5.5))),
 	[Light(Light.point(at(26.6, 2.45, 7.4), scale(neon, 0.45), 3.5))],
 	booth_places.map_with_index(|dx, i| Light(Light.point(at(dx, 2.4, -7.0), scale(warm, if (i + 1 == booth_places.len()) 0.7 else 1.2), 3.4))),
 	[Light(Light.point(Vec3.add(card_table, { x: 0.0, y: 2.3, z: 0.0 }), scale(warm, 2.2), 4.2))],

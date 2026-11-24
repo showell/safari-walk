@@ -44,6 +44,8 @@ launch = |config| {
 	step_hz: 60,
 	# Two 1024 maps: the shadows that show are the trees' within about 70 m.
 	shadow_cascades: 2,
+	# Two of the Roost's bar lamps cast Spot shadows (Roost.spot_lamps).
+	shadow_spots: 2,
 	shadow_map: 1024,
 	# The walk reads no scene depth or Selection and draws no particles or UI,
 	# so a browser compiles none of their programs before the first frame.
