@@ -1019,6 +1019,12 @@ barkeep_lamp = 26.0
 lamp_dz : F32 -> F32
 lamp_dz = |dx| if (dx == barkeep_lamp) 7.35 else 6.5
 
+## A warm glow on the back bar behind the barkeep, above its bottles, so
+## the shelves glow and the barkeep stands out against them; it lights the
+## barkeep only from behind.
+back_bar_glow : Vocabulary.Node
+back_bar_glow = Light(Light.point(at(barkeep_lamp + 0.3, 2.4, 7.7), scale(warm, 0.9), 2.6))
+
 ## A small warm light in front of the barkeep's face, which its lamp lights
 ## from behind.
 barkeep_fill : Vocabulary.Node
@@ -1039,6 +1045,7 @@ lights = List.join([
 		Light(Light.point(at(34.9, 1.2, -7.3), { r: 1.5, g: 0.45, b: 0.8 }, 2.6)),
 		Light(Light.point(at(-2.0, 4.0, Tavern.front.door_z - mid_z), scale(neon, 0.6), 7.0)),
 		barkeep_fill,
+		back_bar_glow,
 	],
 ])
 
@@ -1077,7 +1084,7 @@ expect {
 
 expect Roost.shadow_light(0.0, Bool.True).is_empty() and Roost.shadow_light(1.0, Bool.True).len() == 1
 
-expect Roost.point_lights == 25
+expect Roost.point_lights == 26
 
 # Before the walker comes through the doors, and after the look, the late
 # model looks at its cards.
