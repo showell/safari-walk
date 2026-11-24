@@ -15,6 +15,7 @@ import Tavern
 import Walk
 import Warm
 import Zebra
+import linalg.Vec3
 import pf.Config
 import pf.Key
 import pf.Launch
@@ -136,7 +137,10 @@ view = |model| {
 	# The road's things stand by the jeep's place, which stops at the tavern.
 	along = Walk.along(model.walked)
 	moment = Daylight.moment_at(Walk.fraction(along))
-	camera = Walk.camera(model.walked, interior)
+	since_cut = Walk.since_cut(model.walked)
+	# Inside, the late model's stare draws the view in on it (Roost.focus).
+	focus = if (interior) Roost.focus(since_cut) else 0.0
+	camera = Roost.focused(Walk.camera(model.walked, interior), focus)
 	indoors = if (interior) Roost.indoors(camera.eye) else 0.0
 	{
 		..Scene.empty,
@@ -155,9 +159,9 @@ view = |model| {
 			if (model.switches.pond) Pond.nodes({ seconds: model.seconds, moment }) else [],
 			if (model.switches.kangaroo) Kangaroo.nodes({ walked: along, eye: camera.eye, moment }) else [],
 			if (model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment, hollow: interior }) else [],
-			if (interior) Roost.nodes(model.ids, { seconds: model.seconds, moment, doors: Walk.doors_open(model.walked), eye: camera.eye, on_foot: Walk.on_foot(model.walked) }) else [],
+			if (interior) Roost.nodes(model.ids, { seconds: model.seconds, moment, doors: Walk.doors_open(model.walked), eye: camera.eye, since_cut }) else [],
 		]),
-		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors }),
+		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors, focus: { share: focus, distance: Vec3.length(Vec3.sub(Roost.focus_on, camera.eye)) } }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.
 		shadow: { ..Shadow.balanced, distance: 70.0, normal_bias: 0.08 },
 		# Values only for the shaders the walk loaded (Assets.names_for).

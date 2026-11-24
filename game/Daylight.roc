@@ -69,13 +69,22 @@ Daylight := [].{
 	## `indoors`, from 0 outside to 1 inside the tavern, draws in the fog to
 	## the hall's smoky air: close, dense and the dark colour of lamplit
 	## smoke, so the far end of the long room sinks into it and its corners
-	## go dark.
-	environment : Moment, Assets.Ids, { shown : F32, bloom : Bool, skyblend : Bool, indoors : F32 } -> Vocabulary.Environment
-	environment = |moment, ids, { shown, bloom, skyblend, indoors }| {
+	## go dark. `focus` draws the smoke in round what the view is focused on,
+	## `distance` metres off (Roost.focus): by its `share` the fog starts a
+	## metre past it and thickens quickly behind, so it stands clear and what
+	## lies beyond sinks into the smoke, as a shallow focus would leave it.
+	environment : Moment, Assets.Ids, { shown : F32, bloom : Bool, skyblend : Bool, indoors : F32, focus : { share : F32, distance : F32 } } -> Vocabulary.Environment
+	environment = |moment, ids, { shown, bloom, skyblend, indoors, focus }| {
 		afternoon_haze = { r: 0.50, g: 0.58, b: 0.70 }
 		dusk_haze = { r: 0.24, g: 0.14, b: 0.15 }
 		outdoor_fog = { color: mix_colour(afternoon_haze, { toward: dusk_haze, share: moment.dusk_share }), start: 40.0, end: 340.0, amount: 0.4, sky: 0.12 }
-		smoke = { color: { r: 0.075, g: 0.052, b: 0.036 }, start: 0.5, end: 22.0, amount: 0.84, sky: 0.12 }
+		room_smoke = { color: { r: 0.075, g: 0.052, b: 0.036 }, start: 0.5, end: 22.0, amount: 0.84, sky: 0.12 }
+		smoke = {
+			..room_smoke,
+			start: mix(room_smoke.start, focus.distance + 1.0, focus.share),
+			end: mix(room_smoke.end, focus.distance + 5.0, focus.share),
+			amount: mix(room_smoke.amount, 0.95, focus.share),
+		}
 		{
 			..Environment.default,
 			sky: ids.afternoon_sky,

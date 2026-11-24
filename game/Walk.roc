@@ -33,21 +33,26 @@ Walk := [].{
 	ride_end : Bool -> F32
 	ride_end = |interior| if (interior) road_length + pace * visit_seconds else road_length
 
-	## Where key 7 jumps to with the interior on: on foot, a few metres short
-	## of the porch and the doors.
+	## Where R and 7 jump to with the interior on: the cut from the parked
+	## jeep to the walker on the porch, just short of the doors.
 	doors_walked : F32
-	doors_walked = road_length + pace * (stop_time + 10.0)
+	doors_walked = road_length + pace * (stop_time + cut_at)
 
 	## Where the walker passes through the doorway, on the walk's line: the
-	## path crosses the front wall about 15 seconds after the jeep stops.
+	## path crosses the front wall about 3 seconds after the cut.
 	through_doors : F32
-	through_doors = road_length + pace * (stop_time + 15.0)
+	through_doors = road_length + pace * (stop_time + cut_at + 3.0)
 
 	## Seconds since the jeep stopped at `walked` (negative before), the
 	## clock the Roost's cast moves by: a jump with a key or a pause moves or
 	## holds it with the walk.
 	on_foot : F32 -> F32
 	on_foot = |walked| visit_time(walked) - stop_time
+
+	## Seconds since the cut to the porch at `walked` (negative before): the
+	## clock of the walk-in and of the late model's stare (Roost.late_look).
+	since_cut : F32 -> F32
+	since_cut = |walked| Walk.on_foot(walked) - cut_at
 
 	## The walked distance after `seconds` more, back to the start past the end.
 	walked_after : F32, F32, Bool -> F32
@@ -95,12 +100,12 @@ Walk := [].{
 	## swinging back and forth to rest.
 	doors_open : F32 -> F32
 	doors_open = |walked| {
-		t = visit_time(walked) - stop_time
-		if (t < 12.0) 0.0
-		else if (t < 13.0) 1.25 * smooth((t - 12.0) / 1.0)
-		else if (t < 16.0) 1.25
+		t = Walk.on_foot(walked) - cut_at
+		if (t < 0.0) 0.0
+		else if (t < 1.0) 1.25 * smooth(t / 1.0)
+		else if (t < 4.0) 1.25
 		else {
-			since = t - 16.0
+			since = t - 4.0
 			1.25 * (3.2 * since).cos() / (1.0 + 1.2 * since + 0.8 * since * since)
 		}
 	}
@@ -133,26 +138,72 @@ bump = |walked| {
 visit_time : F32 -> F32
 visit_time = |walked| (walked - Walk.road_length) / Walk.pace
 
-## The jeep slows evenly from its pace to a stop `stop_distance` metres past
-## the road's end, across the road from the tavern's door; that takes
-## `stop_time` seconds.
+## Past the road's end the jeep keeps its pace for `cruise` metres, then
+## turns left off the road into the tavern's lot, slowing evenly over
+## `brake` metres to park facing the tavern's front; it stops `stop_time`
+## seconds after the road's end.
+cruise : F32
+cruise = 18.0
+
+brake : F32
+brake = 16.0
+
 stop_distance : F32
-stop_distance = 34.0
+stop_distance = cruise + brake
 
 stop_time : F32
-stop_time = 2.0 * stop_distance / Walk.pace
+stop_time = (cruise + 2.0 * brake) / Walk.pace
 
 ## Metres the jeep has gone past the road's end, `t` seconds into the visit.
 driven : F32 -> F32
 driven = |t| {
-	s = F32.min(t, stop_time)
-	Walk.pace * s - 0.5 * (Walk.pace / stop_time) * s * s
+	cruising = cruise / Walk.pace
+	if (t <= cruising) Walk.pace * t
+	else {
+		braking = stop_time - cruising
+		s = F32.min(t - cruising, braking)
+		cruise + Walk.pace * s - 0.5 * (Walk.pace / braking) * s * s
+	}
 }
 
-## The visit's length: the drive to the stop, then 72 seconds on foot, about
-## 57 of them inside.
+## Where the jeep parks in the lot, its eye 1.65 m up, a little left of the
+## porch's end and side on to the road; and the corner its turn off the
+## road bends round (a quadratic curve from the road, through that corner's
+## pull, to the parking place).
+parked_at : Vocabulary.Vec3
+parked_at = { x: -5.0, y: 1.65, z: Tavern.front.door_z + 0.5 }
+
+turn_from : Vocabulary.Vec3
+turn_from = (road_camera(Walk.road_length + cruise)).eye
+
+turn_corner : Vocabulary.Vec3
+turn_corner = { x: turn_from.x, y: 1.65, z: parked_at.z + 5.0 }
+
+## The jeep's place and heading `d` metres past the road's end: down the
+## road, then round the turn into the lot.
+drive_at : F32 -> { eye : Vocabulary.Vec3, heading : Vocabulary.Vec3 }
+drive_at = |d|
+	if (d <= cruise) {
+		road = road_camera(Walk.road_length + d)
+		{ eye: road.eye, heading: Vec3.normalize(Vec3.sub(road.target, road.eye)) }
+	} else {
+		u = F32.min(1.0, (d - cruise) / brake)
+		a = Vec3.lerp(turn_from, turn_corner, u)
+		b = Vec3.lerp(turn_corner, parked_at, u)
+		p = Vec3.lerp(a, b, u)
+		tangent = Vec3.normalize(Vec3.sub(b, a))
+		{ eye: { ..p, y: 1.65 + bump(Walk.road_length + d) }, heading: Vec3.normalize({ ..tangent, y: -0.0208 }) }
+	}
+
+## The quick cut: the jeep stands parked `cut_at` seconds, then the picture
+## cuts to the walker on the porch, just short of the batwing doors.
+cut_at : F32
+cut_at = 1.5625
+
+## The visit's length: the drive into the lot, the moment parked, then about
+## 60 seconds on foot from the porch, about 57 of them inside.
 visit_seconds : F32
-visit_seconds = stop_time + 72.0
+visit_seconds = stop_time + cut_at + 60.0
 
 ## One place on the path on foot: when (seconds after the jeep stops), the
 ## eye, and where it looks, as a heading (`yaw`, as Quat.from_yaw turns +z)
@@ -163,7 +214,7 @@ Key : { at : F32, eye : Vocabulary.Vec3, yaw : F32, pitch : F32 }
 ## tavern's doors, as the drive's last seconds turned it.
 stop_key : Key
 stop_key = {
-	eye = (road_camera(Walk.road_length + stop_distance)).eye
+	eye = (drive_at(stop_distance)).eye
 	look = Vec3.sub(door_mark, eye)
 	{ at: 0.0, eye, yaw: F32.atan2({ x: look.z, y: look.x }), pitch: F32.atan2({ x: (look.x * look.x + look.z * look.z).sqrt(), y: look.y }) }
 }
@@ -183,54 +234,49 @@ by_door = |dx, y, dz| { x: Tavern.front.x + dx, y, z: Tavern.front.door_z + dz }
 in_room : F32, F32 -> Vocabulary.Vec3
 in_room = |dx, dz| { x: Tavern.front.x - dx, y: 1.96, z: Tavern.front.z + dz }
 
-## The path on foot. The eye stands at 1.72 m, 1.96 on the porch and the
-## floor inside, which stand 0.24 m up. Looking -x (yaw -1.57) is down the
-## hall, with the bar on the left and the booths on the right; yaw 0 faces
-## the bar's wall.
+## The path on foot, from the cut: each key `at` seconds after the jeep
+## stops. The eye stands 1.96 m up on the porch and the floor inside, which
+## stand 0.24 m up. Looking -x (yaw -1.57) is down the hall, with the bar
+## on the left and the booths on the right; yaw 0 faces the bar's wall.
 keys : List(Key)
 keys = [
-	stop_key,
-	# A beat in the seat, then climbing out on the tavern's side.
-	{ ..stop_key, at: 1.2, eye: Vec3.add(stop_key.eye, { x: -0.06, y: 0.0, z: 0.0 }) },
-	{ at: 3.4, eye: by_door(12.5, 1.72, 4.4), yaw: stop_key.yaw, pitch: -0.02 },
-	# A look up at the tavern's front and the neon over its porch (chapter
-	# A starts here).
-	{ at: 5.6, eye: by_door(10.0, 1.72, 3.6), yaw: -1.78, pitch: 0.13 },
-	# Across the forecourt to the porch, and up onto it.
-	{ at: 8.0, eye: by_door(6.5, 1.72, 2.0), yaw: -1.82, pitch: -0.04 },
-	{ at: 12.0, eye: by_door(2.4, 1.96, 0.3), yaw: -1.62, pitch: -0.03 },
+	# On the porch, just short of the doors as they swing open.
+	{ at: cut_at, eye: by_door(2.4, 1.96, 0.3), yaw: -1.62, pitch: -0.03 },
 	# Through the swinging doors, toward the card table on the right, where
 	# the late model turns to stare (Roost.late_look).
-	{ at: 14.0, eye: by_door(0.7, 1.96, 0.0), yaw: -1.6, pitch: -0.05 },
-	{ at: 16.5, eye: in_room(1.3, 0.4), yaw: -2.25, pitch: -0.06 },
-	{ at: 19.5, eye: in_room(2.3, 0.5), yaw: -2.1, pitch: -0.07 },
+	{ at: cut_at + 2.0, eye: by_door(0.7, 1.96, 0.0), yaw: -1.6, pitch: -0.05 },
+	{ at: cut_at + 4.5, eye: in_room(1.3, 0.4), yaw: -2.25, pitch: -0.06 },
+	{ at: cut_at + 7.5, eye: in_room(2.3, 0.5), yaw: -2.1, pitch: -0.07 },
 	# Down the long hall between the tables: the bar on the left, the
 	# booths on the right, then the pool table at the back.
-	{ at: 28.0, eye: in_room(9.0, 0.3), yaw: -1.85, pitch: -0.08 },
-	{ at: 38.0, eye: in_room(17.0, 0.6), yaw: -1.45, pitch: -0.07 },
-	{ at: 48.0, eye: in_room(24.5, 0.2), yaw: -1.7, pitch: -0.1 },
+	{ at: cut_at + 16.0, eye: in_room(9.0, 0.3), yaw: -1.85, pitch: -0.08 },
+	{ at: cut_at + 26.0, eye: in_room(17.0, 0.6), yaw: -1.45, pitch: -0.07 },
+	{ at: cut_at + 36.0, eye: in_room(24.5, 0.2), yaw: -1.7, pitch: -0.1 },
 	# Turning left, round to the bar and the barkeep.
-	{ at: 57.0, eye: in_room(26.8, 1.8), yaw: -0.7, pitch: -0.08 },
-	{ at: 66.0, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
+	{ at: cut_at + 45.0, eye: in_room(26.8, 1.8), yaw: -0.7, pitch: -0.08 },
+	{ at: cut_at + 54.0, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
 ]
 
-## The eye in the visit, `t` seconds after the road's end.
+## The eye in the visit, `t` seconds after the road's end: in the jeep down
+## the road and round the turn into the lot, facing where it goes and over
+## the last 2.5 seconds turning to the doors; parked a moment, the jeep's
+## sway easing off; then, cut to the porch, on foot through the doors and
+## down the hall.
 visit_camera : F32 -> Vocabulary.Camera
 visit_camera = |t|
 	if (t < stop_time) {
-		# Slowing to the stop, the eye turns from the road to the doors over
-		# the last five and a half seconds.
-		road = road_camera(Walk.road_length + driven(t))
-		turn = smooth((t - (stop_time - 5.5)) / 5.5)
-		ahead = Vec3.sub(road.target, road.eye)
-		toward = Vec3.scale(Vec3.normalize(Vec3.sub(door_mark, road.eye)), Vec3.length(ahead))
-		{ ..road, target: Vec3.add(road.eye, Vec3.lerp(ahead, toward, turn)) }
+		d = driven(t)
+		at_d = drive_at(d)
+		turn = smooth((t - (stop_time - 2.5)) / 2.5)
+		toward = Vec3.normalize(Vec3.sub(door_mark, at_d.eye))
+		look = Vec3.normalize(Vec3.lerp(at_d.heading, toward, turn))
+		{ eye: at_d.eye, target: Vec3.add(at_d.eye, Vec3.scale(look, 12.0)), up: { x: roll(Walk.road_length + d), y: 1.0, z: 0.0 }, fov_y: 1.0 }
 	} else {
 		on_foot = t - stop_time
-		place = spline(on_foot)
+		place = if (on_foot < cut_at) stop_key else spline(on_foot)
 		look = { x: place.yaw.sin() * place.pitch.cos(), y: place.pitch.sin(), z: place.yaw.cos() * place.pitch.cos() }
-		# The jeep's roll at the stop eases off as the walker climbs out.
-		settled = 1.0 - smooth(on_foot / 2.0)
+		# Parked, the jeep's sway eases off.
+		settled = 1.0 - smooth(on_foot / cut_at)
 		{ eye: place.eye, target: Vec3.add(place.eye, Vec3.scale(look, 12.0)), up: { x: roll(Walk.road_length + stop_distance) * settled, y: 1.0, z: 0.0 }, fov_y: 1.0 }
 	}
 
@@ -323,9 +369,10 @@ expect {
 	near(Walk.camera(stop - 0.01, Bool.True).eye, Walk.camera(stop + 0.01, Bool.True).eye, 0.01) and near(Walk.camera(stop - 0.01, Bool.True).target, Walk.camera(stop + 0.01, Bool.True).target, 0.05)
 }
 
-# Through every key the eye moves less than 3 cm in a sixtieth of a second.
+# Through every key after the cut, the eye moves less than 3 cm in a
+# sixtieth of a second.
 expect {
-	starts = keys.map(|k| Walk.road_length + Walk.pace * (stop_time + k.at))
+	starts = keys.drop_first(1).map(|k| Walk.road_length + Walk.pace * (stop_time + k.at))
 	starts.all(|w| near(Walk.camera(w - Walk.pace / 60.0, Bool.True).eye, Walk.camera(w, Bool.True).eye, 0.03))
 }
 
@@ -339,4 +386,8 @@ expect Walk.camera(Walk.ride_end(Bool.True) - 1.0, Bool.True).eye.x < Tavern.fro
 # moment after.
 expect Walk.camera(Walk.through_doors - Walk.pace * 0.5, Bool.True).eye.x > Tavern.front.x and Walk.camera(Walk.through_doors + Walk.pace * 0.5, Bool.True).eye.x < Tavern.front.x
 
-expect Walk.doors_open(Walk.road_length) == 0.0 and Walk.doors_open(Walk.road_length + Walk.pace * (stop_time + 15.0)) == 1.25
+expect Walk.doors_open(Walk.road_length) == 0.0 and Walk.doors_open(Walk.road_length + Walk.pace * (stop_time + cut_at + 2.0)) == 1.25
+
+# The turn into the lot ends where the jeep parks, and the eye parked looks
+# at the doors.
+expect near((drive_at(stop_distance)).eye, { ..parked_at, y: (drive_at(stop_distance)).eye.y }, 0.01)

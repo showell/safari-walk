@@ -51,10 +51,10 @@ Roost := [].{
 	## The room, its cast and its lights, with the doors `doors` radians
 	## open (Walk.doors_open), the sign's misfire and the smoke's drift on
 	## the walk's clock, and the late model's look at the walker's `eye`,
-	## `on_foot` seconds after the jeep stopped (Walk.on_foot).
-	nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, on_foot : F32 } -> List(Vocabulary.Node)
-	nodes = |ids, { seconds, moment, doors, eye, on_foot }| {
-		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, on_foot)), halos, smoke(seconds)])
+	## `since_cut` seconds after the cut to the porch (Walk.since_cut).
+	nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, since_cut : F32 } -> List(Vocabulary.Node)
+	nodes = |ids, { seconds, moment, doors, eye, since_cut }| {
+		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, since_cut)), halos, smoke(seconds)])
 		numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 		inside_sign = Tavern.neon_line({ first_id: sign_first_id, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
 		front_sign = Tavern.neon_line({ first_id: front_sign_first_id, origin: front_sign_origin, frame: Quat.from_yaw(1.5707964), height: front_sign_height, tube_width: 0.07, seconds })
@@ -78,23 +78,23 @@ Roost := [].{
 	point_lights : U64
 	point_lights = lights.len()
 
-	## The late model's look at the walker, `on_foot` seconds after the jeep
-	## stopped: as the walker comes through the doors, before anything else
-	## in the room moves, its head turns from the cards to stare straight at
-	## the walker's `eye` (0.5 s), holds that distrustful look (0.5 s), then
-	## turns back to the cards (0.7 s), each turn eased at both ends so it
+	## The late model's look at the walker, `since_cut` seconds after the
+	## cut to the porch: as the walker comes through the doors, before
+	## anything else in the room moves, its head turns from the cards to stare
+	## straight at the walker's `eye` (0.5 s), holds that distrustful look
+	## (1 s), then turns back to the cards (0.7 s), each turn eased at both ends so it
 	## reads as deliberate. `share` is how far into the look it is, from 0 at
 	## the cards to 1 on the walker; `yaw` and `pitch` turn and tilt the head
 	## in the robot's own frame (pitch down is positive), and its eyes
 	## brighten with the share.
 	late_look : Vocabulary.Vec3, F32 -> { share : F32, yaw : F32, pitch : F32 }
-	late_look = |eye, on_foot| {
-		t = on_foot - look_starts
+	late_look = |eye, since_cut| {
+		t = since_cut - look_starts
 		share =
 			if (t <= 0.0) 0.0
 			else if (t < 0.5) ease(t / 0.5)
-			else if (t < 1.0) 1.0
-			else if (t < 1.7) 1.0 - ease((t - 1.0) / 0.7)
+			else if (t < 1.5) 1.0
+			else if (t < 2.2) 1.0 - ease((t - 1.5) / 0.7)
 			else 0.0
 		neck = Vec3.add(late_seat, Quat.rotate(Vec3.scale(late_neck, late_size), late_frame))
 		toward = Quat.rotate(Vec3.sub(eye, neck), Quat.conjugate(late_frame))
@@ -104,11 +104,44 @@ Roost := [].{
 		{ share, yaw: share * stare_yaw, pitch: cards_pitch + share * (stare_pitch - cards_pitch) }
 	}
 
-	## When the late model's look begins, in seconds after the jeep stops:
-	## the walker is just through the doors (Walk.roc's path passes the
-	## doorway at about 15.0 s).
+	## When the late model's look begins, in seconds after the cut to the
+	## porch: the walker is just through the doors (Walk.roc's path passes
+	## the doorway about 3 s after the cut).
 	look_starts : F32
-	look_starts = 15.6
+	look_starts = 3.6
+
+	## How far the view has drawn in on the late model, from 0 to 1,
+	## `since_cut` seconds after the cut: as its stare begins, the focus
+	## tightens very gently over 1.5 s, holds through the stare and a beat
+	## past it, once the robot has turned back to ignore the walker, then
+	## relaxes over 2 s. main.roc narrows the eye's field toward it and
+	## Daylight.environment thickens the smoke beyond it.
+	focus : F32 -> F32
+	focus = |since_cut| {
+		t = since_cut - look_starts
+		if (t <= 0.0) 0.0
+		else if (t < 1.5) ease(t / 1.5)
+		else if (t < 2.6) 1.0
+		else if (t < 4.6) 1.0 - ease((t - 2.6) / 2.0)
+		else 0.0
+	}
+
+	## The eye drawn in on the late model by `share` (Roost.focus): turned
+	## part way toward its head and its field narrowed a fifth, a slow, slight
+	## push-in.
+	focused : Vocabulary.Camera, F32 -> Vocabulary.Camera
+	focused = |camera, share|
+		if (share <= 0.0) camera
+		else {
+			ahead = Vec3.sub(camera.target, camera.eye)
+			toward = Vec3.normalize(Vec3.sub(Roost.focus_on, camera.eye))
+			look = Vec3.normalize(Vec3.lerp(Vec3.normalize(ahead), toward, 0.6 * share))
+			{ ..camera, target: Vec3.add(camera.eye, Vec3.scale(look, Vec3.length(ahead))), fov_y: camera.fov_y * (1.0 - 0.2 * share) }
+		}
+
+	## What the focus draws in on: the late model's head, as it sits.
+	focus_on : Vocabulary.Vec3
+	focus_on = Vec3.add(late_seat, Quat.rotate(Vec3.add(Vec3.scale(late_neck, late_size), { x: 0.0, y: 0.2, z: 0.0 }), late_frame))
 }
 
 ## The front wall's x, the room's middle along z and the floor's top: the
@@ -881,7 +914,7 @@ expect Roost.indoors(at(-1.0, 1.9, 0.0)) == 0.0 and Roost.indoors(at(3.0, 1.9, 0
 
 # The room's draws fit between its first id and the road's grass.
 expect {
-	nodes = Roost.nodes(Assets.unloaded, { seconds: 0.0, moment: Daylight.moment_at(1.0), doors: 0.0, eye: at(1.3, 1.96, 0.4), on_foot: 0.0 })
+	nodes = Roost.nodes(Assets.unloaded, { seconds: 0.0, moment: Daylight.moment_at(1.0), doors: 0.0, eye: at(1.3, 1.96, 0.4), since_cut: 0.0 })
 	ids = nodes.map(
 		|node| match node {
 			Draw(draw) => draw.id
@@ -900,14 +933,14 @@ expect Roost.point_lights == 22
 expect {
 	eye = at(1.3, 1.96, 0.4)
 	before = Roost.late_look(eye, Roost.look_starts - 1.0)
-	after = Roost.late_look(eye, Roost.look_starts + 2.0)
+	after = Roost.late_look(eye, Roost.look_starts + 2.3)
 	before.share == 0.0 and before.yaw == 0.0 and after.share == 0.0 and after.pitch == cards_pitch
 }
 
 # At the height of the look its head turns well round toward the doors, to
 # its left, and lifts to the walker's eye.
 expect {
-	look = Roost.late_look(at(1.3, 1.96, 0.4), Roost.look_starts + 0.75)
+	look = Roost.late_look(at(1.3, 1.96, 0.4), Roost.look_starts + 1.0)
 	look.share == 1.0 and look.yaw > 1.0 and look.yaw < 1.7 and look.pitch < 0.1
 }
 
@@ -915,9 +948,13 @@ expect {
 # front points back at the eye.
 expect {
 	eye = at(1.3, 1.96, 0.4)
-	look = Roost.late_look(eye, Roost.look_starts + 0.75)
+	look = Roost.late_look(eye, Roost.look_starts + 1.0)
 	turn = Quat.mul(late_frame, Quat.mul(Quat.from_yaw(look.yaw), Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, look.pitch)))
 	front = Quat.rotate({ x: 0.0, y: 0.0, z: 1.0 }, turn)
 	neck = Vec3.add(late_seat, Quat.rotate(Vec3.scale(late_neck, late_size), late_frame))
 	Vec3.dot(front, Vec3.normalize(Vec3.sub(eye, neck))) > 0.99
 }
+
+# The focus is off before the stare, full through it, still full as the
+# robot turns back, and off again a few seconds after.
+expect Roost.focus(Roost.look_starts - 0.1) == 0.0 and Roost.focus(Roost.look_starts + 1.5) == 1.0 and Roost.focus(Roost.look_starts + 2.3) == 1.0 and Roost.focus(Roost.look_starts + 5.0) == 0.0
