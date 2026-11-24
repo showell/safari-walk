@@ -206,8 +206,9 @@ parts = |pose, light| {
 			# The nose on top of the snout's tip: a dark, damp-looking pad,
 			# flat and wide.
 			{ ..turned(221, Sphere, at_head({ x: 0.235, y: -0.008, z: 0.0 }), head_turn, { x: 0.04, y: 0.026, z: 0.058 }), tint: scale_rgb(nose, light), material: eye_material },
-			# The pale chin and lower lip under the snout, which mark the mouth.
-			{ ..turned(222, Sphere, at_head({ x: 0.14, y: -0.083, z: 0.0 }), head_turn, { x: 0.16, y: 0.045, z: 0.085 }), tint: scale_rgb(chin, light) },
+			# The chin and lower lip under the snout, a little paler than the fur,
+			# which mark the mouth.
+			{ ..turned(222, Sphere, at_head({ x: 0.13, y: -0.074, z: 0.0 }), head_turn, { x: 0.15, y: 0.045, z: 0.075 }), tint: scale_rgb(chin, light) },
 		])
 }
 
@@ -233,14 +234,14 @@ nose : Vocabulary.Rgb
 nose = { r: 0.05, g: 0.035, b: 0.03 }
 
 chin : Vocabulary.Rgb
-chin = { r: 0.62, g: 0.52, b: 0.42 }
+chin = { r: 0.5, g: 0.34, b: 0.23 }
 
 ## The muzzle's tint against the body's fur: a touch paler and greyer.
 muzzle_fur : Vocabulary.Rgb
 muzzle_fur = { r: 1.08, g: 1.12, b: 1.25 }
 
 inner_ear : Vocabulary.Rgb
-inner_ear = { r: 0.16, g: 0.07, b: 0.05 }
+inner_ear = { r: 0.27, g: 0.15, b: 0.11 }
 
 scale_rgb : Vocabulary.Rgb, Vocabulary.Rgb -> Vocabulary.Rgb
 scale_rgb = |a, b| { r: a.r * b.r, g: a.g * b.g, b: a.b * b.b }
