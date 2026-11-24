@@ -54,7 +54,7 @@ Roost := [].{
 	## `since_cut` seconds after the cut to the porch (Walk.since_cut).
 	nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, since_cut : F32 } -> List(Vocabulary.Node)
 	nodes = |ids, { seconds, moment, doors, eye, since_cut }| {
-		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, since_cut)), halos, smoke(seconds)])
+		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, since_cut)), smokers(seconds), halos, smoke(seconds)])
 		numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 		inside_sign = Tavern.neon_line({ first_id: sign_first_id, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
 		front_sign = Tavern.neon_line({ first_id: front_sign_first_id, origin: front_sign_origin, frame: Quat.from_yaw(1.5707964), height: front_sign_height, tube_width: 0.07, seconds })
@@ -375,6 +375,11 @@ hall = {
 	List.join([beams, posts])
 }
 
+## Where the lamps hang over the bar, each over someone the walker should
+## see: Rivet, the zebra, the barkeep, and the smoker at the bar's end.
+bar_lamps : List(F32)
+bar_lamps = [5.5, 12.8, 26.0, 29.0]
+
 ## The bar down the left wall: the counter and its top, a brass foot rail,
 ## the back bar's cabinet and two shelves of bottles near the barkeep,
 ## stools, and three lamps over the counter.
@@ -399,7 +404,7 @@ bar = {
 		),
 	)
 	stools = List.join([5.0, 7.0, 9.5, 11.5, 14.5, 17.0, 19.5, 22.0, 29.0].map(|dx| stool(at(dx, floor, 5.85), 0.78, 0.36)))
-	lamps = List.join([8.0, 16.0, 24.0].map(|dx| hanging_lamp(at(dx, 0.0, 6.5), { shade: { r: 0.05, g: 0.16, b: 0.07 }, width: 0.55, bulb: 2.5 })))
+	lamps = List.join(bar_lamps.map(|dx| hanging_lamp(at(dx, 0.0, 6.5), { shade: { r: 0.05, g: 0.16, b: 0.07 }, width: 0.55, bulb: 2.5 })))
 	List.join([counter, bottles, stools, lamps])
 }
 
@@ -824,6 +829,64 @@ pool_players = {
 	])
 }
 
+## Two smokers, seen from behind: one at the first small table on the
+## booths' side, his back to the doors, seen as the walker comes in,
+## bare-headed; one in a hat on the bar's last stool, under a bar lamp,
+## seen as the walker turns to the bar. Each
+## holds a cigarette up by his face, its tip glowing, and its smoke rises
+## from it in puffs that swell, drift and fade as they climb, into a faint
+## cloud that hangs over him, on the walk's clock.
+smokers : F32 -> List(Vocabulary.Draw)
+smokers = |seconds| List.join([
+	smoker(at(9.95, floor, -3.0), { x: -1.0, y: 0.0, z: 0.0 }, { hip: 0.52, hat: Bool.False, coat: { r: 0.2, g: 0.22, b: 0.26 }, seconds, phase: 0.0 }),
+	smoker(at(29.0, floor, 5.85), { x: 0.0, y: 0.0, z: 1.0 }, { hip: 0.8, hat: Bool.True, coat: { r: 0.28, g: 0.18, b: 0.1 }, seconds, phase: 0.45 }),
+])
+
+## A seated smoker at `seat`, facing `facing`, his hips `hip` up.
+smoker : Vocabulary.Vec3, Vocabulary.Vec3, { hip : F32, hat : Bool, coat : Vocabulary.Rgb, seconds : F32, phase : F32 } -> List(Vocabulary.Draw)
+smoker = |seat, facing, { hip, hat, coat, seconds, phase }| {
+	hair = { r: 0.1, g: 0.07, b: 0.05 }
+	trousers = { r: 0.12, g: 0.11, b: 0.12 }
+	felt = { r: 0.2, g: 0.15, b: 0.1 }
+	limb = |a, b, width, colour| rod(Cylinder, a, b, width, colour)
+	hand = { x: 0.1, y: hip + 0.72, z: 0.2 }
+	tip = Vec3.add(hand, { x: 0.0, y: 0.03, z: 0.08 })
+	body = List.join([
+		[
+			piece(Cube, { x: 0.0, y: hip + 0.33, z: -0.02 }, { x: 0.44, y: 0.6, z: 0.26 }, Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, 0.12), coat),
+			piece(Sphere, { x: 0.0, y: hip + 0.8, z: 0.04 }, { x: 0.21, y: 0.25, z: 0.22 }, Quat.identity, hair),
+			limb({ x: 0.22, y: hip + 0.58, z: -0.02 }, { x: 0.28, y: hip + 0.38, z: 0.2 }, 0.09, coat),
+			limb({ x: 0.28, y: hip + 0.38, z: 0.2 }, hand, 0.08, coat),
+			limb({ x: -0.22, y: hip + 0.58, z: -0.02 }, { x: -0.2, y: hip + 0.3, z: 0.38 }, 0.09, coat),
+			limb({ x: 0.1, y: hip, z: 0.0 }, { x: 0.1, y: hip, z: 0.4 }, 0.13, trousers),
+			limb({ x: -0.1, y: hip, z: 0.0 }, { x: -0.1, y: hip, z: 0.4 }, 0.13, trousers),
+			limb({ x: 0.1, y: hip, z: 0.4 }, { x: 0.1, y: 0.05, z: 0.42 }, 0.11, trousers),
+			limb({ x: -0.1, y: hip, z: 0.4 }, { x: -0.1, y: 0.05, z: 0.42 }, 0.11, trousers),
+			lamp_glow(Sphere, tip, { x: 0.025, y: 0.025, z: 0.025 }, Quat.identity, { r: 6.0, g: 1.4, b: 0.25 }),
+		],
+		if (hat) [
+			piece(Cylinder, { x: 0.0, y: hip + 0.92, z: 0.04 }, { x: 0.4, y: 0.03, z: 0.4 }, Quat.identity, felt),
+			piece(Cylinder, { x: 0.0, y: hip + 1.0, z: 0.04 }, { x: 0.22, y: 0.14, z: 0.22 }, Quat.identity, felt),
+		] else [],
+	])
+	grey = { r: 0.55, g: 0.53, b: 0.5 }
+	puffs = [0.0, 0.33, 0.67].map(
+		|k| {
+			p = fraction(seconds / 4.5 + k + phase)
+			rise = 1.1 * p
+			sway = 0.12 * (seconds * 0.7 + 6.0 * k).sin() * p
+			size = 0.12 + 0.5 * p
+			haze(Sphere, Vec3.add(tip, { x: sway, y: 0.08 + rise, z: 0.05 * p }), { x: size, y: size * 0.8, z: size }, grey, 0.12 * (1.0 - p) * F32.min(1.0, 6.0 * p))
+		},
+	)
+	cloud = haze(Sphere, { x: 0.15 * (seconds * 0.2 + phase * 7.0).sin(), y: hip + 1.65, z: 0.15 }, { x: 1.1, y: 0.45, z: 1.0 }, grey, 0.05)
+	figure(seat, facing, List.join([body, puffs, [cloud]]))
+}
+
+## What is left of `t` past its whole number.
+fraction : F32 -> F32
+fraction = |t| t - t.div_floor_by(1.0)
+
 ## The halos round the lamps: a faint warm glow in the smoke round each
 ## bulb over the bar, the booths and the card table, and a long one under
 ## the pool table's lamp. Each is two see-through spheres, one inside the
@@ -835,18 +898,17 @@ halos = {
 		[haze(Sphere, pos, size, glow, 0.018), haze(Sphere, pos, Vec3.scale(size, 0.55), glow, 0.03)]
 	}
 	bulbs = List.join([
-		[8.0, 16.0, 24.0].map(|dx| at(dx, 2.66, 6.5)),
+		bar_lamps.map(|dx| at(dx, 2.66, 6.5)),
 		booth_places.map(|dx| at(dx, 2.66, -7.15)),
 		[Vec3.add(card_table, { x: 0.0, y: 2.66, z: 0.0 })],
 	])
 	List.join([List.join(bulbs.map(|pos| halo(pos, { x: 1.5, y: 1.5, z: 1.5 }))), halo(at(31.0, 1.8, 0.0), { x: 1.2, y: 0.8, z: 2.6 })])
 }
 
-## The smoke: three faint sheets hanging one over another under the
+## The smoke: two faint sheets hanging one over another under the
 ## ceiling, so the haze thickens toward it, each rising and sinking a little
 ## on the walk's clock; and four banks hung across the hall above head
-## height, each two sheets deep, its lower one the fainter, drifting slowly
-## down the hall and back. They are large, very faint see-through boxes, lit
+## height, drifting slowly down the hall and back. They are large, very faint see-through boxes, lit
 ## by nothing, the colour of the lamplit smoke, each reaching from wall to
 ## wall so no edge shows but a bank's soft lower one; the walker passes
 ## under the banks and never through one.
@@ -855,15 +917,12 @@ smoke = |seconds| {
 	colour = { r: 0.24, g: 0.17, b: 0.11 }
 	drift = |phase, reach| reach * (seconds * 0.06 + phase).sin()
 	across = 2.0 * half_width - 0.2
-	sheets = [(2.7, 0.05, 0.0), (3.05, 0.06, 2.1), (3.4, 0.07, 4.2)].map(
+	sheets = [(2.9, 0.03, 0.0), (3.35, 0.04, 2.1)].map(
 		|(y, alpha, phase)| haze(Cube, at(depth / 2.0, y + drift(phase, 0.1), 0.0), { x: depth - 0.2, y: 0.02, z: across }, colour, alpha),
 	)
 	banks = List.join(
 		[(7.5, 0.5), (14.0, 1.7), (20.5, 2.9), (27.5, 4.1)].map(
-			|(dx, phase)| [
-				haze(Cube, at(dx + drift(phase, 0.8), 3.0, 0.0), { x: 0.02, y: 1.2, z: across }, colour, 0.05),
-				haze(Cube, at(dx + 0.6 + drift(phase + 1.3, 0.8), 2.8, 0.0), { x: 0.02, y: 1.6, z: across }, colour, 0.03),
-			],
+			|(dx, phase)| [haze(Cube, at(dx + drift(phase, 0.8), 3.0, 0.0), { x: 0.02, y: 1.2, z: across }, colour, 0.03)],
 		),
 	)
 	List.join([sheets, banks])
@@ -878,14 +937,14 @@ smoke = |seconds| {
 ## sink into the smoke.
 lights : List(Vocabulary.Node)
 lights = List.join([
-	[8.0, 16.0, 24.0].map(|dx| Light(Light.point(at(dx, 2.55, 6.4), scale(warm, 1.8), 5.0))),
+	bar_lamps.map(|dx| Light(Light.point(at(dx, 2.55, 6.2), scale(warm, 2.2), 5.5))),
 	[Light(Light.point(at(26.6, 2.45, 7.4), scale(neon, 0.45), 3.5))],
 	booth_places.map_with_index(|dx, i| Light(Light.point(at(dx, 2.4, -7.0), scale(warm, if (i + 1 == booth_places.len()) 0.7 else 1.2), 3.4))),
-	[Light(Light.point(Vec3.add(card_table, { x: 0.0, y: 2.3, z: 0.0 }), scale(warm, 1.5), 3.8))],
+	[Light(Light.point(Vec3.add(card_table, { x: 0.0, y: 2.3, z: 0.0 }), scale(warm, 2.2), 4.2))],
 	table_places.map(|(dx, dz)| Light(Light.point(at(dx - 0.1, floor + 1.0, dz - 0.1), scale(warm, 0.3), 2.0))),
 	[
-		Light(Light.point(at(31.0, 1.7, -0.5), { r: 1.6, g: 1.45, b: 1.0 }, 2.8)),
-		Light(Light.point(at(31.0, 1.7, 0.5), { r: 1.6, g: 1.45, b: 1.0 }, 2.8)),
+		Light(Light.point(at(31.0, 1.7, -0.5), { r: 2.0, g: 1.8, b: 1.25 }, 3.2)),
+		Light(Light.point(at(31.0, 1.7, 0.5), { r: 2.0, g: 1.8, b: 1.25 }, 3.2)),
 		Light(Light.point(at(34.9, 1.2, -7.3), { r: 1.5, g: 0.45, b: 0.8 }, 2.6)),
 		Light(Light.point(at(-2.0, 4.0, Tavern.front.door_z - mid_z), scale(neon, 0.6), 7.0)),
 	],
@@ -926,7 +985,7 @@ expect {
 
 expect Roost.shadow_light(0.0, Bool.True).is_empty() and Roost.shadow_light(1.0, Bool.True).len() == 1
 
-expect Roost.point_lights == 22
+expect Roost.point_lights == 23
 
 # Before the walker comes through the doors, and after the look, the late
 # model looks at its cards.

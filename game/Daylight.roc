@@ -67,9 +67,9 @@ Daylight := [].{
 	## rather than the moment the sun starts down, mid-walk. `skyblend` off
 	## keeps the afternoon sky, with no blend.
 	## `indoors`, from 0 outside to 1 inside the tavern, draws in the fog to
-	## the hall's smoky air: close, dense and the dark colour of lamplit
-	## smoke, so the far end of the long room sinks into it and its corners
-	## go dark. `focus` draws the smoke in round what the view is focused on,
+	## the hall's smoky air: the dark colour of lamplit smoke, thick enough
+	## that the far end of the long room goes soft and its corners dark, and
+	## thin enough that the room near the walker reads clearly. `focus` draws the smoke in round what the view is focused on,
 	## `distance` metres off (Roost.focus): by its `share` the fog starts a
 	## metre past it and thickens quickly behind, so it stands clear and what
 	## lies beyond sinks into the smoke, as a shallow focus would leave it.
@@ -78,7 +78,7 @@ Daylight := [].{
 		afternoon_haze = { r: 0.50, g: 0.58, b: 0.70 }
 		dusk_haze = { r: 0.24, g: 0.14, b: 0.15 }
 		outdoor_fog = { color: mix_colour(afternoon_haze, { toward: dusk_haze, share: moment.dusk_share }), start: 40.0, end: 340.0, amount: 0.4, sky: 0.12 }
-		room_smoke = { color: { r: 0.075, g: 0.052, b: 0.036 }, start: 0.5, end: 22.0, amount: 0.84, sky: 0.12 }
+		room_smoke = { color: { r: 0.09, g: 0.065, b: 0.045 }, start: 1.0, end: 32.0, amount: 0.58, sky: 0.12 }
 		smoke = {
 			..room_smoke,
 			start: mix(room_smoke.start, focus.distance + 1.0, focus.share),
