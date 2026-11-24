@@ -193,8 +193,9 @@ keys = [
 	# A beat in the seat, then climbing out on the tavern's side.
 	{ ..stop_key, at: 1.2, eye: Vec3.add(stop_key.eye, { x: -0.06, y: 0.0, z: 0.0 }) },
 	{ at: 3.4, eye: by_door(12.5, 1.72, 4.4), yaw: stop_key.yaw, pitch: -0.02 },
-	# A look up at the tavern and its neon sign (chapter A starts here).
-	{ at: 5.6, eye: by_door(10.0, 1.72, 3.6), yaw: -1.3, pitch: 0.1 },
+	# A look up at the tavern's front and the neon over its porch (chapter
+	# A starts here).
+	{ at: 5.6, eye: by_door(10.0, 1.72, 3.6), yaw: -1.78, pitch: 0.13 },
 	# Across the forecourt to the porch, and up onto it.
 	{ at: 8.0, eye: by_door(6.5, 1.72, 2.0), yaw: -1.82, pitch: -0.04 },
 	{ at: 12.0, eye: by_door(2.4, 1.96, 0.3), yaw: -1.62, pitch: -0.03 },

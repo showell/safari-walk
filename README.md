@@ -33,7 +33,7 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | B | Begin: jump to the start of the ride |
 | Z | Zebra and ducks: jump to the first zebra crossing in front of the duck pond |
 | K | Kangaroo: jump to the kangaroo bounding toward the road |
-| A | Approach tavern: jump to the forecourt, on foot, looking up at the tavern and its sign, about nine and a half seconds before the doors (with `?interior=0`, as R) |
+| A | Approach tavern: jump to the forecourt, on foot, looking up at the tavern and the neon over its porch, about nine and a half seconds before the doors (with `?interior=0`, as R) |
 | R | Roo's Roost: jump to the Roost's doors, on foot (with `?interior=0`, to the first sight of the tavern's sign) |
 | C | Hide or show the chapter key (below) |
 | 1, 2, 3 | Jump to the first zebra's crossing, sunset and dusk |
@@ -318,8 +318,9 @@ the forecourt.
 **The Roost** (`game/Roost.roc`, round two: a long hall, its smoke, and
 the late model's stare). The jeep slows past the road's end and stops across
 the road from the door, turning toward it; the walker climbs out (the eye
-rises from the jeep's 1.65 m to 1.72), looks up at the tavern and its neon
-sign, crosses the forecourt, steps up onto the porch and pushes through a
+rises from the jeep's 1.65 m to 1.72), looks up at the tavern's front and
+a second neon ROO'S ROOST over its porch (the sign by the road faces back
+up the road, so from the forecourt its back is seen), crosses the forecourt, steps up onto the porch and pushes through a
 pair of batwing doors, which swing back and forth behind; then drifts down
 the long hall between the tables, past the booths, toward the pool table at
 the back, and turns left to stop at the bar, facing the barkeep. It is one
@@ -345,8 +346,8 @@ with its other basic pipelines whether a game uses it or not, so they add
 no pipeline. Warm pools of light fall at the bar, each booth, the tables
 and the pool table, with blue spill from the neon. Rocco gives one
 shadow-casting light, a directional one, so the bar lamp's shadow light
-shines down across the whole room, faintly; the room's 21 other lights are
-point lights. The cast: the kangaroo from the road as the barkeep, in an
+shines down across the whole room, faintly; the room's 21 other lights, and
+the porch sign's blue spill, are point lights. The cast: the kangaroo from the road as the barkeep, in an
 apron; Rivet, a barrel-bodied robot on a bar stool, his one orange eye lit;
 the road's zebra in a red waistcoat, standing at the bar with a mug; at the
 card table, three friendly early-model robots of different builds and a

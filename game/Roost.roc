@@ -57,7 +57,8 @@ Roost := [].{
 		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, on_foot)), halos, smoke(seconds)])
 		numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 		inside_sign = Tavern.neon_line({ first_id: sign_first_id, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
-		List.join([numbered, Kangaroo.barkeep({ at: barkeep_at, facing: Vec3.sub(stand_at_bar, barkeep_at), light: white }), inside_sign, lights])
+		front_sign = Tavern.neon_line({ first_id: front_sign_first_id, origin: front_sign_origin, frame: Quat.from_yaw(1.5707964), height: front_sign_height, tube_width: 0.07, seconds })
+		List.join([numbered, Kangaroo.barkeep({ at: barkeep_at, facing: Vec3.sub(stand_at_bar, barkeep_at), light: white }), inside_sign, front_sign, lights])
 	}
 
 	## The bar lamp's light from above, the one that casts shadows, brought in
@@ -142,6 +143,19 @@ first_id = 20000
 
 sign_first_id : U64
 sign_first_id = 19000
+
+front_sign_first_id : U64
+front_sign_first_id = 19100
+
+## The neon over the porch, on the false front, facing the forecourt, so
+## the walker climbing out of the jeep sees the name over the doors (the
+## sign by the road faces back up the road): its letters' height, and the
+## line's left end as the walker reads it, its middle over the doors.
+front_sign_height : F32
+front_sign_height = 0.7
+
+front_sign_origin : Vocabulary.Vec3
+front_sign_origin = at(-0.14, 4.35, Tavern.front.door_z - mid_z + Tavern.text_width * front_sign_height / 2.0)
 
 ## Where the walker stops at the bar (the last key of Walk.roc's path), and
 ## where the barkeep stands, behind the bar near its far end, facing that
@@ -822,7 +836,8 @@ smoke = |seconds| {
 	List.join([sheets, banks])
 }
 
-## The room's point lights: a pool under each of the bar's three lamps, the
+## The room's point lights, and the blue the neon over the porch throws on
+## it: a pool under each of the bar's three lamps, the
 ## neon's blue spill behind the barkeep, a pool under each booth's lamp (the
 ## far booth's dimmer, for the stranger), the card table's lamp, a candle's
 ## glow on each small table, two under the pool table's long lamp, and the
@@ -839,6 +854,7 @@ lights = List.join([
 		Light(Light.point(at(31.0, 1.7, -0.5), { r: 1.6, g: 1.45, b: 1.0 }, 2.8)),
 		Light(Light.point(at(31.0, 1.7, 0.5), { r: 1.6, g: 1.45, b: 1.0 }, 2.8)),
 		Light(Light.point(at(34.9, 1.2, -7.3), { r: 1.5, g: 0.45, b: 0.8 }, 2.6)),
+		Light(Light.point(at(-2.0, 4.0, Tavern.front.door_z - mid_z), scale(neon, 0.6), 7.0)),
 	],
 ])
 
@@ -877,7 +893,7 @@ expect {
 
 expect Roost.shadow_light(0.0, Bool.True).is_empty() and Roost.shadow_light(1.0, Bool.True).len() == 1
 
-expect Roost.point_lights == 21
+expect Roost.point_lights == 22
 
 # Before the walker comes through the doors, and after the look, the late
 # model looks at its cards.
