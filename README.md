@@ -296,15 +296,19 @@ Past the pond a kangaroo bounds across the road from the left (it is not
 mentioned on the loading screen: a surprise). Halfway, with the walker 20 m
 away, it sits up on its tail and turns its whole body to face the walker's
 real place, holds 1.75 seconds, and turns back to bound off to the right
-when the walker is about 9 m away. It has a neck, a
-three-segment tapering tail, a long rounded muzzle a little paler and
-greyer than its fur, a dark nose on the snout's tip over a pale chin, dark inner ears and two
-round, glossy dark brown eyes. No
+when the walker is about 9 m away. It has a narrow skull and a long face
+tipped a little nose-down, as a deer's, the muzzle a little paler and
+greyer than its fur and tapering to a dark nose over a pale chin; tall,
+narrow ears leaning back and out, with dark inner faces; two round, glossy
+dark brown eyes; a slender neck and a cream throat and chest; short arms
+ending in dark paws; darker feet; and a three-segment tapering tail,
+darker toward its tip. No
 CC0 kangaroo model could be fetched, so it is Rocco's primitives, drawn
 1.25 times the plan's size: three spheres (the body, the haunches and the
-head), cylinders for the long thick tail, boxes for the long feet, the
-shins, the small forearms and the upright ears, and spheres for the muzzle,
-the nose, the chin and the eyes. Each hop is
+head), cylinders for the long thick tail and the arms, boxes for the long
+feet and the shins, narrow upright spheres for the ears, and spheres for
+the muzzle and its tip, the nose, the chin, the eyes, the paws and the pale
+front. Each hop is
 worked out in Roc each frame on the walk's clock (so Space holds it
 mid-air): a parabola 0.55 m high every 0.62 s at 6 m/s, the feet kicking
 back in the air and coming forward to land, a squash at the ground and a
@@ -359,7 +363,12 @@ forth behind. Once the late model's stare (below) is over, the walker goes
 straight down the long hall between the tables at a brisk walk, past the
 booths, and bears left to stop at the bar, facing the barkeep, about 26.5 s
 after passing the doorway (22 real seconds); the pool table at the back
-stays just off the path. It is shot on rails (`Walk.roc`'s visit: a
+stays just off the path. As the walker comes up to the bar, the barkeep
+serves a beer (`Roost.serving`): it turns away to the back bar, closes its
+paws on a glass there, turns back with it, leans over the counter and sets
+it down in front of the walker, 27.6 s after the doorway (23 real seconds),
+then lets go and straightens up. The beer, amber under a white head of
+foam, stands on the counter to the fade. It is shot on rails (`Walk.roc`'s visit: a
 cubic through a few keys, each slope the slope between its neighbours, so
 the eye never jerks) but for the one cut; about 6.5 s from the road's end
 to parking and 35 inside, the last 8 at the bar; then it fades. A neon ROO'S ROOST hangs over the
@@ -397,7 +406,7 @@ a second robot of the late model's make, nine tenths its size, smoking on
 a bar stool under its own bar lamp with its back to the hall;
 and two humans at the pool table, one bent low over a shot down the table,
 his bridge hand on the cloth, the other waiting at the far corner in a hat
-with his cue upright. Only the late model and the smoke move this round.
+with his cue upright. Only the late model, the barkeep and the smoke move.
 All of it is the walk's own primitives and materials, so it makes no new
 pipeline or shader module. Half a metre past the doors the walker never
 looks back out, so the road's things (trees, grass, towers, animals, the

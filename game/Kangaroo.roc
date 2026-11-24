@@ -209,7 +209,7 @@ parts = |pose, light| {
 	# reaching out; the ears tall, narrow and pointed, a little apart.
 	left = arm(pose, 1.0)
 	right = arm(pose, -1.0)
-	ear = |id, side, forward, size| blob(id, at_head({ x: -0.07 + forward, y: 0.2, z: side * 0.08 }), { x: -0.12, y: 1.0, z: side * 0.24 }, size)
+	ear = |id, side, forward, size| blob(id, at_head({ x: -0.07 + forward, y: 0.19, z: side * 0.085 }), { x: -0.15, y: 1.0, z: side * 0.34 }, size)
 	[
 		# The body, the haunches and the head: a narrow skull, the long face
 		# tapering from it.
@@ -223,8 +223,8 @@ parts = |pose, light| {
 		# The slender neck, joining the chest to the head.
 		blob(214, neck, Vec3.sub(head, chest), { x: 0.14, y: 0.3, z: 0.13 }),
 		# The ears.
-		ear(204, 1.0, 0.0, { x: 0.035, y: 0.24, z: 0.08 }),
-		ear(205, -1.0, 0.0, { x: 0.035, y: 0.24, z: 0.08 }),
+		ear(204, 1.0, 0.0, { x: 0.03, y: 0.21, z: 0.062 }),
+		ear(205, -1.0, 0.0, { x: 0.03, y: 0.21, z: 0.062 }),
 		# The legs: haunch to knee to heel, and the long feet, a little darker.
 		limb(206, Cube, knee, Vec3.add(heel, { x: 0.0, y: 0.0, z: 0.1 }), 0.08),
 		limb(207, Cube, knee, Vec3.add(heel, { x: 0.0, y: 0.0, z: -0.1 }), 0.08),
@@ -243,21 +243,21 @@ parts = |pose, light| {
 		.map(|draw| { ..draw, tint: { r: draw.tint.r * fur.r * light.r, g: draw.tint.g * fur.g * light.g, b: draw.tint.b * fur.b * light.b } })
 		.concat([
 			# The ears' darker inner faces, toward the front.
-			{ ..ear(216, 1.0, 0.012, { x: 0.03, y: 0.18, z: 0.05 }), tint: scale_rgb(inner_ear, light) },
-			{ ..ear(217, -1.0, 0.012, { x: 0.03, y: 0.18, z: 0.05 }), tint: scale_rgb(inner_ear, light) },
+			{ ..ear(216, 1.0, 0.01, { x: 0.026, y: 0.16, z: 0.04 }), tint: scale_rgb(inner_ear, light) },
+			{ ..ear(217, -1.0, 0.01, { x: 0.026, y: 0.16, z: 0.04 }), tint: scale_rgb(inner_ear, light) },
 			# The eyes: round, dark brown and glossy, set high on the sides of
 			# the head.
 			{ ..turned(218, Sphere, at_head({ x: 0.085, y: 0.035, z: 0.062 }), Quat.identity, { x: 0.044, y: 0.04, z: 0.034 }), tint: eye_brown, material: eye_material },
 			{ ..turned(219, Sphere, at_head({ x: 0.085, y: 0.035, z: -0.062 }), Quat.identity, { x: 0.044, y: 0.04, z: 0.034 }), tint: eye_brown, material: eye_material },
 			# The nose on top of the snout's tip: a dark, damp-looking pad,
 			# flat and wide.
-			{ ..turned(221, Sphere, at_face({ x: 0.275, y: -0.012, z: 0.0 }), face, { x: 0.04, y: 0.028, z: 0.052 }), tint: scale_rgb(nose, light), material: eye_material },
+			{ ..turned(221, Sphere, at_face({ x: 0.262, y: 0.012, z: 0.0 }), face, { x: 0.055, y: 0.024, z: 0.07 }), tint: scale_rgb(nose, light), material: eye_material },
 			# The chin and lower lip under the snout, a little paler than the fur,
 			# which mark the mouth.
 			{ ..turned(222, Sphere, at_face({ x: 0.13, y: -0.07, z: 0.0 }), face, { x: 0.16, y: 0.042, z: 0.07 }), tint: scale_rgb(chin, light) },
 			# The pale throat and chest, a red kangaroo's cream front.
-			{ ..blob(224, Vec3.add(neck, Vec3.scale(front, 0.045)), Vec3.sub(head, chest), { x: 0.09, y: 0.27, z: 0.1 }), tint: scale_rgb(pale_fur, light) },
-			{ ..blob(225, Vec3.add(hip, Vec3.add(Vec3.scale(along, 0.44), Vec3.scale(front, 0.12))), along, { x: 0.2, y: 0.5, z: 0.24 }), tint: scale_rgb(pale_fur, light) },
+			{ ..blob(224, Vec3.add(neck, Vec3.scale(front, 0.045)), Vec3.sub(head, chest), { x: 0.09, y: 0.27, z: 0.1 }), tint: scale_rgb(throat, light) },
+			{ ..blob(225, Vec3.add(hip, Vec3.add(Vec3.scale(along, 0.44), Vec3.scale(front, 0.11))), along, { x: 0.16, y: 0.42, z: 0.22 }), tint: scale_rgb(pale_fur, light) },
 			# The paws, dark, their claws curled.
 			{ ..turned(228, Sphere, left.paw, Quat.identity, { x: 0.06, y: 0.045, z: 0.045 }), tint: scale_rgb(paw_dark, light) },
 			{ ..turned(229, Sphere, right.paw, Quat.identity, { x: 0.06, y: 0.045, z: 0.045 }), tint: scale_rgb(paw_dark, light) },
@@ -279,16 +279,17 @@ torso = |pose| {
 
 ## One arm, `side` 1 the left and -1 the right (0 the middle between the
 ## paws): the shoulder, the elbow and the paw. The paws are held in front
-## of the chest, close together as they close on a glass, and reach out to
+## of the chest (further out and lower as it sits up, and higher as
+## they hold a glass), close together as they close on a glass, and reach out to
 ## `reach_to`.
 arm : Pose, F32 -> { shoulder : Vocabulary.Vec3, elbow : Vocabulary.Vec3, paw : Vocabulary.Vec3 }
 arm = |pose, side| {
 	{ along, hip, .. } = torso(pose)
 	shoulder = Vec3.add(Vec3.add(hip, Vec3.scale(along, 0.5)), { x: 0.0, y: 0.0, z: side * 0.1 })
-	tucked = Vec3.add(shoulder, { x: 0.14, y: -0.18 + 0.06 * pose.upright, z: 0.0 - side * 0.1 })
+	tucked = Vec3.add(shoulder, { x: 0.14 + 0.1 * pose.upright, y: -0.18 - 0.1 * pose.upright + 0.12 * pose.hold, z: 0.0 - side * 0.1 })
 	held = Vec3.lerp(tucked, pose.reach_to, pose.reach)
 	paw = Vec3.add(held, { x: 0.0, y: 0.0, z: side * mix(0.075, 0.042, pose.hold) })
-	elbow = Vec3.add(Vec3.scale(Vec3.add(shoulder, paw), 0.5), { x: -0.04, y: -0.07 + 0.04 * pose.reach, z: side * 0.02 })
+	elbow = Vec3.add(Vec3.scale(Vec3.add(shoulder, paw), 0.5), { x: -0.05, y: -0.03 - 0.04 * pose.reach, z: side * 0.02 })
 	{ shoulder, elbow, paw }
 }
 
@@ -298,9 +299,9 @@ arm = |pose, side| {
 apron : Pose, Vocabulary.Rgb -> Vocabulary.Draw
 apron = |pose, light| {
 	{ along, front, hip } = torso(pose)
-	middle = Vec3.add(hip, Vec3.add(Vec3.scale(along, 0.3), Vec3.scale(front, 0.22)))
-	cloth = { r: 0.78, g: 0.74, b: 0.64 }
-	{ ..turned(220, Cube, middle, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, along), { x: 0.04, y: 0.6, z: 0.3 }), tint: scale_rgb(cloth, light) }
+	middle = Vec3.add(hip, Vec3.add(Vec3.scale(along, 0.24), Vec3.scale(front, 0.2)))
+	cloth = { r: 0.6, g: 0.56, b: 0.48 }
+	{ ..turned(220, Cube, middle, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, along), { x: 0.03, y: 0.48, z: 0.24 }), tint: scale_rgb(cloth, light) }
 }
 
 eye_material : Material.Override
@@ -310,10 +311,10 @@ eye_brown : Vocabulary.Rgb
 eye_brown = { r: 0.035, g: 0.02, b: 0.012 }
 
 nose : Vocabulary.Rgb
-nose = { r: 0.05, g: 0.035, b: 0.03 }
+nose = { r: 0.11, g: 0.075, b: 0.065 }
 
 chin : Vocabulary.Rgb
-chin = { r: 0.5, g: 0.34, b: 0.23 }
+chin = { r: 0.44, g: 0.27, b: 0.17 }
 
 ## The muzzle's tint against the body's fur: a touch paler and greyer.
 muzzle_fur : Vocabulary.Rgb
@@ -322,7 +323,10 @@ muzzle_fur = { r: 1.08, g: 1.12, b: 1.25 }
 ## A red kangaroo's cream throat and chest, its dark paws, and the fur's
 ## shade on its feet and its tail's tip, against the body's.
 pale_fur : Vocabulary.Rgb
-pale_fur = { r: 0.74, g: 0.55, b: 0.38 }
+pale_fur = { r: 0.66, g: 0.47, b: 0.31 }
+
+throat : Vocabulary.Rgb
+throat = { r: 0.58, g: 0.38, b: 0.24 }
 
 paw_dark : Vocabulary.Rgb
 paw_dark = { r: 0.09, g: 0.055, b: 0.04 }

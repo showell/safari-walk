@@ -222,12 +222,12 @@ front_sign_origin = at(-0.14, 4.35, Tavern.front.door_z - mid_z + Tavern.text_wi
 
 ## Where the walker stops at the bar (the last key of Walk.roc's path), and
 ## where the barkeep stands, behind the bar near its far end, facing that
-## place.
+## place, drawn up tall so its arms and paws show over the counter.
 stand_at_bar : Vocabulary.Vec3
 stand_at_bar = at(26.0, 0.0, 5.2)
 
 barkeep_at : Vocabulary.Vec3
-barkeep_at = at(26.0, floor + 0.15, 7.1)
+barkeep_at = at(26.0, floor + 0.35, 7.1)
 
 ## Seconds into serving when the glass stands on the counter.
 sets_down : F32
