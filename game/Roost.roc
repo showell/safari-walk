@@ -936,8 +936,11 @@ rising_smoke = |tip, cloud_height, seconds, phase| {
 			haze(Sphere, Vec3.add(tip, { x: sway, y: 0.08 + rise, z: 0.05 * p }), { x: size, y: size * 0.8, z: size }, grey, 0.17 * (1.0 - p) * F32.min(1.0, 6.0 * p))
 		},
 	)
-	cloud = haze(Sphere, { x: 0.15 * (seconds * 0.2 + phase * 7.0).sin(), y: cloud_height, z: 0.15 }, { x: 1.1, y: 0.45, z: 1.0 }, grey, 0.075)
-	List.join([puffs, [cloud]])
+	# The cloud is two spheres, one inside the other, so it thickens toward
+	# its middle and no hard rim shows.
+	cloud_at = { x: 0.15 * (seconds * 0.2 + phase * 7.0).sin(), y: cloud_height, z: 0.15 }
+	cloud = [haze(Sphere, cloud_at, { x: 1.3, y: 0.55, z: 1.2 }, grey, 0.035), haze(Sphere, cloud_at, { x: 0.75, y: 0.32, z: 0.7 }, grey, 0.045)]
+	List.join([puffs, cloud])
 }
 
 ## What is left of `t` past its whole number.

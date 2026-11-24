@@ -298,13 +298,13 @@ away, it sits up on its tail and turns its whole body to face the walker's
 real place, holds 1.75 seconds, and turns back to bound off to the right
 when the walker is about 9 m away. It has a neck, a
 three-segment tapering tail, a long rounded muzzle a little paler and
-greyer than its fur, a dark nose at the snout's tip, dark inner ears and two
+greyer than its fur, a dark nose on the snout's tip over a pale chin, dark inner ears and two
 round, glossy dark brown eyes. No
 CC0 kangaroo model could be fetched, so it is Rocco's primitives, drawn
 1.25 times the plan's size: three spheres (the body, the haunches and the
 head), cylinders for the long thick tail, boxes for the long feet, the
 shins, the small forearms and the upright ears, and spheres for the muzzle,
-the nose and the eyes. Each hop is
+the nose, the chin and the eyes. Each hop is
 worked out in Roc each frame on the walk's clock (so Space holds it
 mid-air): a parabola 0.55 m high every 0.62 s at 6 m/s, the feet kicking
 back in the air and coming forward to land, a squash at the ground and a
