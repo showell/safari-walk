@@ -15,7 +15,7 @@ local roc = arg("roc", "tools:roc-linux_x86_64-0.1.0_RC1/roc")
 local chapters = read("game/Chapters.roc")
 local copy_line = grep("game/web/index.html", "var CHAPTER_STARTS = ")
 if #copy_line ~= 1 then fail("build_web: game/web/index.html has no one CHAPTER_STARTS line") end
-for name in {"begin", "zebra_and_ducks", "kangaroo", "dust_devil", "approach_tavern", "roost_doors", "roost_sign"} do
+for name in {"begin", "zebra_and_ducks", "kangaroo", "dust_devil", "approach_tavern", "roost_doors", "order_drink", "roost_sign"} do
   local in_roc = re_find(chapters, "\\b" .. name .. " = ([0-9]+)\\.0\\b")
   local in_page = re_find(copy_line[1].text, "\\b" .. name .. ": ([0-9]+)\\b")
   if in_roc == nil or in_page == nil or in_roc.group ~= in_page.group then

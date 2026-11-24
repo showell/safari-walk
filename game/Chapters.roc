@@ -1,11 +1,11 @@
 import Walk
 
-## The walk's chapters, which the keys B, Z, K, D, A and R jump to and the
+## The walk's chapters, which the keys B, Z, K, D, A, R and O jump to and the
 ## page's chapter key names. Each starts at a place on the walk's line, in
 ## metres walked (Walk.roc), so its time is those metres over the pace and
 ## the tempo, 7.68 m a second: Begin at 0 s, Zebra and ducks at 4.7 s,
-## Kangaroo at 10.8 s, Dust devil at 17.6 s, Approach tavern at 39.1 s and
-## Roo's Roost at 49.5 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
+## Kangaroo at 10.8 s, Dust devil at 17.6 s, Approach tavern at 39.1 s,
+## Roo's Roost at 49.5 s and Order drink at 72 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
 ## the same names, to mark the chapter the walk is in, and
 ## scripts/build_web.shale stops when the copy differs.
 Chapters := [].{
@@ -40,6 +40,12 @@ Chapters := [].{
 	## tavern's sign.
 	roost : Bool -> F32
 	roost = |interior| if (interior) roost_doors else roost_sign
+
+	## At the bar, as the walker comes up to it, a moment before the barkeep
+	## starts to serve (Roost.serve_starts), so the order plays from the
+	## top; with `?interior=0`, as R, the first sight of the tavern's sign.
+	order : Bool -> F32
+	order = |interior| if (interior) order_drink else roost_sign
 }
 
 approach_tavern : F32
@@ -51,9 +57,12 @@ roost_doors = 380.0
 roost_sign : F32
 roost_sign = 150.0
 
+order_drink : F32
+order_drink = 553.0
+
 expect (Chapters.roost(Bool.True) - Walk.doors_walked).abs() < 0.01
 
-expect Chapters.begin < Chapters.zebra_and_ducks and Chapters.zebra_and_ducks < Chapters.kangaroo and Chapters.kangaroo < Chapters.dust_devil and Chapters.dust_devil < Chapters.approach(Bool.True) and Chapters.approach(Bool.True) < Chapters.roost(Bool.True)
+expect Chapters.begin < Chapters.zebra_and_ducks and Chapters.zebra_and_ducks < Chapters.kangaroo and Chapters.kangaroo < Chapters.dust_devil and Chapters.dust_devil < Chapters.approach(Bool.True) and Chapters.approach(Bool.True) < Chapters.roost(Bool.True) and Chapters.roost(Bool.True) < Chapters.order(Bool.True) and Chapters.order(Bool.True) < Walk.ride_end(Bool.True)
 
 # Approach tavern starts on the road, short of its end, and reaches the
 # doorway in under 13.5 real seconds.

@@ -71,11 +71,11 @@ start_at = |switches| {
 loaded : Model, Str, Manifest -> Model
 loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manifest) }
 
-## B, Z, K, D, A and R jump to the start of each chapter (Chapters): the
+## B, Z, K, D, A, R and O jump to the start of each chapter (Chapters): the
 ## ride's start, the first zebra crossing in front of the duck pond, the
-## kangaroo bounding toward the road, the dust devil, the walk up to the tavern, and the Roost's
-## doors, on foot (or with `?interior=0`, A and R both, the first sight of
-## its sign); 5, 6 and 7, the keys they
+## kangaroo bounding toward the road, the dust devil, the walk up to the tavern, the Roost's
+## doors, on foot, and the bar a moment before the barkeep serves (or with
+## `?interior=0`, A, R and O all, the first sight of its sign); 5, 6 and 7, the keys they
 ## replace, still jump to the last three. 1, 2 and 3 jump to the first
 ## zebra's crossing, sunset and dusk, and 4 to the near radio mast. Space stops
 ## and starts the walk, and with it the walk's clock: the
@@ -103,6 +103,7 @@ step = |model, input, _results, dt| {
 		else if (Key.pressed(input, D)) Chapters.dust_devil
 		else if (Key.pressed(input, A)) Chapters.approach(model.switches.interior)
 		else if (Key.pressed(input, R) or Key.pressed(input, Num7)) Chapters.roost(model.switches.interior)
+		else if (Key.pressed(input, O)) Chapters.order(model.switches.interior)
 		else match moving {
 			Walking => Walk.walked_after(model.walked, walk_dt, model.switches.interior)
 			Standing => model.walked
@@ -194,3 +195,10 @@ view = |model| {
 }
 
 expect init(Config.empty).commands.len() == 1
+
+# O lands the walker at the bar a moment before the barkeep starts to
+# serve, so the order plays from the top.
+expect {
+	since = Walk.since_cut(Chapters.order(Bool.True))
+	since < Roost.serve_starts and since > Roost.serve_starts - 1.5
+}

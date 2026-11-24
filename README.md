@@ -40,6 +40,7 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | D | Dust devil: jump to the dust devil rising on the right, before it crosses the road |
 | A | Approach tavern: jump to the road 20 m short of its end, the tavern ahead: the drive on, the turn into the lot, parking and the cut to the porch, about 13 seconds before the doorway (with `?interior=0`, as R) |
 | R | Roo's Roost: jump to the Roost's doors, on foot (with `?interior=0`, to the first sight of the tavern's sign) |
+| O | Order drink: jump to the walker coming up to the bar, a second before the barkeep starts to serve, so the order plays from the top (with `?interior=0`, as R) |
 | C | Hide or show the chapter key (below) |
 | 1, 2, 3 | Jump to the first zebra's crossing, sunset and dusk |
 | 4 | Jump to the near radio mast |
@@ -48,9 +49,9 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 
 **The chapter key** sits at the picture's top-right corner once the walk
 shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, A Approach tavern, R Roo's
-Roost and C hide this, with the chapter the walk is in marked. The chapters
-start at 0, 36, 83, 135, 300 and 380 m down the walk's line (A and R both 150 m
-with `?interior=0`): 0, 4.7, 10.8, 17.6, 39.1 and 49.5 s into the ride. `game/Chapters.roc` names them; the page keeps a
+Roost, O Order drink and C hide this, with the chapter the walk is in marked. The chapters
+start at 0, 36, 83, 135, 300, 380 and 553 m down the walk's line (A, R and O all 150 m
+with `?interior=0`): 0, 4.7, 10.8, 17.6, 39.1, 49.5 and 72 s into the ride. `game/Chapters.roc` names them; the page keeps a
 copy, which `scripts/build_web.shale` checks, and marks the last start the
 walk has passed by its own reckoning of the walk's place (the engine's
 clock as the frames and the keys move it, as the console report places its
@@ -211,7 +212,7 @@ draws, instances, triangles, pipeline switches and bytes written a frame,
 each kind of pass's GPU time, and every shader, pipeline, texture or buffer
 made after the first frame (a likely long frame on a real GPU).
 `probe=readout` presses F and records the readout every second.
-`probe=chapters` presses B, Z, K, A and R, lets the walk pass the Zebra and
+`probe=chapters` presses B, Z, K, A, R and O, lets the walk pass the Zebra and
 ducks start by itself, then presses C, and saves a frame at each with the
 chapter key laid over it (a canvas's frame leaves out the page's HTML, so
 the probe has the browser draw the key's elements, with their computed
@@ -466,7 +467,7 @@ replays them.
 | Module | What it holds |
 | --- | --- |
 | `game/main.roc` | the Model, the keys, and the Scene each step |
-| `game/Chapters.roc` | where each chapter starts, for the keys B, Z, K, A and R and the page's chapter key |
+| `game/Chapters.roc` | where each chapter starts, for the keys B, Z, K, D, A, R and O and the page's chapter key |
 | `game/Walk.roc` | the walker: pace, the bobbing eye, the fade at each end of the road, and the visit to the Roost: the jeep's stop, the path on foot and the swinging doors |
 | `game/Daylight.roc` | the sun's height over the walk, the lights, sky blend, fog, bloom and the sun's disc |
 | `game/Roadside.roc` | the ground and road, the conifers (repeating every 200 m of road, so a longer road costs no more draws), the grass (repeating every 100 m, out to 90 m ahead, listed nearest first), and the towers |

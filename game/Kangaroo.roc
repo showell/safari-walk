@@ -364,8 +364,10 @@ fur_material = { ..Material.default, properties: [Roughness(0.85)] }
 nose_material : Material.Override
 nose_material = { ..Material.default, properties: [Roughness(0.6)] }
 
+## The eyes keep a soft sheen, not a mirror's: at 0.12 an eye turning
+## under the lamp over the barkeep's head caught it as a pin-point glint.
 eye_material : Material.Override
-eye_material = { ..Material.default, properties: [Roughness(0.12)] }
+eye_material = { ..Material.default, properties: [Roughness(0.3)] }
 
 eye_brown : Vocabulary.Rgb
 eye_brown = { r: 0.035, g: 0.02, b: 0.012 }
