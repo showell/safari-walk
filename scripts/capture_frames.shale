@@ -30,6 +30,13 @@
 --   probe=chapters presses B, Z, K and R, lets the walk pass the Zebra and
 --     ducks start by itself, then presses C, and saves a frame at each with
 --     the page's chapter key laid over it (scripts/capture/chapters.js);
+--   probe=pause presses Space, then R while paused, then Space again, and
+--     saves a frame at each with the chapter key and the paused notice laid
+--     over it, noting whether the game said it was paused and the notice
+--     was up (scripts/capture/pause.js);
+--   probe=cardtable, with a `start=` query inside the Roost, pauses and saves
+--     the room from there, then walks 15 s and posts the interior line, the
+--     room's draws a frame (scripts/capture/cardtable.js);
 --   probe=programs posts the page's programs line (the pipelines and shader
 --     modules made by the first frame, by group) five seconds after it
 --     (scripts/capture/programs.js; scripts/count_programs.shale runs it

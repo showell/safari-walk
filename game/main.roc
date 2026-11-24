@@ -74,6 +74,11 @@ loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manif
 ## zebra's crossing, sunset and dusk, and 4 to the near radio mast. Space stops
 ## and starts the walk, and with it the walk's clock: the
 ## grass, the zebras and the aviation lamps stand still until it walks on.
+## A jump while paused shows the new place and stays paused.
+##
+## Each time Space stops or starts the walk, the step logs it (`walk_said`),
+## and the page reads that line to show or take down its paused notice: the
+## game owns the paused state, and the page never guesses it from the keys.
 step : Model, Vocabulary.Input, Vocabulary.QueryResults, F32 -> { model : Model, commands : List(Command) }
 step = |model, input, _results, dt| {
 	walking = if (Key.pressed(input, Space)) toggle(model.walking) else model.walking
@@ -96,7 +101,17 @@ step = |model, input, _results, dt| {
 		Walking => model.seconds + dt
 		Standing => model.seconds
 	}
-	{ model: { ..model, walked, walking, held, seconds }, commands: [] }
+	commands = if (walking == model.walking) [] else [Log(walk_said(walking))]
+	{ model: { ..model, walked, walking, held, seconds }, commands }
+}
+
+## The line the page reads for the walk's state, which the engine writes to
+## the console as `game: walk paused` or `game: walk walking`
+## (game/web/index.html, walkSaid).
+walk_said : [Walking, Standing] -> Str
+walk_said = |walking| match walking {
+	Walking => "walk walking"
+	Standing => "walk paused"
 }
 
 ## The angle one pixel of the 960 by 600 picture spans, for the Lattice
