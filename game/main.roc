@@ -66,10 +66,11 @@ start_at = |switches| {
 loaded : Model, Str, Manifest -> Model
 loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manifest) }
 
-## B, Z, K and R jump to the start of each chapter (Chapters): the ride's
+## B, Z, K, A and R jump to the start of each chapter (Chapters): the ride's
 ## start, the first zebra crossing in front of the duck pond, the kangaroo
-## bounding toward the road, and the Roost's doors, on foot (or with
-## `?interior=0` the first sight of its sign); 5, 6 and 7, the keys they
+## bounding toward the road, the walk up to the tavern, and the Roost's
+## doors, on foot (or with `?interior=0`, A and R both, the first sight of
+## its sign); 5, 6 and 7, the keys they
 ## replace, still jump to the last three. 1, 2 and 3 jump to the first
 ## zebra's crossing, sunset and dusk, and 4 to the near radio mast. Space stops
 ## and starts the walk, and with it the walk's clock: the
@@ -92,6 +93,7 @@ step = |model, input, _results, dt| {
 		else if (Key.pressed(input, B)) Chapters.begin
 		else if (Key.pressed(input, Z) or Key.pressed(input, Num5)) Chapters.zebra_and_ducks
 		else if (Key.pressed(input, K) or Key.pressed(input, Num6)) Chapters.kangaroo
+		else if (Key.pressed(input, A)) Chapters.approach(model.switches.interior)
 		else if (Key.pressed(input, R) or Key.pressed(input, Num7)) Chapters.roost(model.switches.interior)
 		else match moving {
 			Walking => Walk.walked_after(model.walked, dt, model.switches.interior)
@@ -153,7 +155,7 @@ view = |model| {
 			if (model.switches.pond) Pond.nodes({ seconds: model.seconds, moment }) else [],
 			if (model.switches.kangaroo) Kangaroo.nodes({ walked: along, eye: camera.eye, moment }) else [],
 			if (model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment, hollow: interior }) else [],
-			if (interior) Roost.nodes(model.ids, { seconds: model.seconds, moment, doors: Walk.doors_open(model.walked) }) else [],
+			if (interior) Roost.nodes(model.ids, { seconds: model.seconds, moment, doors: Walk.doors_open(model.walked), eye: camera.eye, on_foot: Walk.on_foot(model.walked) }) else [],
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.

@@ -38,6 +38,17 @@ Walk := [].{
 	doors_walked : F32
 	doors_walked = road_length + pace * (stop_time + 10.0)
 
+	## Where the walker passes through the doorway, on the walk's line: the
+	## path crosses the front wall about 15 seconds after the jeep stops.
+	through_doors : F32
+	through_doors = road_length + pace * (stop_time + 15.0)
+
+	## Seconds since the jeep stopped at `walked` (negative before), the
+	## clock the Roost's cast moves by: a jump with a key or a pause moves or
+	## holds it with the walk.
+	on_foot : F32 -> F32
+	on_foot = |walked| visit_time(walked) - stop_time
+
 	## The walked distance after `seconds` more, back to the start past the end.
 	walked_after : F32, F32, Bool -> F32
 	walked_after = |walked, seconds, interior| {
@@ -138,10 +149,10 @@ driven = |t| {
 	Walk.pace * s - 0.5 * (Walk.pace / stop_time) * s * s
 }
 
-## The visit's length: the drive to the stop, then 62 seconds on foot, about
-## 47 of them inside.
+## The visit's length: the drive to the stop, then 72 seconds on foot, about
+## 57 of them inside.
 visit_seconds : F32
-visit_seconds = stop_time + 62.0
+visit_seconds = stop_time + 72.0
 
 ## One place on the path on foot: when (seconds after the jeep stops), the
 ## eye, and where it looks, as a heading (`yaw`, as Quat.from_yaw turns +z)
@@ -166,30 +177,40 @@ door_mark = { x: Tavern.front.x, y: 1.3, z: Tavern.front.door_z }
 by_door : F32, F32, F32 -> Vocabulary.Vec3
 by_door = |dx, y, dz| { x: Tavern.front.x + dx, y, z: Tavern.front.door_z + dz }
 
+## A place on the floor inside, `dx` metres in from the front wall and `dz`
+## across from the room's middle (+ toward the bar), at the eye's height
+## there, as Roost.roc places the room.
+in_room : F32, F32 -> Vocabulary.Vec3
+in_room = |dx, dz| { x: Tavern.front.x - dx, y: 1.96, z: Tavern.front.z + dz }
+
 ## The path on foot. The eye stands at 1.72 m, 1.96 on the porch and the
 ## floor inside, which stand 0.24 m up. Looking -x (yaw -1.57) is down the
-## room, with the bar on the left and the booths on the right; +x (yaw 1.57)
-## is back toward the front wall and its windows.
+## hall, with the bar on the left and the booths on the right; yaw 0 faces
+## the bar's wall.
 keys : List(Key)
 keys = [
 	stop_key,
 	# A beat in the seat, then climbing out on the tavern's side.
 	{ ..stop_key, at: 1.2, eye: Vec3.add(stop_key.eye, { x: -0.06, y: 0.0, z: 0.0 }) },
 	{ at: 3.4, eye: by_door(12.5, 1.72, 4.4), yaw: stop_key.yaw, pitch: -0.02 },
+	# A look up at the tavern and its neon sign (chapter A starts here).
+	{ at: 5.6, eye: by_door(10.0, 1.72, 3.6), yaw: -1.3, pitch: 0.1 },
 	# Across the forecourt to the porch, and up onto it.
 	{ at: 8.0, eye: by_door(6.5, 1.72, 2.0), yaw: -1.82, pitch: -0.04 },
 	{ at: 12.0, eye: by_door(2.4, 1.96, 0.3), yaw: -1.62, pitch: -0.03 },
-	# Through the swinging doors.
+	# Through the swinging doors, toward the card table on the right, where
+	# the late model turns to stare (Roost.late_look).
 	{ at: 14.0, eye: by_door(0.7, 1.96, 0.0), yaw: -1.6, pitch: -0.05 },
-	{ at: 16.5, eye: by_door(-1.3, 1.96, 0.0), yaw: -2.1, pitch: -0.08 },
-	# Down the room: the booths on the right, then the pool table and the
-	# jukebox at the back.
-	{ at: 26.0, eye: by_door(-3.0, 1.96, 0.1), yaw: -2.45, pitch: -0.1 },
-	{ at: 36.0, eye: by_door(-4.6, 1.96, 0.3), yaw: -1.5, pitch: -0.1 },
-	# Turning left, round to the bar and the barkeep, with the front windows
-	# behind it.
-	{ at: 45.0, eye: by_door(-5.0, 1.96, 0.75), yaw: 0.1, pitch: -0.07 },
-	{ at: 53.0, eye: by_door(-5.2, 1.96, 1.0), yaw: 1.05, pitch: -0.08 },
+	{ at: 16.5, eye: in_room(1.3, 0.4), yaw: -2.25, pitch: -0.06 },
+	{ at: 19.5, eye: in_room(2.3, 0.5), yaw: -2.1, pitch: -0.07 },
+	# Down the long hall between the tables: the bar on the left, the
+	# booths on the right, then the pool table at the back.
+	{ at: 28.0, eye: in_room(9.0, 0.3), yaw: -1.85, pitch: -0.08 },
+	{ at: 38.0, eye: in_room(17.0, 0.6), yaw: -1.45, pitch: -0.07 },
+	{ at: 48.0, eye: in_room(24.5, 0.2), yaw: -1.7, pitch: -0.1 },
+	# Turning left, round to the bar and the barkeep.
+	{ at: 57.0, eye: in_room(26.8, 1.8), yaw: -0.7, pitch: -0.08 },
+	{ at: 66.0, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
 ]
 
 ## The eye in the visit, `t` seconds after the road's end.
@@ -312,5 +333,9 @@ expect Walk.along(Walk.road_length + Walk.pace * (stop_time + 5.0)) == Walk.road
 
 # At the end of the visit the eye stands inside, past the front wall.
 expect Walk.camera(Walk.ride_end(Bool.True) - 1.0, Bool.True).eye.x < Tavern.front.x - 4.0
+
+# The eye is out on the porch a moment before `through_doors`, and inside a
+# moment after.
+expect Walk.camera(Walk.through_doors - Walk.pace * 0.5, Bool.True).eye.x > Tavern.front.x and Walk.camera(Walk.through_doors + Walk.pace * 0.5, Bool.True).eye.x < Tavern.front.x
 
 expect Walk.doors_open(Walk.road_length) == 0.0 and Walk.doors_open(Walk.road_length + Walk.pace * (stop_time + 15.0)) == 1.25

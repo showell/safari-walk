@@ -67,14 +67,15 @@ Daylight := [].{
 	## rather than the moment the sun starts down, mid-walk. `skyblend` off
 	## keeps the afternoon sky, with no blend.
 	## `indoors`, from 0 outside to 1 inside the tavern, draws in the fog to
-	## the room's smoky air: close, thin and the colour of lamplit smoke, so
-	## the far wall goes soft.
+	## the hall's smoky air: close, dense and the dark colour of lamplit
+	## smoke, so the far end of the long room sinks into it and its corners
+	## go dark.
 	environment : Moment, Assets.Ids, { shown : F32, bloom : Bool, skyblend : Bool, indoors : F32 } -> Vocabulary.Environment
 	environment = |moment, ids, { shown, bloom, skyblend, indoors }| {
 		afternoon_haze = { r: 0.50, g: 0.58, b: 0.70 }
 		dusk_haze = { r: 0.24, g: 0.14, b: 0.15 }
 		outdoor_fog = { color: mix_colour(afternoon_haze, { toward: dusk_haze, share: moment.dusk_share }), start: 40.0, end: 340.0, amount: 0.4, sky: 0.12 }
-		smoke = { color: { r: 0.11, g: 0.075, b: 0.05 }, start: 0.5, end: 16.0, amount: 0.5, sky: 0.12 }
+		smoke = { color: { r: 0.075, g: 0.052, b: 0.036 }, start: 0.5, end: 22.0, amount: 0.84, sky: 0.12 }
 		{
 			..Environment.default,
 			sky: ids.afternoon_sky,

@@ -24,10 +24,11 @@ import pf.Vocabulary
 ## its colour and the windows' warmth onto the road and verge.
 Tavern := [].{
 
-	## Whether a tree or a tuft at (x, z) stands clear of the tavern, its
-	## sign and its forecourt.
+	## Whether a tree or a tuft at (x, z) stands clear of the tavern (its long
+	## hall, Roost.roc's, runs 36 m back from the front wall), its sign and
+	## its forecourt.
 	clear : F32, F32 -> Bool
-	clear = |x, z| !(x > front_x - 12.0 and x < 1.0 and z > front_z - 16.0 and z < front_z + 14.0)
+	clear = |x, z| !(x > front_x - 40.0 and x < 1.0 and z > front_z - 16.0 and z < front_z + 14.0)
 
 	## The building's front wall (facing the road, +x), its middle along z,
 	## and the middle of its door, which the Roost's swinging doors fill.

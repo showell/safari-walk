@@ -314,53 +314,71 @@ where the E of its old name, ROO'S REST, stood) misfires for about 1.6 s
 every 6.5 s. Three point lights spill its blue and the windows' warmth on
 the forecourt.
 
-**The Roost** (`game/Roost.roc`, round one: the room and the walk-in, the cast
-as still blockouts). The jeep slows past the road's end and stops across the
-road from the door, turning toward it; the walker climbs out (the eye rises
-from the jeep's 1.65 m to 1.72), crosses the forecourt, steps up onto the
-porch and pushes through a pair of batwing doors, which swing back and
-forth behind; then drifts down the room, past the booths, looks toward the
-pool table at the back, and turns left to stop at the bar, facing the
-barkeep and, behind it, a front window open to the dusk. It is one shot on
-rails (`Walk.roc`'s visit: a cubic through a few keys, each slope the
-slope between its neighbours, so the eye never jerks), about 25 s from the
-road's end to the doors and 47 inside; then it fades. The room is about 12
-by 8 m: the bar down the left wall, with bottles on two shelves and a small
-copy of the neon sign behind it; three booths on the right under hanging
-lamps; a pool table under a long green lamp and a glowing jukebox at the
-back; two open front windows. Most of it sits in shadow, with warm pools of
-light at the bar, each booth and the pool table, blue spill from the neon
-and a light smoky fog (the fog draws in as the walker comes through the
-doors). Rocco gives one shadow-casting light, a directional one, so the bar
-lamp's shadow light shines down across the whole room, faintly; the room's
-eight other lights are point lights. The cast, standing still this round:
-the kangaroo from the road as the barkeep, in an apron; Rivet, a
-barrel-bodied robot on a bar stool, his one orange eye lit; at a card table,
-three friendly early-model robots of different builds and a later model,
-the room's jaded, suspicious one (below); a prospector asleep in the first booth,
-his hat tipped forward; the road's zebra at the pool table in a red
-waistcoat, a cue at its shoulder; and a hooded stranger in the far booth.
-All of it is the walk's own primitives and materials, so it makes no new
-pipeline or shader module. The console report's `interior` line gives the
-draws a frame inside against the road's, and the room's lights;
-`probe=roost` presses 7 and saves a frame every 6 s of the walk-in, named by
-the metres walked, then posts that line.
+**The Roost** (`game/Roost.roc`, round two: a long hall, its smoke, and
+the late model's stare). The jeep slows past the road's end and stops across
+the road from the door, turning toward it; the walker climbs out (the eye
+rises from the jeep's 1.65 m to 1.72), looks up at the tavern and its neon
+sign, crosses the forecourt, steps up onto the porch and pushes through a
+pair of batwing doors, which swing back and forth behind; then drifts down
+the long hall between the tables, past the booths, toward the pool table at
+the back, and turns left to stop at the bar, facing the barkeep. It is one
+shot on rails (`Walk.roc`'s visit: a cubic through a few keys, each slope
+the slope between its neighbours, so the eye never jerks), about 25 s from
+the road's end to the doors and 57 inside; then it fades. The hall is 36 m
+deep and 16 m wide, under a low beamed ceiling with posts down either side
+of the walk: the bar down the left wall, 26 m long, with nine stools,
+three lamps, and bottles on two shelves and a small copy of the neon sign
+at its far end behind the barkeep; six booths on the right under hanging
+lamps; seven small tables crowding the floor between, each with a mug, a
+candle and two stools; the card table near the doors; a pool table under a
+long green lamp and a glowing jukebox at the back; two open front windows.
+It is close through its air, not its walls: a dense fog the dark colour of
+lamplit smoke (it draws in as the walker comes through the doors) hides
+the far end until the walker nears it and sinks the corners, which no lamp
+lights; three faint sheets of smoke hang one over another under the
+ceiling, so the haze thickens toward it, and four banks of smoke hang
+across the hall above head height, drifting slowly on the walk's clock;
+each lamp has a faint halo. The smoke and the halos are very faint
+see-through primitives drawn with Rocco's basic blend, which the host makes
+with its other basic pipelines whether a game uses it or not, so they add
+no pipeline. Warm pools of light fall at the bar, each booth, the tables
+and the pool table, with blue spill from the neon. Rocco gives one
+shadow-casting light, a directional one, so the bar lamp's shadow light
+shines down across the whole room, faintly; the room's 21 other lights are
+point lights. The cast: the kangaroo from the road as the barkeep, in an
+apron; Rivet, a barrel-bodied robot on a bar stool, his one orange eye lit;
+the road's zebra in a red waistcoat, standing at the bar with a mug; at the
+card table, three friendly early-model robots of different builds and a
+later model, the room's jaded, suspicious one (below); a prospector asleep
+in the first booth, his hat tipped forward; a hooded stranger in the far
+booth; and two humans at the pool table, one bent low over a shot down the
+table, his bridge hand on the cloth, the other waiting at the far corner in
+a hat with his cue upright. Only the late model moves this round. All of it
+is the walk's own primitives and materials, so it makes no new pipeline or
+shader module. The console report's `interior` line gives the draws a frame
+inside against the road's, and the room's lights; `probe=roost` presses 7
+and saves a frame every 6 s of the walk-in, named by the metres walked,
+then posts that line.
 
 **The card table's late model.** Rivet and the three early-model robots at
 the card table are boxy, friendly first models, and stay so. The fourth
-player is a later model, the room's jaded, suspicious one: a humanoid in
-smooth dark gunmetal, a capsule of a torso on a rounded pelvis, cylinders
-for the upper and lower arms and legs, ball joints at the shoulders, elbows
-and knees, its forearms on the table, and a head on a neck with a dark
-visor and two narrow, cold blue-white eyes slanted into a scowl, tipped
-down at the cards. It is 26 of the walk's primitives on a stool of its own
-(its joints, hands, feet and visor cast no shadow). It sits on the booths' side of the
-table, facing the bar's wall, so from the doorway it shows in profile and
-the doors lie about 68 degrees to its left: its head is built round the top
-of its neck, so a later round can turn it toward the walker coming in
-(`Roost.late_model`'s `turn`, about 1.19) and back to the cards. To make
-room, the tall robot moved round to the far side of the table and the
-domed robot toward the bar; the squat robot kept its seat.
+player is a later model, the room's jaded, suspicious one, built big, 1.42
+times the others' scale, broad in the shoulders and filling its side of
+the table on a stool of its own: a humanoid in smooth dark gunmetal, a
+capsule of a torso on a rounded pelvis, heavy rounded shoulders, cylinders
+for the upper and lower arms and legs, ball joints at the elbows and
+knees, its forearms on the table, and a head on a neck with a dark visor
+and two narrow, cold blue-white eyes slanted into a scowl, tipped down at
+the cards. It sits on the side of the table away from the doors, facing
+into the room, so from the doorway it shows about in profile, the doors
+about 70 degrees to its left. **Its look** is the room's first motion
+(`Roost.late_look`): as the walker comes through the doors, 15.6 s after
+the jeep stops, its head turns from the cards to stare straight at the
+walker's eye over half a second, holds that distrustful look for half a
+second, its eyes brightening to three and a half times their glow, then
+turns back to the cards over 0.7 s, each turn eased at both ends so it
+reads as deliberate. It is worked out in Roc each frame from the walk's
+place (`Walk.on_foot`), so Space freezes it mid-turn and R replays it.
 
 ## Layout
 

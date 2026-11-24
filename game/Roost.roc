@@ -11,29 +11,36 @@ import pf.Material
 import pf.Pose
 import pf.Vocabulary
 
-## The Roo's Roost from inside: the tavern's room, about 12 by 8 metres,
-## that the walker enters at the end of the ride (Walk.roc's visit). The
-## building is drawn hollow here, with its swinging doors and two front
+## The Roo's Roost from inside: the tavern's long hall, 36 m deep and 16 m
+## wide, that the walker enters at the end of the ride (Walk.roc's visit).
+## The building is drawn hollow here, with its swinging doors and two front
 ## windows open to the dusk; Tavern.roc draws its sign.
 ##
-## Coming in, the bar runs down the left wall, with bottles on shelves behind
-## it and a small copy of the neon sign; three booths stand along the right
-## wall, each under a hanging lamp; a pool table under a long green lamp and
-## a glowing jukebox fill the back. The room is dim: warm pools of light at
-## the bar, each booth and the pool table, blue spill from the neon, and a
-## light smoky fog (Daylight.environment). The bar lamp is the one light
-## that casts shadows: Rocco gives one shadow-casting light, a directional
-## one, so it shines down from over the bar across the whole room, faintly.
+## Coming in, the bar runs down the left wall, its bottles and a small copy
+## of the neon sign at its far end, where the barkeep stands; six booths
+## stand along the right wall, each under a hanging lamp; tables crowd the
+## floor between, with posts down the hall and beams across a low ceiling;
+## the card table stands near the doors, and the pool table and a glowing
+## jukebox fill the back. The room is dim and smoky: warm pools of light at
+## the bar, the booths, the tables and the pool table, blue spill from the
+## neon, fog the colour of lamplit smoke that hides the far end
+## (Daylight.environment), faint halos round the lamps, and banks of smoke
+## that drift under the ceiling. The bar lamp is the one light that casts
+## shadows: Rocco gives one shadow-casting light, a directional one, so it
+## shines down from over the bar across the whole room, faintly.
 ##
-## The cast stands still this round, as blockouts: the kangaroo from the
-## road as the barkeep, in an apron; Rivet, a barrel-bodied robot on a bar
-## stool; at a card table, three early-model robots of different builds and
-## a later model, sleek and humanoid, the jaded, suspicious one; a prospector
-## asleep in the first booth; a zebra in a waistcoat with a cue at the pool
-## table; and a hooded stranger alone in the far booth.
+## The cast: the kangaroo from the road as the barkeep, in an apron; Rivet,
+## a barrel-bodied robot on a bar stool; the road's zebra in a waistcoat,
+## standing at the bar; at the card table, three early-model robots of
+## different builds and a later model, big, sleek and humanoid, the jaded,
+## suspicious one, which turns its head to stare at the walker coming in
+## (`Roost.late_look`), the room's first motion; a prospector asleep in the
+## first booth; a hooded stranger alone in the far booth; and two humans at
+## the pool table, one bent over a shot, the other waiting with a cue.
 ##
 ## Everything is Rocco's primitives, in the materials the walk already
-## draws with (plain, metallic, glowing), so the room makes no new pipeline.
+## draws with (plain, metallic, glowing, and the basic blend for the smoke
+## and the halos), so the room makes no new pipeline.
 Roost := [].{
 
 	## How far inside the walker is: 0 out on the porch, 1 a pace past the
@@ -42,12 +49,14 @@ Roost := [].{
 	indoors = |eye| smooth((wall_x + 0.4 - eye.x) / 1.8)
 
 	## The room, its cast and its lights, with the doors `doors` radians
-	## open (Walk.doors_open), the sign's misfire on the walk's clock.
-	nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32 } -> List(Vocabulary.Node)
-	nodes = |ids, { seconds, moment, doors }| {
-		draws = List.join([shell(Daylight.dusk_tint(moment), doors), bar, booths, back_of_room, cast(ids)])
+	## open (Walk.doors_open), the sign's misfire and the smoke's drift on
+	## the walk's clock, and the late model's look at the walker's `eye`,
+	## `on_foot` seconds after the jeep stopped (Walk.on_foot).
+	nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, on_foot : F32 } -> List(Vocabulary.Node)
+	nodes = |ids, { seconds, moment, doors, eye, on_foot }| {
+		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, on_foot)), halos, smoke(seconds)])
 		numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
-		inside_sign = Tavern.neon_line({ first_id: 900, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
+		inside_sign = Tavern.neon_line({ first_id: sign_first_id, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
 		List.join([numbered, Kangaroo.barkeep({ at: barkeep_at, facing: Vec3.sub(stand_at_bar, barkeep_at), light: white }), inside_sign, lights])
 	}
 
@@ -67,6 +76,38 @@ Roost := [].{
 	## How many point lights the room adds, for the page's report.
 	point_lights : U64
 	point_lights = lights.len()
+
+	## The late model's look at the walker, `on_foot` seconds after the jeep
+	## stopped: as the walker comes through the doors, before anything else
+	## in the room moves, its head turns from the cards to stare straight at
+	## the walker's `eye` (0.5 s), holds that distrustful look (0.5 s), then
+	## turns back to the cards (0.7 s), each turn eased at both ends so it
+	## reads as deliberate. `share` is how far into the look it is, from 0 at
+	## the cards to 1 on the walker; `yaw` and `pitch` turn and tilt the head
+	## in the robot's own frame (pitch down is positive), and its eyes
+	## brighten with the share.
+	late_look : Vocabulary.Vec3, F32 -> { share : F32, yaw : F32, pitch : F32 }
+	late_look = |eye, on_foot| {
+		t = on_foot - look_starts
+		share =
+			if (t <= 0.0) 0.0
+			else if (t < 0.5) ease(t / 0.5)
+			else if (t < 1.0) 1.0
+			else if (t < 1.7) 1.0 - ease((t - 1.0) / 0.7)
+			else 0.0
+		neck = Vec3.add(late_seat, Quat.rotate(Vec3.scale(late_neck, late_size), late_frame))
+		toward = Quat.rotate(Vec3.sub(eye, neck), Quat.conjugate(late_frame))
+		level = (toward.x * toward.x + toward.z * toward.z).sqrt()
+		stare_yaw = F32.max(-1.9, F32.min(1.9, F32.atan2({ x: toward.z, y: toward.x })))
+		stare_pitch = 0.0 - F32.atan2({ x: level, y: toward.y })
+		{ share, yaw: share * stare_yaw, pitch: cards_pitch + share * (stare_pitch - cards_pitch) }
+	}
+
+	## When the late model's look begins, in seconds after the jeep stops:
+	## the walker is just through the doors (Walk.roc's path passes the
+	## doorway at about 15.0 s).
+	look_starts : F32
+	look_starts = 15.6
 }
 
 ## The front wall's x, the room's middle along z and the floor's top: the
@@ -80,28 +121,42 @@ mid_z = Tavern.front.z
 floor : F32
 floor = 0.24
 
+## The hall's depth from the front wall to the back, and its half width.
+depth : F32
+depth = 36.0
+
+half_width : F32
+half_width = 8.0
+
 ## A place in the room: `dx` metres in from the front wall, `y` up, and `dz`
 ## across from the room's middle, + toward the bar's wall (the walker's left
 ## coming in, +z), - toward the booths'.
 at : F32, F32, F32 -> Vocabulary.Vec3
 at = |dx, y, dz| { x: wall_x - dx, y, z: mid_z + dz }
 
-## The room's draws are numbered from here, in the order `nodes` lists them.
+## The room's draws are numbered from here, in the order `nodes` lists them,
+## clear of the road's trees (from 1000) and grass (from 100000); the inside
+## sign's from `sign_first_id`.
 first_id : U64
-first_id = 600
+first_id = 20000
+
+sign_first_id : U64
+sign_first_id = 19000
 
 ## Where the walker stops at the bar (the last key of Walk.roc's path), and
-## where the barkeep stands, behind the bar's near end, facing that place.
+## where the barkeep stands, behind the bar near its far end, facing that
+## place.
 stand_at_bar : Vocabulary.Vec3
-stand_at_bar = at(5.2, 0.0, 1.4)
+stand_at_bar = at(26.0, 0.0, 5.2)
 
 barkeep_at : Vocabulary.Vec3
-barkeep_at = at(2.6, floor + 0.15, 3.1)
+barkeep_at = at(26.0, floor + 0.15, 7.1)
 
-## The small neon sign over the back bar: the line's left end as the walker
-## reads it, facing into the room, so the line runs toward the front wall.
+## The small neon sign over the back bar, behind the barkeep: the line's
+## left end as the walker reads it, facing the bar's wall, so the line runs
+## toward the front wall.
 sign_origin : Vocabulary.Vec3
-sign_origin = at(3.2 - 1.22, 2.35, 3.87)
+sign_origin = at(26.6 - 1.22, 2.35, 7.87)
 
 white : Vocabulary.Rgb
 white = { r: 1.0, g: 1.0, b: 1.0 }
@@ -131,6 +186,12 @@ brass = { r: 0.62, g: 0.45, b: 0.2 }
 
 stone : Vocabulary.Rgb
 stone = { r: 0.38, g: 0.36, b: 0.33 }
+
+amber : Vocabulary.Rgb
+amber = { r: 0.5, g: 0.25, b: 0.05 }
+
+skin : Vocabulary.Rgb
+skin = { r: 0.55, g: 0.38, b: 0.28 }
 
 metal : Material.Override
 metal = { ..Material.default, properties: [Metallic(0.85), Roughness(0.38)] }
@@ -162,30 +223,52 @@ lamp_glow = |shape, pos, size, rot, glow| {
 	material: { ..Material.default, properties: [Unlit(Bool.True)] },
 }
 
+## A faint see-through primitive of `colour`, `alpha` opaque, that takes no
+## light and casts no shadow: smoke, and the halos round the lamps. It draws
+## with Rocco's basic blend, which the host makes with its other basic
+## pipelines whether a game uses it or not.
+haze : Mesh.Primitive, Vocabulary.Vec3, Vocabulary.Vec3, Vocabulary.Rgb, F32 -> Vocabulary.Draw
+haze = |shape, pos, size, colour, alpha| {
+	..piece(shape, pos, size, Quat.identity, white),
+	casts_shadow: Bool.False,
+	material: { ..Material.default, properties: [Unlit(Bool.True), Alpha(Blend), BaseColour({ r: colour.r, g: colour.g, b: colour.b, a: alpha })] },
+}
+
 no_shadow : Vocabulary.Draw -> Vocabulary.Draw
 no_shadow = |draw| { ..draw, casts_shadow: Bool.False }
 
 ## The draws of a figure built in its own frame (y up, +z its front), set
 ## down at `root` and turned to face `facing`.
 figure : Vocabulary.Vec3, Vocabulary.Vec3, List(Vocabulary.Draw) -> List(Vocabulary.Draw)
-figure = |root, facing, draws| {
-	turn = Quat.between({ x: 0.0, y: 0.0, z: 1.0 }, Vec3.normalize({ x: facing.x, y: 0.0, z: facing.z }))
-	draws.map(|draw| { ..draw, pos: Vec3.add(root, Quat.rotate(draw.pos, turn)), rot: Quat.mul(turn, draw.rot) })
-}
+figure = |root, facing, draws| placed(root, facing_turn(facing), draws)
+
+## The turn that faces a figure's +z along `facing`, level.
+facing_turn : Vocabulary.Vec3 -> Quat.Quat
+facing_turn = |facing| Quat.between({ x: 0.0, y: 0.0, z: 1.0 }, Vec3.normalize({ x: facing.x, y: 0.0, z: facing.z }))
+
+## Draws built in their own frame, turned by `turn` and set down at `root`.
+placed : Vocabulary.Vec3, Quat.Quat, List(Vocabulary.Draw) -> List(Vocabulary.Draw)
+placed = |root, turn, draws| draws.map(|draw| { ..draw, pos: Vec3.add(root, Quat.rotate(draw.pos, turn)), rot: Quat.mul(turn, draw.rot) })
+
+## Draws built in their own frame, grown `k` times about its origin.
+grown : F32, List(Vocabulary.Draw) -> List(Vocabulary.Draw)
+grown = |k, draws| draws.map(|draw| { ..draw, pos: Vec3.scale(draw.pos, k), scale: Vec3.scale(draw.scale, k) })
 
 ## The building, hollow: floor, ceiling and walls, the front wall round its
 ## doorway and two windows, the roof, a false front over the porch, the
-## chimney, the porch, the lamp post by the road, two warm windows on the
-## end the road faces, and the batwing doors `doors` radians open. The
-## outside takes the dusk's `light`, as the closed building did. The
-## ceiling, the roof and the walls cast no shadow, so the bar lamp's light
-## from above reaches into the room.
+## chimney, the porch, the lamp post by the road, warm windows down the end
+## the road faces, and the batwing doors `doors` radians open. The outside
+## takes the dusk's `light`, as the closed building did. The ceiling, the
+## roof and the walls cast no shadow, so the bar lamp's light from above
+## reaches into the room.
 shell : Vocabulary.Rgb, F32 -> List(Vocabulary.Draw)
 shell = |light, doors| {
 	walls = tinted(wood, light)
 	trim = tinted({ r: 0.16, g: 0.1, b: 0.06 }, light)
 	roof = tinted({ r: 0.32, g: 0.12, b: 0.08 }, light)
-	pitch = 0.45
+	pitch = 0.32
+	rise = half_width * pitch.sin() / pitch.cos()
+	middle = depth / 2.0
 	door_dz = Tavern.front.door_z - mid_z
 	hinge_a = at(0.0, 1.265, door_dz - 0.65)
 	hinge_b = at(0.0, 1.265, door_dz + 0.65)
@@ -193,27 +276,27 @@ shell = |light, doors| {
 	open_b = { x: 0.0 - doors.sin(), y: 0.0, z: 0.0 - doors.cos() }
 	List.join([
 		[
-			block(at(6.0, 0.12, 0.0), { x: 12.0, y: 0.24, z: 8.0 }, { r: 0.2, g: 0.12, b: 0.07 }),
-			block(at(6.0, 3.7, 0.0), { x: 12.0, y: 0.2, z: 8.0 }, { r: 0.12, g: 0.08, b: 0.05 }),
-			block(at(12.0, 1.9, 0.0), { x: 0.2, y: 3.8, z: 8.2 }, walls),
-			block(at(6.0, 1.9, 4.0), { x: 12.2, y: 3.8, z: 0.2 }, walls),
-			block(at(6.0, 1.9, -4.0), { x: 12.2, y: 3.8, z: 0.2 }, walls),
+			block(at(middle, 0.12, 0.0), { x: depth, y: 0.24, z: 2.0 * half_width }, { r: 0.2, g: 0.12, b: 0.07 }),
+			block(at(middle, 3.7, 0.0), { x: depth, y: 0.2, z: 2.0 * half_width }, { r: 0.12, g: 0.08, b: 0.05 }),
+			block(at(depth, 1.9, 0.0), { x: 0.2, y: 3.8, z: 2.0 * half_width + 0.2 }, walls),
+			block(at(middle, 1.9, half_width), { x: depth + 0.2, y: 3.8, z: 0.2 }, walls),
+			block(at(middle, 1.9, 0.0 - half_width), { x: depth + 0.2, y: 3.8, z: 0.2 }, walls),
 			# The front wall: above the door and the windows, then the pieces
 			# between them, and under each window.
-			block(at(0.0, 3.05, 0.0), { x: 0.2, y: 1.5, z: 8.0 }, walls),
-			block(at(0.0, 1.15, -3.5), { x: 0.2, y: 2.3, z: 1.0 }, walls),
+			block(at(0.0, 3.05, 0.0), { x: 0.2, y: 1.5, z: 2.0 * half_width }, walls),
+			block(at(0.0, 1.15, -5.5), { x: 0.2, y: 2.3, z: 5.0 }, walls),
 			block(at(0.0, 1.15, -0.825), { x: 0.2, y: 2.3, z: 1.15 }, walls),
 			block(at(0.0, 1.15, 1.425), { x: 0.2, y: 2.3, z: 0.75 }, walls),
-			block(at(0.0, 1.15, 3.7), { x: 0.2, y: 2.3, z: 0.6 }, walls),
+			block(at(0.0, 1.15, 5.7), { x: 0.2, y: 2.3, z: 4.6 }, walls),
 			block(at(0.0, 0.5, -2.2), { x: 0.2, y: 1.0, z: 1.6 }, walls),
 			block(at(0.0, 0.5, 2.6), { x: 0.2, y: 1.0, z: 1.6 }, walls),
-			# The roof's two slopes, its ridge down the room, the back gable,
+			# The roof's two slopes, its ridge down the hall, the back gable,
 			# the false front and the chimney.
-			piece(Cube, at(6.0, 3.8 + 2.0 * pitch.sin() / pitch.cos(), 2.0), { x: 12.6, y: 0.16, z: 4.75 }, Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, pitch), roof),
-			piece(Cube, at(6.0, 3.8 + 2.0 * pitch.sin() / pitch.cos(), -2.0), { x: 12.6, y: 0.16, z: 4.75 }, Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, 0.0 - pitch), roof),
-			block(at(12.0, 4.6, 0.0), { x: 0.2, y: 1.4, z: 4.4 }, walls),
-			block(at(-0.02, 4.9, 0.0), { x: 0.2, y: 2.2, z: 8.4 }, walls),
-			block(at(9.0, 5.4, -2.5), { x: 0.6, y: 2.2, z: 0.6 }, tinted(stone, light)),
+			piece(Cube, at(middle, 3.8 + rise / 2.0, half_width / 2.0), { x: depth + 0.6, y: 0.16, z: half_width / pitch.cos() + 0.4 }, Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, pitch), roof),
+			piece(Cube, at(middle, 3.8 + rise / 2.0, 0.0 - half_width / 2.0), { x: depth + 0.6, y: 0.16, z: half_width / pitch.cos() + 0.4 }, Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, 0.0 - pitch), roof),
+			block(at(depth, 3.8 + rise / 2.0, 0.0), { x: 0.2, y: rise, z: half_width }, walls),
+			block(at(-0.02, 5.2, 0.0), { x: 0.2, y: 2.8, z: 2.0 * half_width + 0.4 }, walls),
+			block(at(28.0, 5.9, -4.5), { x: 0.6, y: 2.2, z: 0.6 }, tinted(stone, light)),
 		].map(no_shadow),
 		[
 			# The porch: floor, roof, two posts and the rails.
@@ -226,58 +309,67 @@ shell = |light, doors| {
 			# The lamp post at the road, as the closed building has it.
 			block({ x: -3.0, y: 1.7, z: mid_z + 9.0 }, { x: 0.12, y: 3.4, z: 0.12 }, trim),
 			lamp_glow(Cube, { x: -3.0, y: 3.5, z: mid_z + 9.0 }, { x: 0.3, y: 0.3, z: 0.3 }, Quat.identity, scale(warm, 2.0)),
-			# Warm windows on the end the road faces.
-			lamp_glow(Cube, at(4.3, 1.6, 4.13), { x: 1.1, y: 0.9, z: 0.06 }, Quat.identity, warm),
-			lamp_glow(Cube, at(8.6, 1.6, 4.13), { x: 1.1, y: 0.9, z: 0.06 }, Quat.identity, warm),
 			# The batwing doors, each hung at its side of the doorway.
 			piece(Cube, Vec3.add(hinge_a, Vec3.scale(open_a, 0.325)), { x: 0.05, y: 1.15, z: 0.63 }, Quat.from_yaw(0.0 - doors), trim),
 			piece(Cube, Vec3.add(hinge_b, Vec3.scale(open_b, 0.325)), { x: 0.05, y: 1.15, z: 0.63 }, Quat.from_yaw(doors), trim),
 		],
+		# Warm windows down the end the road faces.
+		[4.3, 10.0, 16.0, 22.0, 28.0, 33.0].map(|dx| lamp_glow(Cube, at(dx, 1.6, half_width + 0.13), { x: 1.1, y: 0.9, z: 0.06 }, Quat.identity, warm)),
 	])
 }
 
+## The hall's bones: beams across under the low ceiling, and posts down
+## either side of the walk between the tables, which give the long room its
+## depth.
+hall : List(Vocabulary.Draw)
+hall = {
+	beams = [4.5, 9.0, 13.5, 18.0, 22.5, 27.0, 31.5].map(|dx| no_shadow(block(at(dx, 3.45, 0.0), { x: 0.25, y: 0.3, z: 2.0 * half_width - 0.1 }, dark_wood)))
+	posts = List.join([9.0, 18.0, 27.0].map(|dx| [block(at(dx, 1.9, -4.4), { x: 0.22, y: 3.5, z: 0.22 }, dark_wood), block(at(dx, 1.9, 4.0), { x: 0.22, y: 3.5, z: 0.22 }, dark_wood)]))
+	List.join([beams, posts])
+}
+
 ## The bar down the left wall: the counter and its top, a brass foot rail,
-## the back bar's cabinet and two shelves of bottles, four stools, and the
-## lamp over the counter.
+## the back bar's cabinet and two shelves of bottles near the barkeep,
+## stools, and three lamps over the counter.
 bar : List(Vocabulary.Draw)
 bar = {
 	counter = [
-		block(at(5.0, floor + 0.55, 2.5), { x: 7.2, y: 1.1, z: 0.6 }, dark_wood),
-		{ ..block(at(5.0, floor + 1.13, 2.48), { x: 7.4, y: 0.06, z: 0.78 }, wood), material: glossy },
-		{ ..rod(Cylinder, at(1.4, 0.42, 2.08), at(8.6, 0.42, 2.08), 0.05, brass), material: metal },
-		block(at(5.1, floor + 0.45, 3.65), { x: 7.0, y: 0.9, z: 0.5 }, dark_wood),
-		block(at(5.1, 1.55, 3.76), { x: 6.6, y: 0.05, z: 0.28 }, wood),
-		block(at(5.1, 2.05, 3.76), { x: 6.6, y: 0.05, z: 0.28 }, wood),
+		block(at(17.0, floor + 0.55, 6.5), { x: 26.0, y: 1.1, z: 0.6 }, dark_wood),
+		{ ..block(at(17.0, floor + 1.13, 6.48), { x: 26.2, y: 0.06, z: 0.78 }, wood), material: glossy },
+		{ ..rod(Cylinder, at(4.0, 0.42, 6.08), at(30.0, 0.42, 6.08), 0.05, brass), material: metal },
+		block(at(17.1, floor + 0.45, 7.65), { x: 25.8, y: 0.9, z: 0.5 }, dark_wood),
+		block(at(24.5, 1.55, 7.76), { x: 11.0, y: 0.05, z: 0.28 }, wood),
+		block(at(24.5, 2.05, 7.76), { x: 11.0, y: 0.05, z: 0.28 }, wood),
 	]
 	bottles = List.join(
 		[1.58, 2.08].map(
-			|shelf| List.repeat({}, 12).map_with_index(
+			|shelf| List.repeat({}, 18).map_with_index(
 				|_, i| {
 					tall = 0.2 + 0.04 * (i % 3).to_f32() + (if (shelf > 2.0) 0.03 else 0.0)
-					{ ..piece(Cylinder, at(2.0 + 0.55 * i.to_f32() + (if (shelf > 2.0) 0.2 else 0.0), shelf + tall / 2.0, 3.76), { x: 0.075, y: tall, z: 0.075 }, Quat.identity, glass(i)), material: glossy }
+					{ ..piece(Cylinder, at(19.6 + 0.55 * i.to_f32() + (if (shelf > 2.0) 0.2 else 0.0), shelf + tall / 2.0, 7.76), { x: 0.075, y: tall, z: 0.075 }, Quat.identity, glass(i)), material: glossy }
 				},
 			),
 		),
 	)
-	stools = List.join([1.9, 3.0, 6.6, 7.7].map(|dx| stool(at(dx, floor, 1.85), 0.78)))
-	lamp = hanging_lamp(at(4.0, 0.0, 2.5), { shade: { r: 0.05, g: 0.16, b: 0.07 }, width: 0.55, bulb: 2.5 })
-	List.join([counter, bottles, stools, lamp])
+	stools = List.join([5.0, 7.0, 9.5, 11.5, 14.5, 17.0, 19.5, 22.0, 29.0].map(|dx| stool(at(dx, floor, 5.85), 0.78, 0.36)))
+	lamps = List.join([8.0, 16.0, 24.0].map(|dx| hanging_lamp(at(dx, 0.0, 6.5), { shade: { r: 0.05, g: 0.16, b: 0.07 }, width: 0.55, bulb: 2.5 })))
+	List.join([counter, bottles, stools, lamps])
 }
 
 ## A bottle's glass, in turn: amber, green, clear and a deep red.
 glass : U64 -> Vocabulary.Rgb
 glass = |i| match i % 4 {
-	0 => { r: 0.5, g: 0.25, b: 0.05 }
+	0 => amber
 	1 => { r: 0.08, g: 0.3, b: 0.1 }
 	2 => { r: 0.55, g: 0.6, b: 0.55 }
 	_ => { r: 0.35, g: 0.05, b: 0.05 }
 }
 
-## A stool on the floor at `foot`, its seat `high` up.
-stool : Vocabulary.Vec3, F32 -> List(Vocabulary.Draw)
-stool = |foot, high| [
-	piece(Cylinder, Vec3.add(foot, { x: 0.0, y: high - 0.03, z: 0.0 }), { x: 0.36, y: 0.06, z: 0.36 }, Quat.identity, leather),
-	{ ..piece(Cylinder, Vec3.add(foot, { x: 0.0, y: high / 2.0, z: 0.0 }), { x: 0.06, y: high, z: 0.06 }, Quat.identity, brass), material: metal },
+## A stool on the floor at `foot`, its seat `high` up and `wide` across.
+stool : Vocabulary.Vec3, F32, F32 -> List(Vocabulary.Draw)
+stool = |foot, high, wide| [
+	piece(Cylinder, Vec3.add(foot, { x: 0.0, y: high - 0.03, z: 0.0 }), { x: wide, y: 0.06, z: wide }, Quat.identity, leather),
+	{ ..piece(Cylinder, Vec3.add(foot, { x: 0.0, y: high / 2.0, z: 0.0 }), { x: wide / 6.0, y: high, z: wide / 6.0 }, Quat.identity, brass), material: metal },
 ]
 
 ## A lamp hung from the ceiling over `under` (its x and z): a cord, a shade
@@ -291,108 +383,161 @@ hanging_lamp = |under, { shade, width, bulb }| [
 
 ## Where each booth stands, metres in from the front wall.
 booth_places : List(F32)
-booth_places = [2.0, 4.4, 6.8]
+booth_places = [3.0, 7.0, 11.0, 15.0, 19.0, 23.0]
 
-## Three booths along the right wall: a table, two benches with high backs,
+## Six booths along the right wall: a table, two benches with high backs,
 ## and a lamp over each.
 booths : List(Vocabulary.Draw)
 booths = List.join(
 	booth_places.map(
 		|dx| List.join([
 			[
-				block(at(dx, floor + 0.75, -3.15), { x: 0.8, y: 0.06, z: 1.4 }, wood),
-				block(at(dx, floor + 0.36, -3.2), { x: 0.14, y: 0.72, z: 0.14 }, dark_wood),
-				block(at(dx - 0.75, floor + 0.225, -3.15), { x: 0.45, y: 0.45, z: 1.5 }, leather),
-				block(at(dx + 0.75, floor + 0.225, -3.15), { x: 0.45, y: 0.45, z: 1.5 }, leather),
-				block(at(dx - 1.02, floor + 0.71, -3.15), { x: 0.12, y: 1.42, z: 1.5 }, dark_wood),
-				block(at(dx + 1.02, floor + 0.71, -3.15), { x: 0.12, y: 1.42, z: 1.5 }, dark_wood),
+				block(at(dx, floor + 0.75, -7.15), { x: 0.8, y: 0.06, z: 1.4 }, wood),
+				block(at(dx, floor + 0.36, -7.2), { x: 0.14, y: 0.72, z: 0.14 }, dark_wood),
+				block(at(dx - 0.75, floor + 0.225, -7.15), { x: 0.45, y: 0.45, z: 1.5 }, leather),
+				block(at(dx + 0.75, floor + 0.225, -7.15), { x: 0.45, y: 0.45, z: 1.5 }, leather),
+				block(at(dx - 1.02, floor + 0.71, -7.15), { x: 0.12, y: 1.42, z: 1.5 }, dark_wood),
+				block(at(dx + 1.02, floor + 0.71, -7.15), { x: 0.12, y: 1.42, z: 1.5 }, dark_wood),
 			],
-			hanging_lamp(at(dx, 0.0, -3.15), { shade: { r: 0.45, g: 0.28, b: 0.1 }, width: 0.34, bulb: 2.2 }),
+			hanging_lamp(at(dx, 0.0, -7.15), { shade: { r: 0.45, g: 0.28, b: 0.1 }, width: 0.34, bulb: 2.2 }),
+		]),
+	),
+)
+
+## The small round tables that crowd the floor between the bar and the
+## booths, either side of the walk: (dx, dz).
+table_places : List((F32, F32))
+table_places = [(9.8, 3.0), (10.6, -3.0), (14.5, 2.8), (18.5, -3.2), (21.5, 2.7), (25.0, -3.6), (29.0, -4.8)]
+
+## Each small table: a round top, a stem and a foot, two stools, a mug and
+## a candle.
+tables : List(Vocabulary.Draw)
+tables = List.join(
+	table_places.map_with_index(
+		|(dx, dz), i| List.join([
+			[
+				piece(Cylinder, at(dx, floor + 0.74, dz), { x: 0.8, y: 0.05, z: 0.8 }, Quat.identity, wood),
+				piece(Cylinder, at(dx, floor + 0.37, dz), { x: 0.08, y: 0.72, z: 0.08 }, Quat.identity, dark_wood),
+				piece(Cylinder, at(dx, floor + 0.02, dz), { x: 0.45, y: 0.04, z: 0.45 }, Quat.identity, dark_wood),
+				{ ..piece(Cylinder, at(dx + 0.15 - 0.1 * (i % 3).to_f32(), floor + 0.83, dz + 0.12), { x: 0.09, y: 0.13, z: 0.09 }, Quat.identity, amber), material: glossy },
+				lamp_glow(Sphere, at(dx - 0.1, floor + 0.84, dz - 0.1), { x: 0.05, y: 0.08, z: 0.05 }, Quat.identity, scale(warm, 1.6)),
+			],
+			stool(at(dx - 0.65, floor, dz), 0.5, 0.34),
+			stool(at(dx + 0.65, floor, dz), 0.5, 0.34),
 		]),
 	),
 )
 
 ## The back of the room: the pool table, its balls and its long green lamp,
-## the jukebox in the corner, and the card table.
+## the jukebox in the corner, and the card table near the doors with its
+## players' hands and their stools.
 back_of_room : List(Vocabulary.Draw)
 back_of_room = {
+	ball = |dx, dz, colour| { ..piece(Sphere, at(dx, floor + 0.83, dz), { x: 0.06, y: 0.06, z: 0.06 }, Quat.identity, colour), material: glossy }
 	pool = [
-		block(at(9.9, floor + 0.38, -0.2), { x: 1.25, y: 0.76, z: 2.35 }, dark_wood),
-		{ ..block(at(9.9, floor + 0.78, -0.2), { x: 1.05, y: 0.04, z: 2.15 }, { r: 0.03, g: 0.25, b: 0.08 }), material: { ..Material.default, properties: [Roughness(0.9)] } },
-		{ ..piece(Sphere, at(9.7, floor + 0.83, -0.7), { x: 0.06, y: 0.06, z: 0.06 }, Quat.identity, { r: 0.9, g: 0.88, b: 0.8 }), material: glossy },
-		{ ..piece(Sphere, at(10.1, floor + 0.83, -0.5), { x: 0.06, y: 0.06, z: 0.06 }, Quat.identity, { r: 0.6, g: 0.05, b: 0.04 }), material: glossy },
-		{ ..piece(Sphere, at(9.95, floor + 0.83, 0.3), { x: 0.06, y: 0.06, z: 0.06 }, Quat.identity, { r: 0.7, g: 0.55, b: 0.05 }), material: glossy },
-		{ ..piece(Sphere, at(9.8, floor + 0.83, 0.5), { x: 0.06, y: 0.06, z: 0.06 }, Quat.identity, { r: 0.03, g: 0.03, b: 0.03 }), material: glossy },
-		no_shadow(block(at(9.9, 1.95, -0.2), { x: 0.42, y: 0.2, z: 1.6 }, { r: 0.04, g: 0.2, b: 0.06 })),
-		lamp_glow(Cube, at(9.9, 1.845, -0.2), { x: 0.34, y: 0.02, z: 1.5 }, Quat.identity, { r: 2.6, g: 2.3, b: 1.6 }),
-		no_shadow(block(at(9.9, 2.83, -0.8), { x: 0.02, y: 1.55, z: 0.02 }, { r: 0.05, g: 0.05, b: 0.05 })),
-		no_shadow(block(at(9.9, 2.83, 0.4), { x: 0.02, y: 1.55, z: 0.02 }, { r: 0.05, g: 0.05, b: 0.05 })),
+		block(at(31.0, floor + 0.38, 0.0), { x: 1.25, y: 0.76, z: 2.35 }, dark_wood),
+		{ ..block(at(31.0, floor + 0.78, 0.0), { x: 1.05, y: 0.04, z: 2.15 }, { r: 0.03, g: 0.25, b: 0.08 }), material: { ..Material.default, properties: [Roughness(0.9)] } },
+		ball(31.05, -0.45, { r: 0.9, g: 0.88, b: 0.8 }),
+		ball(31.2, 0.3, { r: 0.6, g: 0.05, b: 0.04 }),
+		ball(30.85, 0.5, { r: 0.7, g: 0.55, b: 0.05 }),
+		ball(31.0, 0.7, { r: 0.03, g: 0.03, b: 0.03 }),
+		ball(31.3, 0.85, { r: 0.1, g: 0.15, b: 0.6 }),
+		no_shadow(block(at(31.0, 1.95, 0.0), { x: 0.42, y: 0.2, z: 1.6 }, { r: 0.04, g: 0.2, b: 0.06 })),
+		lamp_glow(Cube, at(31.0, 1.845, 0.0), { x: 0.34, y: 0.02, z: 1.5 }, Quat.identity, { r: 2.6, g: 2.3, b: 1.6 }),
+		no_shadow(block(at(31.0, 2.83, -0.6), { x: 0.02, y: 1.55, z: 0.02 }, { r: 0.05, g: 0.05, b: 0.05 })),
+		no_shadow(block(at(31.0, 2.83, 0.6), { x: 0.02, y: 1.55, z: 0.02 }, { r: 0.05, g: 0.05, b: 0.05 })),
 	]
 	jukebox = [
-		block(at(11.45, floor + 0.7, -3.35), { x: 0.5, y: 1.4, z: 0.85 }, { r: 0.3, g: 0.12, b: 0.06 }),
-		lamp_glow(Cube, at(11.18, floor + 0.75, -3.35), { x: 0.04, y: 0.75, z: 0.6 }, Quat.identity, { r: 2.2, g: 0.7, b: 0.5 }),
-		lamp_glow(Cylinder, at(11.45, floor + 1.4, -3.35), { x: 0.85, y: 0.5, z: 0.85 }, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, { x: 1.0, y: 0.0, z: 0.0 }), { r: 1.4, g: 0.5, b: 0.25 }),
+		block(at(35.45, floor + 0.7, -7.35), { x: 0.5, y: 1.4, z: 0.85 }, { r: 0.3, g: 0.12, b: 0.06 }),
+		lamp_glow(Cube, at(35.18, floor + 0.75, -7.35), { x: 0.04, y: 0.75, z: 0.6 }, Quat.identity, { r: 2.2, g: 0.7, b: 0.5 }),
+		lamp_glow(Cylinder, at(35.45, floor + 1.4, -7.35), { x: 0.85, y: 0.5, z: 0.85 }, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, { x: 1.0, y: 0.0, z: 0.0 }), { r: 1.4, g: 0.5, b: 0.25 }),
 	]
 	card = { r: 0.85, g: 0.82, b: 0.75 }
-	cards = [
-		piece(Cylinder, at(5.6, floor + 0.74, -1.0), { x: 1.1, y: 0.05, z: 1.1 }, Quat.identity, { r: 0.05, g: 0.2, b: 0.08 }),
-		piece(Cylinder, at(5.6, floor + 0.37, -1.0), { x: 0.1, y: 0.72, z: 0.1 }, Quat.identity, dark_wood),
-		piece(Cylinder, at(5.6, floor + 0.02, -1.0), { x: 0.55, y: 0.04, z: 0.55 }, Quat.identity, dark_wood),
-		# Each player's hand face down in front of it, and the pot.
-		block(at(5.6, floor + 0.77, -1.45), { x: 0.07, y: 0.01, z: 0.1 }, card),
-		block(at(5.25, floor + 0.77, -0.75), { x: 0.1, y: 0.01, z: 0.07 }, card),
-		block(at(5.8, floor + 0.77, -0.65), { x: 0.1, y: 0.01, z: 0.07 }, card),
-		block(at(5.99, floor + 0.77, -1.1), { x: 0.1, y: 0.01, z: 0.07 }, card),
-		block(at(5.6, floor + 0.77, -1.0), { x: 0.08, y: 0.03, z: 0.11 }, { r: 0.6, g: 0.1, b: 0.08 }),
-	]
-	seats = List.join([late_seat, tall_seat, squat_seat, domed_seat].map(|seat| stool(seat, 0.5)))
+	cards = List.join([
+		[
+			piece(Cylinder, Vec3.add(card_table, { x: 0.0, y: 0.74, z: 0.0 }), { x: 1.1, y: 0.05, z: 1.1 }, Quat.identity, { r: 0.05, g: 0.2, b: 0.08 }),
+			piece(Cylinder, Vec3.add(card_table, { x: 0.0, y: 0.37, z: 0.0 }), { x: 0.1, y: 0.72, z: 0.1 }, Quat.identity, dark_wood),
+			piece(Cylinder, Vec3.add(card_table, { x: 0.0, y: 0.02, z: 0.0 }), { x: 0.55, y: 0.04, z: 0.55 }, Quat.identity, dark_wood),
+			# The pot.
+			block(Vec3.add(card_table, { x: 0.0, y: 0.77, z: 0.0 }), { x: 0.08, y: 0.03, z: 0.11 }, { r: 0.6, g: 0.1, b: 0.08 }),
+		],
+		# Each player's hand face down in front of it.
+		[late_seat, tall_seat, squat_seat, domed_seat].map(|seat| block(Vec3.add(Vec3.lerp(card_table, seat, 0.5), { x: 0.0, y: 0.77, z: 0.0 }), { x: 0.09, y: 0.01, z: 0.09 }, card)),
+		hanging_lamp(card_table, { shade: { r: 0.45, g: 0.28, b: 0.1 }, width: 0.42, bulb: 2.2 }),
+	])
+	seats = List.join([
+		stool(late_seat, 0.7, 0.55),
+		List.join([tall_seat, squat_seat, domed_seat].map(|seat| stool(seat, 0.5, 0.36))),
+	])
 	List.join([pool, jukebox, cards, seats])
 }
 
-## Where the four card players sit, round the card table, each 0.85 m from
-## its middle. The late model sits on the booths' side, facing the bar's wall,
-## so the doors lie about 68 degrees to its left: from the doorway it shows
-## in profile, and a turn of its head toward the doors (Quat.from_yaw of
-## about 1.19 in its frame) reads as a turn. The tall robot sits round the
-## far side from it, the domed robot toward the bar, and the squat robot
-## where it sat, the side toward the doors left open.
+## The card table, near the doors on the booths' side of the walk, and
+## where its four players sit round it. The late model sits on the side
+## away from the doors, facing into the room, so from the doorway it shows
+## about in profile (the doors lie about 70 degrees to its left); being
+## bigger, it sits a little farther out. The others sit at the quarters.
+card_table : Vocabulary.Vec3
+card_table = at(5.0, floor, -2.5)
+
+## From the table's middle toward the late model, and a quarter turn from
+## that.
+late_side : Vocabulary.Vec3
+late_side = Vec3.normalize({ x: 0.52, y: 0.0, z: -0.85 })
+
+quarter_side : Vocabulary.Vec3
+quarter_side = { x: 0.0 - late_side.z, y: 0.0, z: late_side.x }
+
 late_seat : Vocabulary.Vec3
-late_seat = at(5.6, floor, -1.85)
+late_seat = Vec3.add(card_table, Vec3.scale(late_side, 1.05))
 
 tall_seat : Vocabulary.Vec3
-tall_seat = at(6.42, floor, -1.22)
+tall_seat = Vec3.add(card_table, Vec3.scale(quarter_side, 0.85))
 
 squat_seat : Vocabulary.Vec3
-squat_seat = at(4.85, floor, -0.45)
+squat_seat = Vec3.add(card_table, Vec3.scale(quarter_side, -0.85))
 
 domed_seat : Vocabulary.Vec3
-domed_seat = at(6.03, floor, -0.26)
+domed_seat = Vec3.add(card_table, Vec3.scale(late_side, -0.85))
 
-card_table : Vocabulary.Vec3
-card_table = at(5.6, floor, -1.0)
-
-## The cast, standing still: Rivet at the bar, the four card players, the
-## prospector, the zebra and the stranger. (The barkeep is Kangaroo.roc's.)
-cast : Assets.Ids -> List(Vocabulary.Draw)
-cast = |ids| {
-	List.join([rivet, late_model(late_seat, 0.0), tall_robot(tall_seat), squat_robot(squat_seat), domed_robot(domed_seat), prospector, zebra(ids), stranger])
+## The cast: Rivet at the bar, the four card players, the prospector, the
+## zebra, the stranger and the two pool players. (The barkeep is
+## Kangaroo.roc's.)
+cast : Assets.Ids, { share : F32, yaw : F32, pitch : F32 } -> List(Vocabulary.Draw)
+cast = |ids, look| {
+	List.join([rivet, late_model(look), tall_robot(tall_seat), squat_robot(squat_seat), domed_robot(domed_seat), prospector, zebra(ids), stranger, pool_players])
 }
 
 ## The figure's frame for a card player: on its stool, facing the table.
 facing_table : Vocabulary.Vec3 -> Vocabulary.Vec3
 facing_table = |seat| Vec3.sub(card_table, seat)
 
+## The late model's size against the other figures, its frame at its seat,
+## the top of its neck in that frame (before it is grown), and how far its
+## head tips down at the cards.
+late_size : F32
+late_size = 1.42
+
+late_frame : Quat.Quat
+late_frame = facing_turn(facing_table(late_seat))
+
+late_neck : Vocabulary.Vec3
+late_neck = { x: 0.0, y: 1.31, z: -0.03 }
+
+cards_pitch : F32
+cards_pitch = 0.3
+
 ## The late model: a newer robot than the other three, and the room's jaded,
-## suspicious one. A humanoid build in smooth dark gunmetal: a capsule of a
-## torso on a rounded pelvis, cylinders for the upper and lower arms and
-## legs, ball joints at the shoulders, elbows and knees, forearms on the
-## table, and a head on a neck with a dark visor and two narrow cold eyes
-## slanted into a scowl. The head is built round the top of its neck,
-## tipped down at the cards and turned `turn` radians from the table toward
-## its left (toward the doors, from its seat); it sits still at 0 this
-## round.
-late_model : Vocabulary.Vec3, F32 -> List(Vocabulary.Draw)
-late_model = |seat, turn| {
+## suspicious one, built big, about 1.4 times a man, and broad in the
+## shoulders, filling its side of the card table. A humanoid build in smooth
+## dark gunmetal: a capsule of a torso on a rounded pelvis, heavy rounded
+## shoulders, cylinders for the upper and lower arms and legs, ball joints
+## at the elbows and knees, forearms on the table, and a head on a neck with
+## a dark visor and two narrow cold eyes slanted into a scowl. The head is
+## built round the top of its neck and turned and tilted by `look`
+## (Roost.late_look), its eyes brighter as it stares.
+late_model : { share : F32, yaw : F32, pitch : F32 } -> List(Vocabulary.Draw)
+late_model = |look| {
 	gunmetal = { r: 0.2, g: 0.21, b: 0.24 }
 	joint = { r: 0.05, g: 0.05, b: 0.06 }
 	sleek = { ..Material.default, properties: [Metallic(0.9), Roughness(0.24)] }
@@ -401,43 +546,42 @@ late_model = |seat, turn| {
 	# shadow worth its triangles.
 	ball = |pos, size| no_shadow({ ..piece(Sphere, pos, { x: size, y: size, z: size }, Quat.identity, joint), material: satin })
 	limb = |a, b, width| { ..rod(Cylinder, a, b, width, gunmetal), material: sleek }
-	shoulder = |side| { x: 0.2 * side, y: 1.13, z: -0.03 }
-	elbow = |side| { x: 0.23 * side, y: 0.86, z: 0.14 }
-	wrist = |side| { x: 0.12 * side, y: 0.83, z: 0.42 }
-	hip = |side| { x: 0.1 * side, y: 0.6, z: 0.0 }
-	knee = |side| { x: 0.11 * side, y: 0.6, z: 0.42 }
-	ankle = |side| { x: 0.11 * side, y: 0.08, z: 0.43 }
+	shoulder = |side| { x: 0.25 * side, y: 1.13, z: -0.03 }
+	elbow = |side| { x: 0.3 * side, y: 0.78, z: 0.12 }
+	wrist = |side| { x: 0.14 * side, y: 0.58, z: 0.47 }
+	hip = |side| { x: 0.11 * side, y: 0.6, z: 0.0 }
+	knee = |side| { x: 0.13 * side, y: 0.6, z: 0.4 }
+	ankle = |side| { x: 0.13 * side, y: 0.08, z: 0.43 }
 	arm = |side| [
-		ball(shoulder(side), 0.1),
-		limb(shoulder(side), elbow(side), 0.075),
-		ball(elbow(side), 0.085),
-		limb(elbow(side), wrist(side), 0.065),
-		no_shadow({ ..piece(Sphere, Vec3.add(wrist(side), { x: -0.02 * side, y: -0.01, z: 0.05 }), { x: 0.07, y: 0.05, z: 0.1 }, Quat.identity, gunmetal), material: sleek }),
+		{ ..piece(Sphere, shoulder(side), { x: 0.17, y: 0.15, z: 0.17 }, Quat.identity, gunmetal), material: sleek },
+		limb(shoulder(side), elbow(side), 0.09),
+		ball(elbow(side), 0.1),
+		limb(elbow(side), wrist(side), 0.08),
+		no_shadow({ ..piece(Sphere, Vec3.add(wrist(side), { x: -0.02 * side, y: -0.01, z: 0.05 }), { x: 0.08, y: 0.06, z: 0.11 }, Quat.identity, gunmetal), material: sleek }),
 	]
 	leg = |side| [
-		limb(hip(side), knee(side), 0.11),
-		ball(knee(side), 0.11),
-		limb(knee(side), ankle(side), 0.085),
-		no_shadow({ ..piece(Sphere, Vec3.add(ankle(side), { x: 0.0, y: -0.04, z: 0.06 }), { x: 0.1, y: 0.06, z: 0.2 }, Quat.identity, gunmetal), material: sleek }),
+		limb(hip(side), knee(side), 0.12),
+		ball(knee(side), 0.12),
+		limb(knee(side), ankle(side), 0.095),
+		no_shadow({ ..piece(Sphere, Vec3.add(ankle(side), { x: 0.0, y: -0.04, z: 0.06 }), { x: 0.11, y: 0.06, z: 0.21 }, Quat.identity, gunmetal), material: sleek }),
 	]
 	body = [
-		{ ..piece(Sphere, { x: 0.0, y: 0.64, z: -0.02 }, { x: 0.34, y: 0.18, z: 0.26 }, Quat.identity, gunmetal), material: sleek },
-		{ ..piece(Cylinder, { x: 0.0, y: 0.92, z: -0.03 }, { x: 0.3, y: 0.42, z: 0.22 }, Quat.identity, gunmetal), material: sleek },
-		{ ..piece(Sphere, { x: 0.0, y: 1.13, z: -0.03 }, { x: 0.3, y: 0.16, z: 0.22 }, Quat.identity, gunmetal), material: sleek },
-		{ ..piece(Cylinder, { x: 0.0, y: 1.25, z: -0.03 }, { x: 0.07, y: 0.14, z: 0.07 }, Quat.identity, joint), material: satin },
+		{ ..piece(Sphere, { x: 0.0, y: 0.64, z: -0.02 }, { x: 0.38, y: 0.18, z: 0.28 }, Quat.identity, gunmetal), material: sleek },
+		{ ..piece(Cylinder, { x: 0.0, y: 0.92, z: -0.03 }, { x: 0.4, y: 0.42, z: 0.26 }, Quat.identity, gunmetal), material: sleek },
+		{ ..piece(Sphere, { x: 0.0, y: 1.13, z: -0.03 }, { x: 0.46, y: 0.18, z: 0.26 }, Quat.identity, gunmetal), material: sleek },
+		{ ..piece(Cylinder, { x: 0.0, y: 1.25, z: -0.03 }, { x: 0.08, y: 0.14, z: 0.08 }, Quat.identity, joint), material: satin },
 	]
 	# The head in its own frame, the top of the neck at its origin.
-	eye_glow = { r: 1.7, g: 2.1, b: 3.0 }
+	eye_glow = scale({ r: 1.7, g: 2.1, b: 3.0 }, 1.0 + 2.5 * look.share)
 	head = [
 		{ ..piece(Sphere, { x: 0.0, y: 0.14, z: 0.0 }, { x: 0.2, y: 0.25, z: 0.22 }, Quat.identity, gunmetal), material: sleek },
 		no_shadow({ ..piece(Sphere, { x: 0.0, y: 0.16, z: 0.045 }, { x: 0.18, y: 0.075, z: 0.16 }, Quat.identity, { r: 0.01, g: 0.01, b: 0.012 }), material: glossy }),
-		lamp_glow(Cube, { x: 0.04, y: 0.163, z: 0.118 }, { x: 0.045, y: 0.011, z: 0.01 }, Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, 0.22), eye_glow),
-		lamp_glow(Cube, { x: -0.04, y: 0.163, z: 0.118 }, { x: 0.045, y: 0.011, z: 0.01 }, Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, -0.22), eye_glow),
+		lamp_glow(Cube, { x: 0.042, y: 0.163, z: 0.118 }, { x: 0.052, y: 0.014, z: 0.01 }, Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, 0.22), eye_glow),
+		lamp_glow(Cube, { x: -0.042, y: 0.163, z: 0.118 }, { x: 0.052, y: 0.014, z: 0.01 }, Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, -0.22), eye_glow),
 	]
-	neck_top = { x: 0.0, y: 1.31, z: -0.03 }
-	tilt = Quat.mul(Quat.from_yaw(turn), Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, 0.25))
-	turned = head.map(|draw| { ..draw, pos: Vec3.add(neck_top, Quat.rotate(draw.pos, tilt)), rot: Quat.mul(tilt, draw.rot) })
-	figure(seat, facing_table(seat), List.join([body, arm(1.0), arm(-1.0), leg(1.0), leg(-1.0), turned]))
+	tilt = Quat.mul(Quat.from_yaw(look.yaw), Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, look.pitch))
+	turned = placed(late_neck, tilt, head)
+	placed(late_seat, late_frame, grown(late_size, List.join([body, arm(1.0), arm(-1.0), leg(1.0), leg(-1.0), turned])))
 }
 
 ## A tall, thin robot: a slab of a body, a small head with a cyan visor, and
@@ -530,7 +674,7 @@ rivet = {
 		].map(|draw| { ..draw, material: metal }),
 		[lamp_glow(Cube, { x: 0.0, y: 1.69, z: 0.17 }, { x: 0.11, y: 0.08, z: 0.03 }, Quat.identity, { r: 4.0, g: 1.3, b: 0.25 })],
 	])
-	figure(at(3.0, floor, 1.85), { x: -1.0, y: 0.0, z: 0.6 }, parts)
+	figure(at(5.0, floor, 5.85), { x: -1.0, y: 0.0, z: 0.6 }, parts)
 }
 
 ## The prospector, asleep on the far bench of the first booth, facing the
@@ -542,13 +686,13 @@ prospector = {
 	hat = { r: 0.2, g: 0.14, b: 0.08 }
 	tip = Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, 0.35)
 	figure(
-		at(2.82, floor, -3.15),
+		at(3.82, floor, -7.15),
 		{ x: 1.0, y: 0.0, z: 0.0 },
 		[
 			piece(Cube, { x: 0.0, y: 0.75, z: -0.02 }, { x: 0.42, y: 0.55, z: 0.26 }, Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, 0.15), coat),
 			block({ x: 0.0, y: 0.5, z: 0.25 }, { x: 0.36, y: 0.14, z: 0.45 }, { r: 0.18, g: 0.15, b: 0.12 }),
 			block({ x: 0.0, y: 0.72, z: 0.15 }, { x: 0.4, y: 0.1, z: 0.14 }, coat),
-			piece(Sphere, { x: 0.0, y: 1.15, z: 0.06 }, { x: 0.24, y: 0.27, z: 0.24 }, Quat.identity, { r: 0.55, g: 0.38, b: 0.28 }),
+			piece(Sphere, { x: 0.0, y: 1.15, z: 0.06 }, { x: 0.24, y: 0.27, z: 0.24 }, Quat.identity, skin),
 			piece(Sphere, { x: 0.0, y: 1.02, z: 0.14 }, { x: 0.2, y: 0.3, z: 0.12 }, Quat.identity, { r: 0.55, g: 0.53, b: 0.5 }),
 			piece(Cylinder, { x: 0.0, y: 1.27, z: 0.08 }, { x: 0.46, y: 0.03, z: 0.46 }, tip, hat),
 			piece(Cylinder, { x: 0.0, y: 1.35, z: 0.05 }, { x: 0.24, y: 0.16, z: 0.24 }, tip, hat),
@@ -556,15 +700,16 @@ prospector = {
 	)
 }
 
-## The zebra from the road, at the pool table in a red waistcoat, standing
-## in its Idle clip with a cue propped at its shoulder.
+## The zebra from the road, in a red waistcoat, standing at the bar in its
+## Idle clip, side on to the counter and facing the doors, a mug on the
+## counter by its shoulder.
 zebra : Assets.Ids -> List(Vocabulary.Draw)
 zebra = |ids| {
-	stands = at(9.9, floor, 1.9)
+	stands = at(12.8, floor, 5.45)
 	[
 		{ ..Draw.default, mesh: ids.zebra, pos: stands, rot: Quat.from_yaw(1.5707964), scale: { x: 0.22, y: 0.22, z: 0.22 }, pose: Pose.still(ids.zebra_idle, 0.0) },
 		block(Vec3.add(stands, { x: 0.25, y: 0.95, z: 0.0 }), { x: 0.55, y: 0.42, z: 0.48 }, { r: 0.4, g: 0.05, b: 0.06 }),
-		rod(Cylinder, Vec3.add(stands, { x: 0.75, y: 0.02, z: -0.4 }), Vec3.add(stands, { x: 0.55, y: 1.45, z: -0.25 }), 0.035, { r: 0.55, g: 0.4, b: 0.22 }),
+		{ ..piece(Cylinder, at(12.4, floor + 1.23, 6.35), { x: 0.1, y: 0.15, z: 0.1 }, Quat.identity, amber), material: glossy },
 	]
 }
 
@@ -575,7 +720,7 @@ stranger : List(Vocabulary.Draw)
 stranger = {
 	cloak = { r: 0.07, g: 0.07, b: 0.08 }
 	figure(
-		at(7.62, floor, -3.15),
+		at(23.82, floor, -7.15),
 		{ x: 1.0, y: 0.0, z: 0.0 },
 		[
 			piece(Cylinder, { x: 0.0, y: 0.8, z: 0.0 }, { x: 0.48, y: 0.72, z: 0.4 }, Quat.identity, cloak),
@@ -588,20 +733,108 @@ stranger = {
 	)
 }
 
-## The room's point lights: the bar lamp's pool, the neon's blue spill, a
-## pool under each booth's lamp (the far booth's dimmer, for the stranger),
-## two under the pool table's long lamp, and the jukebox's glow.
+## Two humans at the pool table, standing still for now: one bent low over
+## the table's near end, taking a shot down its length, his bridge hand on
+## the cloth; the other at the far corner in a hat, waiting his turn with
+## his cue upright.
+pool_players : List(Vocabulary.Draw)
+pool_players = {
+	trousers = { r: 0.12, g: 0.11, b: 0.12 }
+	shirt = { r: 0.55, g: 0.5, b: 0.42 }
+	vest = { r: 0.18, g: 0.2, b: 0.26 }
+	cue = { r: 0.55, g: 0.4, b: 0.22 }
+	limb = |a, b, width, colour| rod(Cylinder, a, b, width, colour)
+	# Bent over: the torso leans 1.14 radians forward from the hips.
+	lean = 1.14
+	along = { x: 0.0, y: lean.cos(), z: lean.sin() }
+	hips = { x: 0.0, y: 0.92, z: -0.1 }
+	shooter = [
+		limb(Vec3.add(hips, { x: 0.11, y: 0.0, z: 0.0 }), { x: 0.15, y: 0.05, z: 0.0 }, 0.13, trousers),
+		limb(Vec3.add(hips, { x: -0.11, y: 0.0, z: 0.0 }), { x: -0.17, y: 0.05, z: 0.08 }, 0.13, trousers),
+		piece(Cube, Vec3.add(hips, Vec3.scale(along, 0.3)), { x: 0.4, y: 0.6, z: 0.24 }, Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, lean), shirt),
+		piece(Sphere, Vec3.add(hips, Vec3.add(Vec3.scale(along, 0.72), { x: 0.0, y: 0.06, z: 0.0 })), { x: 0.21, y: 0.24, z: 0.23 }, Quat.identity, skin),
+		piece(Cylinder, Vec3.add(hips, Vec3.add(Vec3.scale(along, 0.72), { x: 0.0, y: 0.17, z: -0.02 })), { x: 0.23, y: 0.06, z: 0.25 }, Quat.identity, { r: 0.25, g: 0.22, b: 0.2 }),
+		# The bridge arm out along the table, and the cue arm drawn back.
+		limb(Vec3.add(hips, Vec3.add(Vec3.scale(along, 0.55), { x: -0.2, y: 0.0, z: 0.0 })), { x: -0.06, y: 0.8, z: 0.98 }, 0.08, shirt),
+		limb(Vec3.add(hips, Vec3.add(Vec3.scale(along, 0.55), { x: 0.2, y: 0.0, z: 0.0 })), { x: 0.24, y: 0.86, z: 0.22 }, 0.08, shirt),
+		limb({ x: 0.24, y: 0.86, z: 0.22 }, { x: 0.1, y: 0.93, z: 0.0 }, 0.07, shirt),
+		limb({ x: 0.11, y: 0.95, z: -0.35 }, { x: -0.03, y: 0.82, z: 1.3 }, 0.03, cue),
+	]
+	waiting = [
+		limb({ x: 0.11, y: 0.9, z: 0.0 }, { x: 0.13, y: 0.05, z: 0.0 }, 0.13, trousers),
+		limb({ x: -0.11, y: 0.9, z: 0.0 }, { x: -0.13, y: 0.05, z: 0.02 }, 0.13, trousers),
+		block({ x: 0.0, y: 1.2, z: 0.0 }, { x: 0.42, y: 0.62, z: 0.24 }, vest),
+		piece(Sphere, { x: 0.0, y: 1.66, z: 0.0 }, { x: 0.21, y: 0.25, z: 0.22 }, Quat.identity, skin),
+		piece(Cylinder, { x: 0.0, y: 1.79, z: 0.0 }, { x: 0.42, y: 0.03, z: 0.42 }, Quat.identity, { r: 0.22, g: 0.16, b: 0.1 }),
+		piece(Cylinder, { x: 0.0, y: 1.87, z: 0.0 }, { x: 0.23, y: 0.15, z: 0.23 }, Quat.identity, { r: 0.22, g: 0.16, b: 0.1 }),
+		limb({ x: 0.23, y: 1.45, z: 0.0 }, { x: 0.27, y: 1.08, z: 0.16 }, 0.08, shirt),
+		limb({ x: -0.23, y: 1.45, z: 0.0 }, { x: -0.27, y: 0.95, z: 0.02 }, 0.08, shirt),
+		limb({ x: 0.3, y: 0.02, z: 0.2 }, { x: 0.26, y: 1.55, z: 0.15 }, 0.03, cue),
+	]
+	List.join([
+		figure(at(31.05, floor, -1.55), { x: 0.0, y: 0.0, z: 1.0 }, shooter),
+		figure(at(32.4, floor, 1.6), Vec3.sub(at(31.0, floor, 0.0), at(32.4, floor, 1.6)), waiting),
+	])
+}
+
+## The halos round the lamps: a faint warm glow in the smoke round each
+## bulb over the bar, the booths and the card table, and a long one under
+## the pool table's lamp.
+halos : List(Vocabulary.Draw)
+halos = {
+	halo = |pos, size, alpha| haze(Sphere, pos, size, { r: 1.0, g: 0.62, b: 0.3 }, alpha)
+	round = |dx, dz| halo(at(dx, 2.66, dz), { x: 1.3, y: 1.3, z: 1.3 }, 0.04)
+	List.join([
+		[8.0, 16.0, 24.0].map(|dx| round(dx, 6.5)),
+		booth_places.map(|dx| round(dx, -7.15)),
+		[halo(Vec3.add(card_table, { x: 0.0, y: 2.66, z: 0.0 }), { x: 1.3, y: 1.3, z: 1.3 }, 0.04), halo(at(31.0, 1.8, 0.0), { x: 1.1, y: 0.7, z: 2.4 }, 0.04)],
+	])
+}
+
+## The smoke: three faint sheets hanging one over another under the
+## ceiling, so the haze thickens toward it, each rising and sinking a little
+## on the walk's clock; and four banks hung across the hall above head
+## height, each two sheets deep, its lower one the fainter, drifting slowly
+## down the hall and back. They are large, very faint see-through boxes, lit
+## by nothing, the colour of the lamplit smoke, each reaching from wall to
+## wall so no edge shows but a bank's soft lower one; the walker passes
+## under the banks and never through one.
+smoke : F32 -> List(Vocabulary.Draw)
+smoke = |seconds| {
+	colour = { r: 0.24, g: 0.17, b: 0.11 }
+	drift = |phase, reach| reach * (seconds * 0.06 + phase).sin()
+	across = 2.0 * half_width - 0.2
+	sheets = [(2.7, 0.05, 0.0), (3.05, 0.06, 2.1), (3.4, 0.07, 4.2)].map(
+		|(y, alpha, phase)| haze(Cube, at(depth / 2.0, y + drift(phase, 0.1), 0.0), { x: depth - 0.2, y: 0.02, z: across }, colour, alpha),
+	)
+	banks = List.join(
+		[(7.5, 0.5), (14.0, 1.7), (20.5, 2.9), (27.5, 4.1)].map(
+			|(dx, phase)| [
+				haze(Cube, at(dx + drift(phase, 0.8), 3.0, 0.0), { x: 0.02, y: 1.2, z: across }, colour, 0.05),
+				haze(Cube, at(dx + 0.6 + drift(phase + 1.3, 0.8), 2.8, 0.0), { x: 0.02, y: 1.6, z: across }, colour, 0.03),
+			],
+		),
+	)
+	List.join([sheets, banks])
+}
+
+## The room's point lights: a pool under each of the bar's three lamps, the
+## neon's blue spill behind the barkeep, a pool under each booth's lamp (the
+## far booth's dimmer, for the stranger), the card table's lamp, a candle's
+## glow on each small table, two under the pool table's long lamp, and the
+## jukebox's glow. The front corners and the far end have none, so they
+## sink into the smoke.
 lights : List(Vocabulary.Node)
 lights = List.join([
+	[8.0, 16.0, 24.0].map(|dx| Light(Light.point(at(dx, 2.55, 6.4), scale(warm, 1.8), 5.0))),
+	[Light(Light.point(at(26.6, 2.45, 7.4), scale(neon, 0.45), 3.5))],
+	booth_places.map_with_index(|dx, i| Light(Light.point(at(dx, 2.4, -7.0), scale(warm, if (i + 1 == booth_places.len()) 0.7 else 1.2), 3.4))),
+	[Light(Light.point(Vec3.add(card_table, { x: 0.0, y: 2.3, z: 0.0 }), scale(warm, 1.5), 3.8))],
+	table_places.map(|(dx, dz)| Light(Light.point(at(dx - 0.1, floor + 1.0, dz - 0.1), scale(warm, 0.3), 2.0))),
 	[
-		Light(Light.point(at(4.0, 2.55, 2.4), scale(warm, 1.8), 5.0)),
-		Light(Light.point(at(3.2, 2.45, 3.4), scale(neon, 0.45), 3.5)),
-	],
-	booth_places.map_with_index(|dx, i| Light(Light.point(at(dx, 2.4, -3.0), scale(warm, if (i == 2) 0.7 else 1.2), 3.4))),
-	[
-		Light(Light.point(at(9.9, 1.7, -0.7), { r: 1.6, g: 1.45, b: 1.0 }, 2.8)),
-		Light(Light.point(at(9.9, 1.7, 0.3), { r: 1.6, g: 1.45, b: 1.0 }, 2.8)),
-		Light(Light.point(at(10.9, 1.2, -3.3), { r: 1.5, g: 0.45, b: 0.8 }, 2.6)),
+		Light(Light.point(at(31.0, 1.7, -0.5), { r: 1.6, g: 1.45, b: 1.0 }, 2.8)),
+		Light(Light.point(at(31.0, 1.7, 0.5), { r: 1.6, g: 1.45, b: 1.0 }, 2.8)),
+		Light(Light.point(at(34.9, 1.2, -7.3), { r: 1.5, g: 0.45, b: 0.8 }, 2.6)),
 	],
 ])
 
@@ -617,20 +850,54 @@ smooth = |t| {
 	c * c * (3.0 - 2.0 * c)
 }
 
+## An ease for a deliberate turn: slow to start, slow to stop, from 0 to 1.
+ease : F32 -> F32
+ease = |t| {
+	c = F32.max(0.0, F32.min(1.0, t))
+	c * c * c * (c * (c * 6.0 - 15.0) + 10.0)
+}
+
 expect Roost.indoors(at(-1.0, 1.9, 0.0)) == 0.0 and Roost.indoors(at(3.0, 1.9, 0.0)) == 1.0
 
-# The room's draws fit between 600 and the inside sign's 900.
+# The room's draws fit between its first id and the road's grass.
 expect {
-	nodes = Roost.nodes(Assets.unloaded, { seconds: 0.0, moment: Daylight.moment_at(1.0), doors: 0.0 })
+	nodes = Roost.nodes(Assets.unloaded, { seconds: 0.0, moment: Daylight.moment_at(1.0), doors: 0.0, eye: at(1.3, 1.96, 0.4), on_foot: 0.0 })
 	ids = nodes.map(
 		|node| match node {
 			Draw(draw) => draw.id
-			_ => 600
+			_ => first_id
 		},
 	)
-	ids.all(|id| id >= 500) and ids.keep_if(|id| id >= 600 and id < 900).len() < 300
+	ids.all(|id| id >= 300) and ids.keep_if(|id| id >= first_id).len() < 1000
 }
 
 expect Roost.shadow_light(0.0, Bool.True).is_empty() and Roost.shadow_light(1.0, Bool.True).len() == 1
 
-expect Roost.point_lights == 8
+expect Roost.point_lights == 21
+
+# Before the walker comes through the doors, and after the look, the late
+# model looks at its cards.
+expect {
+	eye = at(1.3, 1.96, 0.4)
+	before = Roost.late_look(eye, Roost.look_starts - 1.0)
+	after = Roost.late_look(eye, Roost.look_starts + 2.0)
+	before.share == 0.0 and before.yaw == 0.0 and after.share == 0.0 and after.pitch == cards_pitch
+}
+
+# At the height of the look its head turns well round toward the doors, to
+# its left, and lifts to the walker's eye.
+expect {
+	look = Roost.late_look(at(1.3, 1.96, 0.4), Roost.look_starts + 0.75)
+	look.share == 1.0 and look.yaw > 1.0 and look.yaw < 1.7 and look.pitch < 0.1
+}
+
+# Looked at from the walker's eye at the height of the look, the head's
+# front points back at the eye.
+expect {
+	eye = at(1.3, 1.96, 0.4)
+	look = Roost.late_look(eye, Roost.look_starts + 0.75)
+	turn = Quat.mul(late_frame, Quat.mul(Quat.from_yaw(look.yaw), Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, look.pitch)))
+	front = Quat.rotate({ x: 0.0, y: 0.0, z: 1.0 }, turn)
+	neck = Vec3.add(late_seat, Quat.rotate(Vec3.scale(late_neck, late_size), late_frame))
+	Vec3.dot(front, Vec3.normalize(Vec3.sub(eye, neck))) > 0.99
+}
