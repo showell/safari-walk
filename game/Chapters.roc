@@ -1,10 +1,11 @@
 import Walk
 
-## The walk's chapters, which the keys B, Z, K, A and R jump to and the
+## The walk's chapters, which the keys B, Z, K, D, A and R jump to and the
 ## page's chapter key names. Each starts at a place on the walk's line, in
 ## metres walked (Walk.roc), so its time is those metres over the pace and
 ## the tempo, 7.68 m a second: Begin at 0 s, Zebra and ducks at 4.7 s,
-## Kangaroo at 10.8 s, Approach tavern at 39.1 s and Roo's Roost at 49.5 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
+## Kangaroo at 10.8 s, Dust devil at 17.6 s, Approach tavern at 39.1 s and
+## Roo's Roost at 49.5 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
 ## the same names, to mark the chapter the walk is in, and
 ## scripts/build_web.shale stops when the copy differs.
 Chapters := [].{
@@ -21,6 +22,11 @@ Chapters := [].{
 	## The kangaroo bounding toward the road, its sit and its look.
 	kangaroo : F32
 	kangaroo = 83.0
+
+	## The dust devil rising out on the right as the kangaroo bounds off,
+	## then crossing the road just ahead against the setting sun.
+	dust_devil : F32
+	dust_devil = 135.0
 
 	## In the jeep near the road's end, the tavern and its signs ahead: the
 	## drive on, the turn into the lot and the parking, then the cut to the
@@ -47,7 +53,7 @@ roost_sign = 150.0
 
 expect (Chapters.roost(Bool.True) - Walk.doors_walked).abs() < 0.01
 
-expect Chapters.begin < Chapters.zebra_and_ducks and Chapters.zebra_and_ducks < Chapters.kangaroo and Chapters.kangaroo < Chapters.approach(Bool.True) and Chapters.approach(Bool.True) < Chapters.roost(Bool.True)
+expect Chapters.begin < Chapters.zebra_and_ducks and Chapters.zebra_and_ducks < Chapters.kangaroo and Chapters.kangaroo < Chapters.dust_devil and Chapters.dust_devil < Chapters.approach(Bool.True) and Chapters.approach(Bool.True) < Chapters.roost(Bool.True)
 
 # Approach tavern starts on the road, short of its end, and reaches the
 # doorway in under 13.5 real seconds.

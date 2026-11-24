@@ -4,6 +4,7 @@ import Antialias
 import Assets
 import Chapters
 import Daylight
+import DustDevil
 import Grass
 import Kangaroo
 import Lattice
@@ -47,9 +48,10 @@ launch = |config| {
 	# Two of the Roost's bar lamps cast Spot shadows (Roost.spot_lamps).
 	shadow_spots: 2,
 	shadow_map: 1024,
-	# The walk reads no scene depth or Selection and draws no particles or UI,
-	# so a browser compiles none of their programs before the first frame.
-	programs: { coverage: Bool.False, particles: Bool.False, ui: Bool.False },
+	# The walk reads no scene depth or Selection and draws no UI, so a browser
+	# compiles none of their programs before the first frame. Its particles
+	# are the dust devil's (DustDevil), unless the URL turns them off.
+	programs: { coverage: Bool.False, particles: Switches.from_args(config.args).particles, ui: Bool.False },
 }
 
 init : Vocabulary.Config -> { model : Model, commands : List(Command) }
@@ -69,9 +71,9 @@ start_at = |switches| {
 loaded : Model, Str, Manifest -> Model
 loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manifest) }
 
-## B, Z, K, A and R jump to the start of each chapter (Chapters): the ride's
-## start, the first zebra crossing in front of the duck pond, the kangaroo
-## bounding toward the road, the walk up to the tavern, and the Roost's
+## B, Z, K, D, A and R jump to the start of each chapter (Chapters): the
+## ride's start, the first zebra crossing in front of the duck pond, the
+## kangaroo bounding toward the road, the dust devil, the walk up to the tavern, and the Roost's
 ## doors, on foot (or with `?interior=0`, A and R both, the first sight of
 ## its sign); 5, 6 and 7, the keys they
 ## replace, still jump to the last three. 1, 2 and 3 jump to the first
@@ -98,6 +100,7 @@ step = |model, input, _results, dt| {
 		else if (Key.pressed(input, B)) Chapters.begin
 		else if (Key.pressed(input, Z) or Key.pressed(input, Num5)) Chapters.zebra_and_ducks
 		else if (Key.pressed(input, K) or Key.pressed(input, Num6)) Chapters.kangaroo
+		else if (Key.pressed(input, D)) Chapters.dust_devil
 		else if (Key.pressed(input, A)) Chapters.approach(model.switches.interior)
 		else if (Key.pressed(input, R) or Key.pressed(input, Num7)) Chapters.roost(model.switches.interior)
 		else match moving {
@@ -170,6 +173,12 @@ view = |model| {
 			if (outside and model.switches.kangaroo) Kangaroo.nodes({ walked: along, eye: camera.eye, moment }) else [],
 			if (outside and model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment, hollow: interior }) else [],
 			if (interior) Roost.nodes(model.ids, { seconds: model.seconds, moment, doors: Walk.doors_open(model.walked), eye: camera.eye, since_cut }) else [],
+		]),
+		# The dust devil's dust runs on the walk's clock: still while paused or held.
+		emitters: if (!model.switches.particles) []
+		else List.join([
+			if (outside) DustDevil.emitters({ walked: along, walking: model.walking == Walking and !model.held, eye: camera.eye, moment }) else [],
+			if (Warm.warming(model.seconds, model.held)) [DustDevil.warm(camera.eye)] else [],
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors, focus: { share: focus, distance: Vec3.length(Vec3.sub(Roost.focus_on, camera.eye)) } }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.

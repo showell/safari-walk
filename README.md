@@ -37,6 +37,7 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | B | Begin: jump to the start of the ride |
 | Z | Zebra and ducks: jump to the first zebra crossing in front of the duck pond |
 | K | Kangaroo: jump to the kangaroo bounding toward the road |
+| D | Dust devil: jump to the dust devil rising on the right, before it crosses the road |
 | A | Approach tavern: jump to the road 20 m short of its end, the tavern ahead: the drive on, the turn into the lot, parking and the cut to the porch, about 13 seconds before the doorway (with `?interior=0`, as R) |
 | R | Roo's Roost: jump to the Roost's doors, on foot (with `?interior=0`, to the first sight of the tavern's sign) |
 | C | Hide or show the chapter key (below) |
@@ -46,10 +47,10 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | F | Show or hide the frame readout (below) |
 
 **The chapter key** sits at the picture's top-right corner once the walk
-shows: B Begin, Z Zebra and ducks, K Kangaroo, A Approach tavern, R Roo's
+shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, A Approach tavern, R Roo's
 Roost and C hide this, with the chapter the walk is in marked. The chapters
-start at 0, 36, 83, 300 and 380 m down the walk's line (A and R both 150 m
-with `?interior=0`): 0, 4.7, 10.8, 39.1 and 49.5 s into the ride. `game/Chapters.roc` names them; the page keeps a
+start at 0, 36, 83, 135, 300 and 380 m down the walk's line (A and R both 150 m
+with `?interior=0`): 0, 4.7, 10.8, 17.6, 39.1 and 49.5 s into the ride. `game/Chapters.roc` names them; the page keeps a
 copy, which `scripts/build_web.shale` checks, and marks the last start the
 walk has passed by its own reckoning of the walk's place (the engine's
 clock as the frames and the keys move it, as the console report places its
@@ -96,7 +97,7 @@ to (Rocco passes the URL's query to the game as its `Config.args`):
 `?msaa=4` (4x MSAA in place of the post anti-alias pass, as rounds 1 to 4
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
 all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`, `?pond=0`,
-`?kangaroo=0`, `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
+`?kangaroo=0`, `?particles=0` (the dust devil), `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
 short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 764),
 `?grass=0`, `?shadows=0`, `?bloom=0`, `?towers=0`, `?ground=0` (a plain
 ground in place of the Ground shader), `?skyblend=0` (the afternoon sky
@@ -109,9 +110,11 @@ none of its shader modules or pipelines is made. Rocco itself reads
 `?shadows=0`, `?bloom=0`, `?skinned=0` (the zebras' skinned meshes; the walk
 then leaves out the zebras), `?coverage=0`, `?particles=0` and `?ui=0`, and
 makes none of that group's shaders or pipelines. `?pipelines=min` turns off
-everything optional at once. The walk itself never makes the last three:
-its Launch (main.roc) tells Rocco it draws no depth or selection coverage,
-no particles and no UI. The report's `programs` line counts the pipelines
+everything optional at once. The walk itself never makes coverage or UI
+programs: its Launch (main.roc) tells Rocco it draws no depth or selection
+coverage and no UI. It asks for the particle programs, for the dust devil,
+unless `?particles=0`, and Warm draws a few faint motes while the page
+holds the walk, so the particle pipeline is finished before the walk. The report's `programs` line counts the pipelines
 and shader modules made by the first frame, by group, so each switch's
 effect shows there, and the distinct WGSL sources among the modules.
 
@@ -165,9 +168,11 @@ pipelines on first use, one that remakes only the bloom mips when only the
 pixel ratio changes, one that labels a game shader's GPU objects by its
 name and lets the URL leave out whole groups of Rocco's pipelines, for
 measuring, one that lets a game's Launch leave out the coverage, particle
-and UI programs it never draws, and one that makes one WebGPU shader module
+and UI programs it never draws, one that makes one WebGPU shader module
 for each distinct WGSL source (sokol made one for each stage of each shader,
-86 for this walk from 48 sources).
+86 for this walk from 48 sources), Spot lamps' shadows for the Roost, and
+(branch `walk/outdoor-particles`) an Emitter's acceleration, spawn disc,
+swirl, outward drift and time scale, for the dust devil.
 
 1. `git submodule update --init --recursive`
 2. Install Rocco's pinned tools once, from `rocco-engine/`:
@@ -304,6 +309,28 @@ back in the air and coming forward to land, a squash at the ground and a
 stretch after take-off, and the tail swinging up as the body rises. Trees
 keep 3 m off its path.
 
+## The dust devil
+
+As the kangaroo bounds off, a dust devil rises out on the right verge
+(`game/DustDevil.roc`; not on the loading screen: a surprise), wanders
+across the road 14 m ahead of the jeep against the setting sun, and passes
+a few metres off its left side before it falls apart in the grass. It is
+three of Rocco's particle sources that move with it: a column of dust that
+spins, lifts and flares into a funnel as it rises, a low skirt kicked out
+round its foot, and dark flecks of dry grass whirled fast round and up and
+falling back. Rocco's particles could only drift in a straight line from
+one point, so the walk added five fields to Rocco's Emitter: `acceleration`
+(the column's lift, the flecks' fall), `spawn_radius` (a disc round the
+foot), `swirl` (the spin about the upright line through the source),
+`outward` (the funnel's flare) and `time_scale` (the source's own clock).
+Each particle carries the devil's travel, so the whirl stays round it as
+it moves. Its particles run on the walk's clock: the tempo while walking,
+and 0 while paused, so Space holds the whirl still in the air, which Rocco's
+host-stepped particles could not do before. The dust takes its colour from
+the sun's height and the haze at its distance, since Rocco's particles are
+unlit and unfogged. It adds three draws while it is up and no pipeline
+but Rocco's two particle ones, made at load.
+
 ## The tavern
 
 Past the road's end, on the left verge, stands a roadside tavern, ROO'S
@@ -421,6 +448,7 @@ replays them.
 | `game/Switches.roc` | what the URL's switches turn off |
 | `game/Warm.roc` | one of everything, drawn while the page holds the walk at its start |
 | `game/Pond.roc` | the duck pond: the water, the four ducks and where they drift, and the places where no tree or tuft stands |
+| `game/DustDevil.roc` | the dust devil: its path across the road, its strength over its life, and its three particle sources |
 | `game/Kangaroo.roc` | the kangaroo: its crossing, its hops, its sit and look, worked out each frame from the walk's clock, and the primitives it is built of |
 | `game/Tavern.roc` | the tavern, its neon sign ROO'S ROOST and its buzz, and the light they spill |
 | `game/Roost.roc` | the tavern's hall: the hollow building and its doors, the bar, the booths, the tables, the pool table and the jukebox, the cast and the late model's look, the smoke and halos, and the room's lights |

@@ -16,7 +16,8 @@ import pf.Vocabulary
 ## `?grass=0`, `?shadows=0` and `?bloom=0` leave out the grass, the sun's
 ## shadows and the bloom; `?towers=0` the three towers; `?ground=0` the
 ## Ground shader (a plain ground in its place); `?skyblend=0` the blend
-## toward the dusk sky. `?skinned=0` leaves out the zebras too, since Rocco
+## toward the dusk sky; `?particles=0` the dust devil's dust (Rocco then
+## makes no particle pipeline). `?skinned=0` leaves out the zebras too, since Rocco
 ## then makes no skinned pipeline. `?pipelines=min` turns off everything
 ## optional, every switch above but `start`, so the walk makes the fewest
 ## pipelines it can. A game shader that a switch leaves unused is not
@@ -42,11 +43,12 @@ Switches := [].{
 		towers : Bool,
 		ground : Bool,
 		skyblend : Bool,
+		particles : Bool,
 	}
 
 	## Everything on: no MSAA, and the post pass.
 	all_on : Choices
-	all_on = { samples: Off, antialias: Bool.True, lattice: Bool.True, zebras: Bool.True, pond: Bool.True, kangaroo: Bool.True, tavern: Bool.True, interior: Bool.True, start: 0.0, grass: Bool.True, shadows: Bool.True, bloom: Bool.True, towers: Bool.True, ground: Bool.True, skyblend: Bool.True }
+	all_on = { samples: Off, antialias: Bool.True, lattice: Bool.True, zebras: Bool.True, pond: Bool.True, kangaroo: Bool.True, tavern: Bool.True, interior: Bool.True, start: 0.0, grass: Bool.True, shadows: Bool.True, bloom: Bool.True, towers: Bool.True, ground: Bool.True, skyblend: Bool.True, particles: Bool.True }
 
 	from_args : List(Str) -> Choices
 	from_args = |args| {
@@ -77,6 +79,7 @@ Switches := [].{
 			towers: on("towers=0"),
 			ground: on("ground=0"),
 			skyblend: on("skyblend=0"),
+			particles: on("particles=0"),
 		}
 	}
 }
@@ -95,4 +98,4 @@ expect Switches.from_args(["interior=0"]) == { ..Switches.all_on, interior: Bool
 
 expect Switches.from_args(["tavern=0"]).interior == Bool.False
 
-expect Switches.from_args(["pipelines=min", "start=100"]) == { samples: Off, antialias: Bool.False, lattice: Bool.False, zebras: Bool.False, pond: Bool.False, kangaroo: Bool.False, tavern: Bool.False, interior: Bool.False, start: 100.0, grass: Bool.False, shadows: Bool.False, bloom: Bool.False, towers: Bool.False, ground: Bool.False, skyblend: Bool.False }
+expect Switches.from_args(["pipelines=min", "start=100"]) == { samples: Off, antialias: Bool.False, lattice: Bool.False, zebras: Bool.False, pond: Bool.False, kangaroo: Bool.False, tavern: Bool.False, interior: Bool.False, start: 100.0, grass: Bool.False, shadows: Bool.False, bloom: Bool.False, towers: Bool.False, ground: Bool.False, skyblend: Bool.False, particles: Bool.False }
