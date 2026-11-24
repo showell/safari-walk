@@ -997,13 +997,15 @@ smoke = |seconds| {
 lamp_lights : Bool -> List(Vocabulary.Node)
 lamp_lights = |inside| spot_lamps.map(
 	|dx|
-		if (inside) Light(Light.shadowed_spot(at(dx, 2.62, 6.5), Vec3.normalize({ x: 0.0, y: -1.0, z: -0.25 }), scale(warm, 3.0), 6.5, 1.0))
+		if (inside) Light(Light.shadowed_spot(at(dx, 2.62, 6.5), Vec3.normalize({ x: 0.0, y: -1.0, z: -0.25 }), scale(warm, 5.0), 6.5, 0.8))
 		else Light(Light.point(at(dx, 2.55, 6.2), scale(warm, 2.2), 5.5)),
 )
 
 lights : List(Vocabulary.Node)
 lights = List.join([
-	bar_lamps.keep_if(|dx| !spot_lamps.contains(dx)).map(|dx| Light(Light.point(at(dx, 2.55, 6.2), scale(warm, 2.2), 5.5))),
+	# The lamps beside the Spot lamps reach less far, so their light does not
+	# fill the Spots' shadows.
+	bar_lamps.keep_if(|dx| !spot_lamps.contains(dx)).map(|dx| Light(Light.point(at(dx, 2.55, 6.2), scale(warm, 2.2), if (dx > 28.0) 3.0 else 5.5))),
 	[Light(Light.point(at(26.6, 2.45, 7.4), scale(neon, 0.45), 3.5))],
 	booth_places.map_with_index(|dx, i| Light(Light.point(at(dx, 2.4, -7.0), scale(warm, if (i + 1 == booth_places.len()) 0.7 else 1.2), 3.4))),
 	[Light(Light.point(Vec3.add(card_table, { x: 0.0, y: 2.3, z: 0.0 }), scale(warm, 2.2), 4.2))],
