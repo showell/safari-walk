@@ -15,11 +15,13 @@ import pf.Vocabulary
 ##
 ## No CC0 kangaroo model could be fetched, so it is built from Rocco's
 ## primitives, few of them because the primitive sphere is finely
-## tessellated: spheres for the body, the haunches and the head; cylinders
-## for the segments of the long thick tail and the arms; boxes for the feet
-## and shins; narrow upright spheres for the tall ears; and spheres for the
-## muzzle and its tip, the nose, the chin, the eyes, the paws and the pale
-## chest and throat.
+## tessellated: spheres for the heavy belly, the narrow chest, the two
+## thighs and the head; cylinders for the segments of the long thick tail
+## and the arms; boxes for the feet and shins; narrow upright spheres for
+## the tall ears; spheres for the muzzle and its tip, the nose, the chin,
+## the eyes, the paws and the pale throat and belly; and she is a female, so
+## a pouch on her lower belly: a bulge, the lip of its opening (two short
+## cylinders) and the dark crescent inside it.
 Kangaroo := [].{
 
 	## Whether a tree at `z` stands clear of the kangaroo's path across.
@@ -32,15 +34,15 @@ Kangaroo := [].{
 		draws(pose, eye, Daylight.dusk_tint(moment))
 	}
 
-	## The same kangaroo behind the Roost's bar, in an apron: sitting up on
-	## its tail as it does on the road, its feet at `at`, facing `facing`,
-	## and serving by `serve` (Roost.serve): turned away to the back bar,
-	## its paws closed on a glass, and leaning to reach its paws to
-	## `reach_to` on the counter. Its draw ids are 500 to 542.
+	## The same kangaroo behind the Roost's bar: sitting up on its tail as
+	## it does on the road, its feet at `at`, facing `facing`, and serving
+	## by `serve` (Roost.serve): turned away to the back bar, its paws
+	## closed on a glass, and leaning to reach its paws to `reach_to` on the
+	## counter. Its draw ids are 500 to 535.
 	barkeep : { at : Vocabulary.Vec3, facing : Vocabulary.Vec3, light : Vocabulary.Rgb, serve : Serve, reach_to : Vocabulary.Vec3 } -> List(Vocabulary.Node)
 	barkeep = |{ at, facing, light, serve, reach_to }| {
 		{ pose, turn } = behind_bar({ at, facing, serve, reach_to })
-		placed(List.join([parts(pose, light), apron(pose, light)]), { root: at, turn, first_id: 300 })
+		placed(parts(pose, light), { root: at, turn, first_id: 300 })
 	}
 
 	## Where the barkeep's paws meet, in the room: what it holds is held
@@ -185,6 +187,7 @@ parts = |pose, light| {
 	stretch = if (pose.bounding) bell(hop, 0.18, 0.12) else 0.0
 	squash = 0.16 * stretch - 0.14 * contact
 	{ along, front, hip } = torso(pose)
+	on_torso = |a, f, z| Vec3.add(hip, Vec3.add(Vec3.scale(along, a), Vec3.add(Vec3.scale(front, f), { x: 0.0, y: 0.0, z })))
 	chest = Vec3.add(hip, Vec3.scale(along, 0.62 * (1.0 + squash)))
 	# The head sits forward of the chest on a slender neck; the long face
 	# tips a little nose-down from it, as a deer's does.
@@ -213,8 +216,13 @@ parts = |pose, light| {
 	[
 		# The body, the haunches and the head: a narrow skull, the long face
 		# tapering from it.
-		blob(200, Vec3.add(hip, Vec3.scale(along, body_middle)), along, { x: body_size.x * (1.0 - squash / 2.0), y: body_size.y * (1.0 + squash), z: body_size.z }),
-		blob(201, Vec3.add(hip, haunch_offset), haunch_axis, haunch_size),
+		# The heavy belly low down, and the narrow chest over it, a little
+		# forward: the body narrows from the hips to the shoulders.
+		blob(200, on_torso(belly_at, 0.0, 0.0), along, squashed(belly_size, squash)),
+		blob(230, on_torso(chest_at, 0.03, 0.0), along, squashed(chest_size, squash)),
+		# The haunches: a heavy thigh either side.
+		blob(201, Vec3.add(hip, Vec3.add(haunch_offset, { x: 0.0, y: 0.0, z: thigh_apart })), haunch_axis, haunch_size),
+		blob(231, Vec3.add(hip, Vec3.add(haunch_offset, { x: 0.0, y: 0.0, z: 0.0 - thigh_apart })), haunch_axis, haunch_size),
 		turned(202, Sphere, head, Quat.identity, { x: 0.27, y: 0.19, z: 0.165 }),
 		# The muzzle and its tip, narrowing to the nose, a little paler and
 		# greyer than the fur round the mouth.
@@ -240,27 +248,37 @@ parts = |pose, light| {
 		limb(226, Cylinder, left.elbow, left.paw, 0.05),
 		limb(227, Cylinder, right.elbow, right.paw, 0.05),
 	]
-		.map(|draw| { ..draw, tint: { r: draw.tint.r * fur.r * light.r, g: draw.tint.g * fur.g * light.g, b: draw.tint.b * fur.b * light.b } })
+		.map(|draw| { ..draw, tint: { r: draw.tint.r * fur.r * light.r, g: draw.tint.g * fur.g * light.g, b: draw.tint.b * fur.b * light.b }, material: fur_material })
 		.concat([
 			# The ears' darker inner faces, toward the front.
-			{ ..ear(216, 1.0, 0.01, { x: 0.026, y: 0.16, z: 0.04 }), tint: scale_rgb(inner_ear, light) },
-			{ ..ear(217, -1.0, 0.01, { x: 0.026, y: 0.16, z: 0.04 }), tint: scale_rgb(inner_ear, light) },
+			{ ..ear(216, 1.0, 0.01, { x: 0.026, y: 0.16, z: 0.04 }), tint: scale_rgb(inner_ear, light), material: fur_material },
+			{ ..ear(217, -1.0, 0.01, { x: 0.026, y: 0.16, z: 0.04 }), tint: scale_rgb(inner_ear, light), material: fur_material },
 			# The eyes: round, dark brown and glossy, set high on the sides of
 			# the head.
 			{ ..turned(218, Sphere, at_head({ x: 0.085, y: 0.035, z: 0.062 }), Quat.identity, { x: 0.044, y: 0.04, z: 0.034 }), tint: eye_brown, material: eye_material },
 			{ ..turned(219, Sphere, at_head({ x: 0.085, y: 0.035, z: -0.062 }), Quat.identity, { x: 0.044, y: 0.04, z: 0.034 }), tint: eye_brown, material: eye_material },
 			# The nose on top of the snout's tip: a dark, damp-looking pad,
 			# flat and wide.
-			{ ..turned(221, Sphere, at_face({ x: 0.262, y: 0.012, z: 0.0 }), face, { x: 0.055, y: 0.024, z: 0.07 }), tint: scale_rgb(nose, light), material: eye_material },
+			{ ..turned(221, Sphere, at_face({ x: 0.262, y: 0.012, z: 0.0 }), face, { x: 0.055, y: 0.024, z: 0.07 }), tint: scale_rgb(nose, light), material: nose_material },
 			# The chin and lower lip under the snout, a little paler than the fur,
 			# which mark the mouth.
-			{ ..turned(222, Sphere, at_face({ x: 0.13, y: -0.07, z: 0.0 }), face, { x: 0.16, y: 0.042, z: 0.07 }), tint: scale_rgb(chin, light) },
-			# The pale throat and chest, a red kangaroo's cream front.
-			{ ..blob(224, Vec3.add(neck, Vec3.scale(front, 0.045)), Vec3.sub(head, chest), { x: 0.09, y: 0.27, z: 0.1 }), tint: scale_rgb(throat, light) },
-			{ ..blob(225, Vec3.add(hip, Vec3.add(Vec3.scale(along, 0.44), Vec3.scale(front, 0.11))), along, { x: 0.16, y: 0.42, z: 0.22 }), tint: scale_rgb(pale_fur, light) },
+			{ ..turned(222, Sphere, at_face({ x: 0.13, y: -0.07, z: 0.0 }), face, { x: 0.16, y: 0.042, z: 0.07 }), tint: scale_rgb(chin, light), material: fur_material },
+			# The pale throat and chest, and the cream belly, a red kangaroo's
+			# pale front, from the throat down to the pouch.
+			{ ..blob(224, Vec3.add(neck, Vec3.scale(front, 0.045)), Vec3.sub(head, chest), { x: 0.09, y: 0.27, z: 0.1 }), tint: scale_rgb(throat, light), material: fur_material },
+			{ ..blob(225, on_torso(0.4, 0.12, 0.0), along, { x: 0.2, y: 0.62, z: 0.26 }), tint: scale_rgb(pale_fur, light), material: fur_material },
+			# The pouch on the lower belly: a soft bulge; its lip, a band of
+			# darker, pinker skin round the bulge's top (a flatter copy of the
+			# bulge, which shows only where it pokes out of it); and the dark
+			# crescent of the opening over the lip, a flat dark ellipsoid
+			# whose lower half the bulge hides, so its edge follows the lip's
+			# curve.
+			{ ..blob(232, on_torso(pouch_at, 0.17, 0.0), along, { x: 0.18, y: 0.26, z: 0.28 }), tint: scale_rgb(pale_fur, light), material: fur_material },
+			{ ..blob(233, on_torso(pouch_at + 0.085, 0.174, 0.0), along, { x: 0.186, y: 0.1, z: 0.272 }), tint: scale_rgb(pouch_skin, light), material: fur_material },
+			{ ..blob(235, on_torso(pouch_at + 0.125, 0.19, 0.0), along, { x: 0.11, y: 0.045, z: 0.22 }), tint: scale_rgb(pouch_shadow, light), material: fur_material },
 			# The paws, dark, their claws curled.
-			{ ..turned(228, Sphere, left.paw, Quat.identity, { x: 0.06, y: 0.045, z: 0.045 }), tint: scale_rgb(paw_dark, light) },
-			{ ..turned(229, Sphere, right.paw, Quat.identity, { x: 0.06, y: 0.045, z: 0.045 }), tint: scale_rgb(paw_dark, light) },
+			{ ..turned(228, Sphere, left.paw, Quat.identity, { x: 0.06, y: 0.045, z: 0.045 }), tint: scale_rgb(paw_dark, light), material: fur_material },
+			{ ..turned(229, Sphere, right.paw, Quat.identity, { x: 0.06, y: 0.045, z: 0.045 }), tint: scale_rgb(paw_dark, light), material: fur_material },
 		])
 }
 
@@ -269,7 +287,7 @@ parts = |pose, light| {
 ## leaning forward over the counter as the barkeep reaches.
 torso : Pose -> { along : Vocabulary.Vec3, front : Vocabulary.Vec3, hip : Vocabulary.Vec3 }
 torso = |pose| {
-	lean = mix(1.12, 0.22, pose.upright) + 0.32 * pose.reach
+	lean = mix(1.12, 0.3, pose.upright) + 0.3 * pose.reach
 	{
 		along: { x: lean.sin(), y: lean.cos(), z: 0.0 },
 		front: { x: lean.cos(), y: 0.0 - lean.sin(), z: 0.0 },
@@ -293,70 +311,24 @@ arm = |pose, side| {
 	{ shoulder, elbow, paw }
 }
 
-## The barkeep's apron, in the kangaroo's own frame: a bib apron of dark
-## denim, a leather strap from the bib's top corners round the back of the
-## neck, fixed with brass rivets, and a band of the same leather round the
-## waist, tied in a bow at the back, its ends hanging. The pale throat
-## shows over the bib, and the arms and paws stay in front of it.
-##
-## The cloth is shaped to the body by a trick of ellipsoids: a copy of the
-## body's sphere, shrunk a little and pushed forward, shows only where it
-## pokes out of the body, and two such alike ellipsoids meet in a flat
-## oval. So the bib is the front of the body from the waist up to the
-## chest (pushed up as well as forward, so the oval tips up to the chest),
-## following its curve and standing 2 to 3 cm off the fur, and the skirt is
-## the same over the front of the haunches.
-apron : Pose, Vocabulary.Rgb -> List(Vocabulary.Draw)
-apron = |pose, light| {
-	{ along, front, hip } = torso(pose)
-	upright = Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, along)
-	on_body = |a, f, z| Vec3.add(hip, Vec3.add(Vec3.scale(along, a), Vec3.add(Vec3.scale(front, f), { x: 0.0, y: 0.0, z })))
-	# The body's sphere (the first of `parts`): its centre and size.
-	body = on_body(body_middle, 0.0, 0.0)
-	bib = turned(220, Sphere, Vec3.add(body, Vec3.add(Vec3.scale(front, 0.04), Vec3.scale(along, 0.04))), upright, Vec3.scale(body_size, 0.86))
-	# The haunches' sphere (the second), its front a little down from level.
-	haunch_front = { x: haunch_axis.y, y: 0.0 - haunch_axis.x, z: 0.0 }
-	skirt = turned(230, Sphere, Vec3.add(Vec3.add(hip, haunch_offset), Vec3.scale(haunch_front, 0.054)), Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, haunch_axis), Vec3.scale(haunch_size, 0.86))
-	# The strap: from each top corner of the bib over the chest to the side
-	# of the neck, and across behind it.
-	corner = |side| on_body(0.64, 0.11, side * 0.075)
-	neck_side = |side| on_body(0.733, 0.05, side * 0.072)
-	nape = |side| on_body(0.733, -0.03, side * 0.045)
-	strap = [
-		limb(231, Cylinder, corner(1.0), neck_side(1.0), 0.022),
-		limb(232, Cylinder, corner(-1.0), neck_side(-1.0), 0.022),
-		limb(233, Cylinder, neck_side(1.0), nape(1.0), 0.022),
-		limb(234, Cylinder, neck_side(-1.0), nape(-1.0), 0.022),
-		limb(235, Cylinder, nape(1.0), nape(-1.0), 0.022),
-	]
-	# The waist band, a flat ring round the body over the bib's lower part,
-	# and its bow at the back: two loops and two ends hanging.
-	waist = on_body(tie_at, 0.0, 0.0)
-	band = turned(236, Cylinder, waist, upright, { x: 0.43, y: 0.03, z: 0.35 })
-	bow_at = on_body(tie_at, -0.205, 0.0)
-	bow = [
-		turned(237, Sphere, Vec3.add(bow_at, { x: 0.0, y: 0.0, z: 0.04 }), upright, { x: 0.025, y: 0.05, z: 0.075 }),
-		turned(238, Sphere, Vec3.add(bow_at, { x: 0.0, y: 0.0, z: -0.04 }), upright, { x: 0.025, y: 0.05, z: 0.075 }),
-		limb(239, Cube, bow_at, on_body(tie_at - 0.17, -0.215, 0.035), 0.018),
-		limb(240, Cube, bow_at, on_body(tie_at - 0.15, -0.21, -0.03), 0.018),
-	]
-	rivets = [1.0, -1.0].map_with_index(|side, i| { ..turned(241 + i, Sphere, on_body(0.64, 0.12, side * 0.075), Quat.identity, { x: 0.022, y: 0.022, z: 0.022 }), tint: scale_rgb(brass, light), material: brass_material })
-	List.join([
-		[bib, skirt].map(|draw| { ..draw, tint: scale_rgb(denim, light), material: cloth_material }),
-		List.join([strap, [band], bow]).map(|draw| { ..draw, tint: scale_rgb(strap_leather, light) }),
-		rivets,
-	])
-}
+## The torso's two spheres along its line from the hips: the belly, wide
+## and heavy low down, and the chest, narrow and a little forward, so the
+## body narrows from the hips to the shoulders; each one's place along the
+## line and its size (forward and back, along, side to side).
+belly_at : F32
+belly_at = 0.26
 
-## The body's sphere along the torso from the hips, and its size; the
-## haunches' sphere from the hips, the line it lies along, and its size;
-## and how far up the torso the apron's band ties.
-body_middle : F32
-body_middle = 0.34
+belly_size : Vocabulary.Vec3
+belly_size = { x: 0.44, y: 0.62, z: 0.4 }
 
-body_size : Vocabulary.Vec3
-body_size = { x: 0.4, y: 0.8, z: 0.34 }
+chest_at : F32
+chest_at = 0.56
 
+chest_size : Vocabulary.Vec3
+chest_size = { x: 0.3, y: 0.44, z: 0.25 }
+
+## The haunches: two heavy thighs either side of the hips, from the hips,
+## the line they lie along, and each one's size.
 haunch_offset : Vocabulary.Vec3
 haunch_offset = { x: 0.02, y: -0.04, z: 0.0 }
 
@@ -364,27 +336,33 @@ haunch_axis : Vocabulary.Vec3
 haunch_axis = Vec3.normalize({ x: 0.5, y: 0.87, z: 0.0 })
 
 haunch_size : Vocabulary.Vec3
-haunch_size = { x: 0.56, y: 0.62, z: 0.5 }
+haunch_size = { x: 0.54, y: 0.6, z: 0.32 }
 
-tie_at : F32
-tie_at = 0.24
+thigh_apart : F32
+thigh_apart = 0.11
 
-## The apron's dark denim, matte, its leather strap and band, and its brass
-## rivets.
-denim : Vocabulary.Rgb
-denim = { r: 0.17, g: 0.22, b: 0.32 }
+## The pouch on the lower belly, in the torso's own terms (along its line,
+## out in front of it, across): the bulge, its soft lip and the dark
+## crescent of its opening just above the lip.
+pouch_at : F32
+pouch_at = 0.26
 
-cloth_material : Material.Override
-cloth_material = { ..Material.default, properties: [Roughness(0.9)] }
+## The pouch's skin, a little darker and pinker than the cream belly, and
+## the shadow inside its opening.
+pouch_skin : Vocabulary.Rgb
+pouch_skin = { r: 0.6, g: 0.41, b: 0.28 }
 
-strap_leather : Vocabulary.Rgb
-strap_leather = { r: 0.3, g: 0.16, b: 0.07 }
+pouch_shadow : Vocabulary.Rgb
+pouch_shadow = { r: 0.06, g: 0.035, b: 0.025 }
 
-brass : Vocabulary.Rgb
-brass = { r: 0.62, g: 0.45, b: 0.2 }
+## Fur takes the light softly: no sheen on the snout or the body under a
+## lamp. The nose is damp but not glassy, so a lamp over the head leaves no
+## pin-point glint on top of the snout to come and go between frames.
+fur_material : Material.Override
+fur_material = { ..Material.default, properties: [Roughness(0.85)] }
 
-brass_material : Material.Override
-brass_material = { ..Material.default, properties: [Metallic(0.85), Roughness(0.38)] }
+nose_material : Material.Override
+nose_material = { ..Material.default, properties: [Roughness(0.6)] }
 
 eye_material : Material.Override
 eye_material = { ..Material.default, properties: [Roughness(0.12)] }
@@ -421,6 +399,11 @@ inner_ear = { r: 0.27, g: 0.15, b: 0.11 }
 
 scale_rgb : Vocabulary.Rgb, Vocabulary.Rgb -> Vocabulary.Rgb
 scale_rgb = |a, b| { r: a.r * b.r, g: a.g * b.g, b: a.b * b.b }
+
+## A torso sphere's size, squashed at landing (`squash` below 0) and
+## stretched after take-off: longer along the body and a little thinner.
+squashed : Vocabulary.Vec3, F32 -> Vocabulary.Vec3
+squashed = |size, squash| { x: size.x * (1.0 - squash / 2.0), y: size.y * (1.0 + squash), z: size.z }
 
 ## A sphere whose long axis (its y) lies along `axis`.
 blob : U64, Vocabulary.Vec3, Vocabulary.Vec3, Vocabulary.Vec3 -> Vocabulary.Draw
@@ -474,9 +457,9 @@ expect {
 	pose.bounding and pose.rise > 0.0
 }
 
-expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 29
+expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 34
 
-expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 }, serve: { turn: 0.0, reach: 0.0, hold: 0.0 }, reach_to: { x: 0.0, y: 1.0, z: -0.7 } }).len() == 43
+expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 }, serve: { turn: 0.0, reach: 0.0, hold: 0.0 }, reach_to: { x: 0.0, y: 1.0, z: -0.7 } }).len() == 34
 
 # Reaching all the way, the barkeep's paws meet where it reaches to.
 expect {

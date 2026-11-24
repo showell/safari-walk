@@ -29,7 +29,7 @@ import pf.Vocabulary
 ## shadows: Rocco gives one shadow-casting light, a directional one, so it
 ## shines down from over the bar across the whole room, faintly.
 ##
-## The cast: the kangaroo from the road as the barkeep, in an apron; Rivet,
+## The cast: the kangaroo from the road as the barkeep; Rivet,
 ## a barrel-bodied robot on a bar stool; the road's zebra in a waistcoat,
 ## standing at the bar; at the card table, three early-model robots of
 ## different builds and a later model, big, sleek and humanoid, the jaded,
@@ -227,7 +227,7 @@ stand_at_bar : Vocabulary.Vec3
 stand_at_bar = at(26.0, 0.0, 5.2)
 
 barkeep_at : Vocabulary.Vec3
-barkeep_at = at(26.0, floor + 0.35, 7.1)
+barkeep_at = at(26.0, floor + 0.41, 7.1)
 
 ## Seconds into serving when the glass stands on the counter.
 sets_down : F32
@@ -482,7 +482,7 @@ bar = {
 		),
 	)
 	stools = List.join([5.0, 7.0, 9.5, 11.5, 14.5, 17.0, 19.5, 22.0, 29.0].map(|dx| stool(at(dx, floor, 5.85), 0.78, 0.36)))
-	lamps = List.join(bar_lamps.map(|dx| hanging_lamp(at(dx, 0.0, lamp_dz(dx)), { shade: { r: 0.05, g: 0.16, b: 0.07 }, width: 0.55, bulb: 2.5 })))
+	lamps = List.join(bar_lamps.map(|dx| hanging_lamp(at(dx, 0.0, lamp_dz(dx)), { shade: { r: 0.05, g: 0.16, b: 0.07 }, width: 0.55, bulb: if (dx == barkeep_lamp) barkeep_bulb else 2.5 })))
 	List.join([counter, bottles, stools, lamps])
 }
 
@@ -1040,7 +1040,7 @@ lamp_lights : Bool -> List(Vocabulary.Node)
 lamp_lights = |inside| spot_lamps.map(
 	|dx|
 		if (!inside) Light(Light.point(at(dx, 2.55, 6.2), scale(warm, 2.2), 5.5))
-		else if (dx == barkeep_lamp) Light(Light.shadowed_spot(at(dx, 2.62, lamp_dz(dx)), Vec3.normalize({ x: 0.0, y: -1.0, z: -0.75 }), scale(warm, 3.5), 6.5, 0.9))
+		else if (dx == barkeep_lamp) Light(Light.shadowed_spot(at(dx, 2.62, lamp_dz(dx)), Vec3.normalize({ x: 0.0, y: -1.0, z: -0.75 }), scale(warm, 1.8), 6.5, 0.9))
 		else Light(Light.shadowed_spot(at(dx, 2.62, 6.5), Vec3.normalize({ x: 0.0, y: -1.0, z: -0.25 }), scale(warm, 5.0), 6.5, 0.8)),
 )
 
@@ -1049,6 +1049,12 @@ lamp_lights = |inside| spot_lamps.map(
 barkeep_lamp : F32
 barkeep_lamp = 26.0
 
+## The glow of the barkeep's lamp's bulb, dimmer than the other bar lamps':
+## it hangs just behind her head, and at their brightness its bloom and the
+## back bar it lit blew out round her into a white halo.
+barkeep_bulb : F32
+barkeep_bulb = 1.3
+
 lamp_dz : F32 -> F32
 lamp_dz = |dx| if (dx == barkeep_lamp) 7.35 else 6.5
 
@@ -1056,19 +1062,19 @@ lamp_dz = |dx| if (dx == barkeep_lamp) 7.35 else 6.5
 ## the shelves glow and the barkeep stands out against them; it lights the
 ## barkeep only from behind.
 back_bar_glow : Vocabulary.Node
-back_bar_glow = Light(Light.point(at(barkeep_lamp + 0.3, 2.4, 7.7), scale(warm, 0.9), 2.6))
+back_bar_glow = Light(Light.point(at(barkeep_lamp + 0.3, 2.4, 7.7), scale(warm, 0.35), 2.6))
 
 ## A small warm light in front of the barkeep's face, which its lamp lights
 ## from behind.
 barkeep_fill : Vocabulary.Node
-barkeep_fill = Light(Light.point(at(barkeep_lamp, 1.95, 6.1), scale(warm, 0.12), 1.6))
+barkeep_fill = Light(Light.point(at(barkeep_lamp, 1.95, 6.1), scale(warm, 0.2), 1.6))
 
 lights : List(Vocabulary.Node)
 lights = List.join([
 	# The lamps beside the Spot lamps reach less far, so their light does not
 	# fill the Spots' shadows.
 	bar_lamps.keep_if(|dx| !spot_lamps.contains(dx)).map(|dx| Light(Light.point(at(dx, 2.55, 6.2), scale(warm, 2.2), if (dx > 28.0) 3.0 else 5.5))),
-	[Light(Light.point(at(26.6, 2.45, 7.4), scale(neon, 0.45), 3.5))],
+	[Light(Light.point(at(26.6, 2.45, 7.4), scale(neon, 0.3), 3.5))],
 	booth_places.map_with_index(|dx, i| Light(Light.point(at(dx, 2.4, -7.0), scale(warm, if (i + 1 == booth_places.len()) 0.7 else 1.2), 3.4))),
 	[Light(Light.point(Vec3.add(card_table, { x: 0.0, y: 2.3, z: 0.0 }), scale(warm, 2.2), 4.2))],
 	table_places.map(|(dx, dz)| Light(Light.point(at(dx - 0.1, floor + 1.0, dz - 0.1), scale(warm, 0.3), 2.0))),

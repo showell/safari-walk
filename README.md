@@ -224,6 +224,10 @@ room from there, then walks 15 s and posts the interior line.
 `probe=poollamp`, with `query=start=470`, reads 24 frames in a row down the
 hall and sums the light at the foot of the pool table's lamp in each, so a
 lamp that comes and goes from frame to frame shows as a jump.
+`probe=snout`, with `query=start=545`, reads 24 frames in a row as the walker
+comes down the bar to the barkeep and she turns to serve, and sums the hot
+light (warm pixels past 200 of 255) round her head in each, with maps of
+where it falls, so a glint off her snout, or a halo behind her, shows up.
 `probe=resize` narrows the canvas 2 s after the first frame and sends a resize
 event, as a browser bar opening over the page would, then keeps the first
 console report, whose `render targets` line says what the engine made again.
@@ -299,7 +303,12 @@ Past the pond a kangaroo bounds across the road from the left (it is not
 mentioned on the loading screen: a surprise). Halfway, with the walker 20 m
 away, it sits up on its tail and turns its whole body to face the walker's
 real place, holds 1.75 seconds, and turns back to bound off to the right
-when the walker is about 9 m away. It has a narrow skull and a long face
+when the walker is about 9 m away. Its body narrows from heavy hips and
+thighs to a narrow chest and shoulders, leaning a little forward as it
+sits up, with a pale cream belly; she is a female, with a pouch on her
+lower belly: a soft bulge, a band of darker, pinker skin at its lip, and
+the dark crescent of its opening over the lip. Her fur and nose are matte,
+so a lamp over her head leaves no glint on the snout. It has a narrow skull and a long face
 tipped a little nose-down, as a deer's, the muzzle a little paler and
 greyer than its fur and tapering to a dark nose over a pale chin; tall,
 narrow ears leaning back and out, with dark inner faces; two round, glossy
@@ -307,11 +316,12 @@ dark brown eyes; a slender neck and a cream throat and chest; short arms
 ending in dark paws; darker feet; and a three-segment tapering tail,
 darker toward its tip. No
 CC0 kangaroo model could be fetched, so it is Rocco's primitives, drawn
-1.25 times the plan's size: three spheres (the body, the haunches and the
-head), cylinders for the long thick tail and the arms, boxes for the long
+1.25 times the plan's size: spheres for the belly, the chest, the two
+thighs and the head, cylinders for the long thick tail and the arms, boxes for the long
 feet and the shins, narrow upright spheres for the ears, and spheres for
-the muzzle and its tip, the nose, the chin, the eyes, the paws and the pale
-front. Each hop is
+the muzzle and its tip, the nose, the chin, the eyes, the paws, the pale
+front and the pouch's bulge, lip and opening (a flat dark ellipsoid whose
+lower half the bulge hides, so its edge follows the lip). Each hop is
 worked out in Roc each frame on the walk's clock (so Space holds it
 mid-air): a parabola 0.55 m high every 0.62 s at 6 m/s, the feet kicking
 back in the air and coming forward to land, a squash at the ground and a
@@ -397,14 +407,13 @@ other basic pipelines whether a game uses it or not, so they add no
 pipeline. The light is motivated: a lamp hangs by each figure the walker
 should see, over Rivet, the zebra, the barkeep and the bar's smoker along
 the bar, over the card table, and the pool table's long lamp over the
-players, with blue spill from the neon behind the barkeep. Rocco gives one
+players, with blue spill from the neon behind the barkeep. The barkeep's
+lamp, its bulb and the back bar's glow behind her are kept low, so she is
+lit from behind without going to a silhouette in a white halo. Rocco gives one
 shadow-casting light, a directional one, so the bar lamp's shadow light
 shines down across the whole room, faintly; the room's 22 other lights,
 and the porch sign's blue spill, are point lights. The cast: the kangaroo
-from the road as the barkeep, in a bib apron of dark denim shaped to its
-chest and belly (a copy of the body's sphere, shrunk and pushed forward,
-shows only where it pokes out of the body), with a leather neck strap fixed with brass rivets and a waist band tied in a bow at the
-back; Rivet, a barrel-bodied robot on
+from the road as the barkeep, she with her pouch (below); Rivet, a barrel-bodied robot on
 a bar stool, his one orange eye lit; the road's zebra in a red waistcoat,
 standing at the bar with a mug; at the card table, three friendly
 early-model robots of different builds and a later model, the room's

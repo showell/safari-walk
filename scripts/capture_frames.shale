@@ -42,6 +42,10 @@
 --     of the pool table's long lamp in each, tracking its green shade, so a
 --     lamp that comes and goes from frame to frame shows as a jump
 --     (scripts/capture/poollamp.js);
+--   probe=snout, with a `start=` query as the walker comes down the bar
+--     (start=545), reads 24 frames in a row and sums the hot light round the
+--     barkeep's head in each, with maps of the hot pixels, so a glint off
+--     her snout or a halo behind her shows (scripts/capture/snout.js);
 --   probe=closeup, with a `start=` query and `crop=X,Y,W,H` (a part of the
 --     960 by 600 picture), pauses and saves the frame and that part enlarged
 --     four times, for a close look at a small figure
