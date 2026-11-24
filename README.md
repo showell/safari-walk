@@ -221,6 +221,9 @@ saves a frame at each with the chapter key and the paused notice laid over
 it. `probe=cardtable`, with a `start=` query inside the Roost
 (`--args-stdin`, `query=start=487` for the doorway), pauses and saves the
 room from there, then walks 15 s and posts the interior line.
+`probe=poollamp`, with `query=start=470`, reads 24 frames in a row down the
+hall and sums the light at the foot of the pool table's lamp in each, so a
+lamp that comes and goes from frame to frame shows as a jump.
 `probe=resize` narrows the canvas 2 s after the first frame and sends a resize
 event, as a browser bar opening over the page would, then keeps the first
 console report, whose `render targets` line says what the engine made again.
@@ -379,8 +382,10 @@ with nine stools, four lamps, and bottles on two shelves and a small copy
 of the neon sign at its far end behind the barkeep; six booths on the
 right under hanging lamps; seven small tables crowding the floor between,
 each with a mug, a candle and two stools; the card table near the doors
-under its own lamp; a pool table under a long green lamp and a glowing
-jukebox at the back; two open front windows. The room reads clearly: only a
+under its own lamp; a pool table under a long green lamp, its glass a lit
+panel 10 cm deep under the shade (a thinner glow showed only as a sliver
+under a pixel from the walker's eye, above the shade's foot, and flickered),
+and a glowing jukebox at the back; two open front windows. The room reads clearly: only a
 thin fog the dark colour of lamplit smoke (it comes in as the walker comes
 through the doors) dims the far end a little, and the corners, which no
 lamp lights, stay dark. The smoke is the smokers' own. Two
@@ -396,7 +401,11 @@ players, with blue spill from the neon behind the barkeep. Rocco gives one
 shadow-casting light, a directional one, so the bar lamp's shadow light
 shines down across the whole room, faintly; the room's 22 other lights,
 and the porch sign's blue spill, are point lights. The cast: the kangaroo
-from the road as the barkeep, in an apron; Rivet, a barrel-bodied robot on
+from the road as the barkeep, in a bib apron of dark denim shaped to its
+chest and belly (a copy of the body's sphere, shrunk and pushed forward,
+shows only where it pokes out of the body), with a pouch pocket, a leather
+neck strap fixed with brass rivets and a waist band tied in a bow at the
+back; Rivet, a barrel-bodied robot on
 a bar stool, his one orange eye lit; the road's zebra in a red waistcoat,
 standing at the bar with a mug; at the card table, three friendly
 early-model robots of different builds and a later model, the room's
