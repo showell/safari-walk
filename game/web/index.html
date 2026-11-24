@@ -133,8 +133,9 @@ function walkWhen(now) {
 	}, 200);
 })();
 var STEADY_FRAMES = 30, STEADY_LIMIT_MS = 40;
-// The walk's pace in metres a second, as game/Walk.roc has it.
-var WALK_PACE = 6.4;
+// The walk's pace in metres a real second: game/Walk.roc's pace, 6.4,
+// times its tempo, 1.2.
+var WALK_PACE = 6.4 * 1.2;
 // With the interior on (no ?interior=0 or ?tavern=0), the ride goes on into
 // the Roo's Roost, and the walk starts again at the visit's end, not the
 // road's. As game/Walk.roc places them, in metres on the walk's line: the

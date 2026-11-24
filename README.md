@@ -16,8 +16,12 @@ paddle and the low sun glints, another zebra crosses at sunset, and three broadc
 way: a guyed mast beside the road, a self-supporting tower with microwave
 dishes farther on, and a tall mast far ahead against the sunset. Each is a
 red and white steel lattice whose aviation lamps blink and bloom at the top
-and down its legs. The viewer rides down the road at 6.4 metres a second, so one ride down the 320 m road takes about 50 seconds. At its end the jeep pulls up at a roadside tavern, the Roo's Roost, and the walker goes in on foot
-(below); after about 57 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
+and down its legs. The viewer rides down the road at 7.68 metres a second, so one ride down the 320 m road takes about 42 seconds: the walk's own clock
+runs 1.2 times real time (`Walk.tempo`), so the drive, the walk inside, the
+wind and the cast all run a fifth faster together, and the times given for
+the Roost below are on that clock (the late model's stare, 3.6 s after the
+cut, comes 3 real seconds after it). At its end the jeep pulls up at a roadside tavern, the Roo's Roost, and the walker goes in on foot
+(below); after about 48 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
 
 The code was written by AI agents (Claude), under Steve Howell's supervision.
 
@@ -33,7 +37,7 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | B | Begin: jump to the start of the ride |
 | Z | Zebra and ducks: jump to the first zebra crossing in front of the duck pond |
 | K | Kangaroo: jump to the kangaroo bounding toward the road |
-| A | Approach tavern: jump to the road 20 m short of its end, the tavern ahead: the drive on, the turn into the lot, parking and the cut to the porch, about 15.5 seconds before the doorway (with `?interior=0`, as R) |
+| A | Approach tavern: jump to the road 20 m short of its end, the tavern ahead: the drive on, the turn into the lot, parking and the cut to the porch, about 13 seconds before the doorway (with `?interior=0`, as R) |
 | R | Roo's Roost: jump to the Roost's doors, on foot (with `?interior=0`, to the first sight of the tavern's sign) |
 | C | Hide or show the chapter key (below) |
 | 1, 2, 3 | Jump to the first zebra's crossing, sunset and dusk |
@@ -45,7 +49,7 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 shows: B Begin, Z Zebra and ducks, K Kangaroo, A Approach tavern, R Roo's
 Roost and C hide this, with the chapter the walk is in marked. The chapters
 start at 0, 36, 83, 300 and 380 m down the walk's line (A and R both 150 m
-with `?interior=0`): 0, 5.6, 13.0, 46.9 and 59.4 s into the ride. `game/Chapters.roc` names them; the page keeps a
+with `?interior=0`): 0, 4.7, 10.8, 39.1 and 49.5 s into the ride. `game/Chapters.roc` names them; the page keeps a
 copy, which `scripts/build_web.shale` checks, and marks the last start the
 walk has passed by its own reckoning of the walk's place (the engine's
 clock as the frames and the keys move it, as the console report places its
@@ -326,8 +330,8 @@ forth behind. The walker drifts down the long hall between the tables,
 past the booths, toward the pool table at the back, and turns left to stop
 at the bar, facing the barkeep. It is shot on rails (`Walk.roc`'s visit: a
 cubic through a few keys, each slope the slope between its neighbours, so
-the eye never jerks) but for the one cut; about 7.8 s from the road's end
-to parking and 57 inside; then it fades. A neon ROO'S ROOST hangs over the
+the eye never jerks) but for the one cut; about 6.5 s from the road's end
+to parking and 48 inside; then it fades. A neon ROO'S ROOST hangs over the
 porch as well as by the road, since the road's sign faces back up the
 road. The hall is 36 m deep and 16 m wide, under a low beamed ceiling with
 posts down either side of the walk: the bar down the left wall, 26 m long,

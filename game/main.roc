@@ -88,6 +88,8 @@ step = |model, input, _results, dt| {
 	walking = if (Key.pressed(input, Space)) toggle(model.walking) else model.walking
 	held = if (Key.pressed(input, Num0)) !model.held else model.held
 	moving = if (held) Standing else walking
+	# The walk's clock runs at Walk.tempo, a fifth faster than real time.
+	walk_dt = dt * Walk.tempo
 	walked =
 		if (Key.pressed(input, Num1)) 44.0
 		else if (Key.pressed(input, Num2)) 170.0
@@ -99,11 +101,11 @@ step = |model, input, _results, dt| {
 		else if (Key.pressed(input, A)) Chapters.approach(model.switches.interior)
 		else if (Key.pressed(input, R) or Key.pressed(input, Num7)) Chapters.roost(model.switches.interior)
 		else match moving {
-			Walking => Walk.walked_after(model.walked, dt, model.switches.interior)
+			Walking => Walk.walked_after(model.walked, walk_dt, model.switches.interior)
 			Standing => model.walked
 		}
 	seconds = match moving {
-		Walking => model.seconds + dt
+		Walking => model.seconds + walk_dt
 		Standing => model.seconds
 	}
 	commands = if (walking == model.walking) [] else [Log(walk_said(walking))]

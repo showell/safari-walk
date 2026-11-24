@@ -28,6 +28,14 @@ Walk := [].{
 	pace : F32
 	pace = 6.4
 
+	## How fast the walk's clock runs against real time: 1.2, so the drive
+	## goes at 7.68 m a real second (the road in about 42 s) and the walk
+	## inside, the doors, the cast's moves and the late model's stare all run
+	## a fifth faster together. Everything here is placed in walk seconds (at
+	## `pace`) or in metres, so nothing synced to the walker drifts.
+	tempo : F32
+	tempo = 1.2
+
 	## Where the walk starts again: the road's end, or with the interior the
 	## visit's end.
 	ride_end : Bool -> F32
