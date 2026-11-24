@@ -17,7 +17,7 @@ way: a guyed mast beside the road, a self-supporting tower with microwave
 dishes farther on, and a tall mast far ahead against the sunset. Each is a
 red and white steel lattice whose aviation lamps blink and bloom at the top
 and down its legs. The viewer rides down the road at 6.4 metres a second, so one ride down the 320 m road takes about 50 seconds. At its end the jeep pulls up at a roadside tavern, the Roo's Roost, and the walker goes in on foot
-(below); after about 45 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
+(below); after about 57 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
 
 The code was written by AI agents (Claude), under Steve Howell's supervision.
 
@@ -33,6 +33,7 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | B | Begin: jump to the start of the ride |
 | Z | Zebra and ducks: jump to the first zebra crossing in front of the duck pond |
 | K | Kangaroo: jump to the kangaroo bounding toward the road |
+| A | Approach tavern: jump to the forecourt, on foot, looking up at the tavern and its sign, about nine and a half seconds before the doors (with `?interior=0`, as R) |
 | R | Roo's Roost: jump to the Roost's doors, on foot (with `?interior=0`, to the first sight of the tavern's sign) |
 | C | Hide or show the chapter key (below) |
 | 1, 2, 3 | Jump to the first zebra's crossing, sunset and dusk |
@@ -41,10 +42,10 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | F | Show or hide the frame readout (below) |
 
 **The chapter key** sits at the picture's top-right corner once the walk
-shows: B Begin, Z Zebra and ducks, K Kangaroo, R Roo's Roost and C hide
-this, with the chapter the walk is in marked. The chapters start at 0, 36,
-83 and 452 m down the walk's line (150 m with `?interior=0`): 0, 5.6, 13.0
-and 70.6 s into the ride. `game/Chapters.roc` names them; the page keeps a
+shows: B Begin, Z Zebra and ducks, K Kangaroo, A Approach tavern, R Roo's
+Roost and C hide this, with the chapter the walk is in marked. The chapters
+start at 0, 36, 83, 423 and 452 m down the walk's line (A and R both 150 m
+with `?interior=0`): 0, 5.6, 13.0, 66.1 and 70.6 s into the ride. `game/Chapters.roc` names them; the page keeps a
 copy, which `scripts/build_web.shale` checks, and marks the last start the
 walk has passed by its own reckoning of the walk's place (the engine's
 clock as the frames and the keys move it, as the console report places its
@@ -92,7 +93,7 @@ to (Rocco passes the URL's query to the game as its `Config.args`):
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
 all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`, `?pond=0`,
 `?kangaroo=0`, `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
-short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 784),
+short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 848),
 `?grass=0`, `?shadows=0`, `?bloom=0`, `?towers=0`, `?ground=0` (a plain
 ground in place of the Ground shader), `?skyblend=0` (the afternoon sky
 throughout), and `?scale=0.5` (draw 480 by 300, scaled up the same way).
@@ -201,7 +202,7 @@ draws, instances, triangles, pipeline switches and bytes written a frame,
 each kind of pass's GPU time, and every shader, pipeline, texture or buffer
 made after the first frame (a likely long frame on a real GPU).
 `probe=readout` presses F and records the readout every second.
-`probe=chapters` presses B, Z, K and R, lets the walk pass the Zebra and
+`probe=chapters` presses B, Z, K, A and R, lets the walk pass the Zebra and
 ducks start by itself, then presses C, and saves a frame at each with the
 chapter key laid over it (a canvas's frame leaves out the page's HTML, so
 the probe has the browser draw the key's elements, with their computed
@@ -385,7 +386,7 @@ place (`Walk.on_foot`), so Space freezes it mid-turn and R replays it.
 | Module | What it holds |
 | --- | --- |
 | `game/main.roc` | the Model, the keys, and the Scene each step |
-| `game/Chapters.roc` | where each chapter starts, for the keys B, Z, K and R and the page's chapter key |
+| `game/Chapters.roc` | where each chapter starts, for the keys B, Z, K, A and R and the page's chapter key |
 | `game/Walk.roc` | the walker: pace, the bobbing eye, the fade at each end of the road, and the visit to the Roost: the jeep's stop, the path on foot and the swinging doors |
 | `game/Daylight.roc` | the sun's height over the walk, the lights, sky blend, fog, bloom and the sun's disc |
 | `game/Roadside.roc` | the ground and road, the conifers (repeating every 200 m of road, so a longer road costs no more draws), the grass (repeating every 100 m, out to 90 m ahead, listed nearest first), and the towers |
@@ -396,7 +397,7 @@ place (`Walk.on_foot`), so Space freezes it mid-turn and R replays it.
 | `game/Pond.roc` | the duck pond: the water, the four ducks and where they drift, and the places where no tree or tuft stands |
 | `game/Kangaroo.roc` | the kangaroo: its crossing, its hops, its sit and look, worked out each frame from the walk's clock, and the primitives it is built of |
 | `game/Tavern.roc` | the tavern, its neon sign ROO'S ROOST and its buzz, and the light they spill |
-| `game/Roost.roc` | the tavern's room: the hollow building and its doors, the bar, the booths, the pool table and the jukebox, the cast, and the room's lights |
+| `game/Roost.roc` | the tavern's hall: the hollow building and its doors, the bar, the booths, the tables, the pool table and the jukebox, the cast and the late model's look, the smoke and halos, and the room's lights |
 | `game/Water.roc` | the Water shader's helper (as Rocco's shader tools write them) |
 | `game/Antialias.roc` | the post anti-alias pass's helper (as Rocco's shader tools write them) |
 | `game/Ground.roc`, `game/Grass.roc` | generated by Rocco's shader tools from `game/shaders.json` |

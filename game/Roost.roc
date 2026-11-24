@@ -779,16 +779,20 @@ pool_players = {
 
 ## The halos round the lamps: a faint warm glow in the smoke round each
 ## bulb over the bar, the booths and the card table, and a long one under
-## the pool table's lamp.
+## the pool table's lamp. Each is two see-through spheres, one inside the
+## other, so the glow thickens toward the bulb and no hard rim shows.
 halos : List(Vocabulary.Draw)
 halos = {
-	halo = |pos, size, alpha| haze(Sphere, pos, size, { r: 1.0, g: 0.62, b: 0.3 }, alpha)
-	round = |dx, dz| halo(at(dx, 2.66, dz), { x: 1.3, y: 1.3, z: 1.3 }, 0.04)
-	List.join([
-		[8.0, 16.0, 24.0].map(|dx| round(dx, 6.5)),
-		booth_places.map(|dx| round(dx, -7.15)),
-		[halo(Vec3.add(card_table, { x: 0.0, y: 2.66, z: 0.0 }), { x: 1.3, y: 1.3, z: 1.3 }, 0.04), halo(at(31.0, 1.8, 0.0), { x: 1.1, y: 0.7, z: 2.4 }, 0.04)],
+	halo = |pos, size| {
+		glow = { r: 1.0, g: 0.62, b: 0.3 }
+		[haze(Sphere, pos, size, glow, 0.018), haze(Sphere, pos, Vec3.scale(size, 0.55), glow, 0.03)]
+	}
+	bulbs = List.join([
+		[8.0, 16.0, 24.0].map(|dx| at(dx, 2.66, 6.5)),
+		booth_places.map(|dx| at(dx, 2.66, -7.15)),
+		[Vec3.add(card_table, { x: 0.0, y: 2.66, z: 0.0 })],
 	])
+	List.join([List.join(bulbs.map(|pos| halo(pos, { x: 1.5, y: 1.5, z: 1.5 }))), halo(at(31.0, 1.8, 0.0), { x: 1.2, y: 0.8, z: 2.6 })])
 }
 
 ## The smoke: three faint sheets hanging one over another under the

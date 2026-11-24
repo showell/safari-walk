@@ -1,5 +1,5 @@
 // Loaded before rocco.js by scripts/capture_frames.shale with probe=chapters.
-// Once the walk shows, it presses each chapter key in turn (B, Z, K, R) and
+// Once the walk shows, it presses each chapter key in turn (B, Z, K, A, R) and
 // saves a frame of each with the chapter key drawn over it; then presses B
 // and lets the walk pass the Zebra and ducks start by itself, and saves
 // another; then presses C and saves one with the key hidden. It posts what
@@ -64,7 +64,7 @@
 	window.addEventListener("walk:shown", async function () {
 		var notes = {};
 		await wait(1500);
-		var keys = [["KeyB", "b", "begin"], ["KeyZ", "z", "zebra"], ["KeyK", "k", "kangaroo"], ["KeyR", "r", "roost"]];
+		var keys = [["KeyB", "b", "begin"], ["KeyZ", "z", "zebra"], ["KeyK", "k", "kangaroo"], ["KeyA", "a", "approach"], ["KeyR", "r", "roost"]];
 		for (var i = 0; i < keys.length; i++) {
 			press(keys[i][0], keys[i][1]);
 			await wait(4000);
