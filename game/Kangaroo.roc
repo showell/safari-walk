@@ -16,8 +16,10 @@ import pf.Vocabulary
 ## No CC0 kangaroo model could be fetched, so it is built from Rocco's
 ## primitives, few of them because the primitive sphere is finely
 ## tessellated: spheres for the body, the haunches and the head; cylinders
-## for the segments of the long thick tail; boxes for the feet, shins,
-## forearms and ears; and spheres for the muzzle, the nose, the chin and the eyes.
+## for the segments of the long thick tail and the arms; boxes for the feet
+## and shins; narrow upright spheres for the tall ears; and spheres for the
+## muzzle and its tip, the nose, the chin, the eyes, the paws and the pale
+## chest and throat.
 Kangaroo := [].{
 
 	## Whether a tree at `z` stands clear of the kangaroo's path across.
@@ -31,15 +33,46 @@ Kangaroo := [].{
 	}
 
 	## The same kangaroo behind the Roost's bar, in an apron: sitting up on
-	## its tail as it does on the road, its feet at `at`, facing `facing`.
-	## It stands still this round. Its draw ids are 500 to 522.
-	barkeep : { at : Vocabulary.Vec3, facing : Vocabulary.Vec3, light : Vocabulary.Rgb } -> List(Vocabulary.Node)
-	barkeep = |{ at, facing, light }| {
-		pose = { x: 0.0, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: 1.0, look: 1.0 }
-		turn = Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, Vec3.normalize({ x: facing.x, y: 0.0, z: facing.z }))
+	## its tail as it does on the road, its feet at `at`, facing `facing`,
+	## and serving by `serve` (Roost.serve): turned away to the back bar,
+	## its paws closed on a glass, and leaning to reach its paws to
+	## `reach_to` on the counter. Its draw ids are 500 to 529.
+	barkeep : { at : Vocabulary.Vec3, facing : Vocabulary.Vec3, light : Vocabulary.Rgb, serve : Serve, reach_to : Vocabulary.Vec3 } -> List(Vocabulary.Node)
+	barkeep = |{ at, facing, light, serve, reach_to }| {
+		{ pose, turn } = behind_bar({ at, facing, serve, reach_to })
 		placed(List.join([parts(pose, light), [apron(pose, light)]]), { root: at, turn, first_id: 300 })
 	}
+
+	## Where the barkeep's paws meet, in the room: what it holds is held
+	## there.
+	paws_at : { at : Vocabulary.Vec3, facing : Vocabulary.Vec3, serve : Serve, reach_to : Vocabulary.Vec3 } -> Vocabulary.Vec3
+	paws_at = |{ at, facing, serve, reach_to }| {
+		{ pose, turn } = behind_bar({ at, facing, serve, reach_to })
+		Vec3.add(at, Quat.rotate(Vec3.scale((arm(pose, 0.0)).paw, drawn_size), turn))
+	}
 }
+
+## How far through serving the barkeep is: `turn` how far it has turned
+## away to the back bar (0 facing the counter, 1 turned away), `reach` how
+## far it leans and reaches its paws out to the counter, `hold` how far its
+## paws have closed together on a glass.
+Serve : { turn : F32, reach : F32, hold : F32 }
+
+## The barkeep's pose and turn behind the bar: sitting up, turned from
+## `facing` by `serve.turn`, its paws reaching toward `reach_to` (in the
+## room), which the pose takes in its own frame.
+behind_bar : { at : Vocabulary.Vec3, facing : Vocabulary.Vec3, serve : Serve, reach_to : Vocabulary.Vec3 } -> { pose : Pose, turn : Quat.Quat }
+behind_bar = |{ at, facing, serve, reach_to }| {
+	base = Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, Vec3.normalize({ x: facing.x, y: 0.0, z: facing.z }))
+	turn = Quat.mul(Quat.from_axis_angle({ x: 0.0, y: 1.0, z: 0.0 }, turned_away * serve.turn), base)
+	to = Vec3.scale(Quat.rotate(Vec3.sub(reach_to, at), Quat.conjugate(base)), 1.0 / drawn_size)
+	{ pose: { ..at_rest, upright: 1.0, look: 1.0, reach: serve.reach, reach_to: to, hold: serve.hold }, turn }
+}
+
+## How far the barkeep turns to the back bar, in radians: well round, to its
+## left, its tail swinging along behind the counter.
+turned_away : F32
+turned_away = 2.0
 
 ## The road's z where it crosses, and the second of the walk when it reaches
 ## the road's middle and sits up: the walker is then 20 m away (110 m down
@@ -85,8 +118,14 @@ hop_height = 0.55
 ## `x` across the road, `rise` off the ground, `hop` how far through the
 ## current hop (0 to 1; 0 when still), `upright` how far it has sat up (0
 ## bounding, 1 sitting up on its tail), and `look` how far it has turned
-## from its path to face the walker.
-Pose : { x : F32, rise : F32, hop : F32, bounding : Bool, upright : F32, look : F32 }
+## from its path to face the walker; behind the bar, `reach` how far it
+## leans and reaches its paws to `reach_to` (in its own frame, unscaled),
+## and `hold` how far its paws have closed together on a glass.
+Pose : { x : F32, rise : F32, hop : F32, bounding : Bool, upright : F32, look : F32, reach : F32, reach_to : Vocabulary.Vec3, hold : F32 }
+
+## Standing still, half up, its paws tucked.
+at_rest : Pose
+at_rest = { x: 0.0, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: 0.4, look: 0.0, reach: 0.0, reach_to: { x: 0.0, y: 0.0, z: 0.0 }, hold: 0.0 }
 
 pose_at : F32 -> Pose
 pose_at = |s| {
@@ -94,25 +133,25 @@ pose_at = |s| {
 	leave = sits_at + sitting
 	gone = leave + end_x / bound_speed
 	if s < arrive {
-		{ x: start_x, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: 0.4, look: 0.0 }
+		{ ..at_rest, x: start_x }
 	} else if s < sits_at {
 		hopping(start_x + bound_speed * (s - arrive), s - arrive)
 	} else if s < leave {
 		into = s - sits_at
 		up = F32.min(smooth(into / 0.4), smooth((sitting - into) / 0.4))
 		look = F32.min(smooth((into - 0.15) / 0.5), smooth((sitting - 0.2 - into) / 0.4))
-		{ x: 0.0, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: up, look }
+		{ ..at_rest, upright: up, look }
 	} else if s < gone {
 		hopping(bound_speed * (s - leave), s - leave)
 	} else {
-		{ x: end_x, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: 0.4, look: 0.0 }
+		{ ..at_rest, x: end_x }
 	}
 }
 
 hopping : F32, F32 -> Pose
 hopping = |x, since| {
 	hop = since / hop_time - (since / hop_time).div_floor_by(1.0)
-	{ x, rise: hop_height * 4.0 * hop * (1.0 - hop), hop, bounding: Bool.True, upright: 0.0, look: 0.0 }
+	{ ..at_rest, x, rise: hop_height * 4.0 * hop * (1.0 - hop), hop, bounding: Bool.True, upright: 0.0 }
 }
 
 smooth : F32 -> F32
@@ -145,16 +184,15 @@ parts = |pose, light| {
 	contact = if (pose.bounding) 1.0 - smooth(F32.min(hop, 1.0 - hop) / 0.12) else 0.0
 	stretch = if (pose.bounding) bell(hop, 0.18, 0.12) else 0.0
 	squash = 0.16 * stretch - 0.14 * contact
-	# The body's angle from upright: low and forward when bounding, nearly
-	# upright when sitting up.
-	lean = mix(1.12, 0.22, pose.upright)
-	along = { x: lean.sin(), y: lean.cos(), z: 0.0 }
-	hip = { x: 0.0, y: mix(0.5, 0.46, pose.upright), z: 0.0 }
+	{ along, front, hip } = torso(pose)
 	chest = Vec3.add(hip, Vec3.scale(along, 0.62 * (1.0 + squash)))
-	# The head turns with the whole kangaroo.
-	head_turn = Quat.identity
+	# The head sits forward of the chest on a slender neck; the long face
+	# tips a little nose-down from it, as a deer's does.
 	head = Vec3.add(chest, { x: 0.08 + 0.06 * pose.upright, y: 0.16 + 0.04 * pose.upright, z: 0.0 })
-	at_head = |offset| Vec3.add(head, Quat.rotate(offset, head_turn))
+	at_head = |offset| Vec3.add(head, offset)
+	face = Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, -0.2)
+	at_face = |offset| Vec3.add(head, Quat.rotate(offset, face))
+	neck = Vec3.scale(Vec3.add(chest, head), 0.5)
 	# The feet: under the haunches on the ground, trailing back in the air
 	# (the kick), and coming forward to land.
 	kick = if (pose.bounding) (hop * 3.1415927).sin() else 0.0
@@ -166,60 +204,101 @@ parts = |pose, light| {
 	tail_base = Vec3.add(hip, { x: -0.22, y: -0.08, z: 0.0 })
 	tail_mid = Vec3.add(tail_base, { x: -0.42, y: -0.18 + 0.16 * kick - 0.1 * pose.upright, z: 0.0 })
 	tail_tip = { x: tail_mid.x - 0.45, y: F32.max(0.04 - pose.rise, tail_mid.y - 0.22 + 0.3 * kick), z: 0.0 }
-	shoulder = Vec3.add(hip, Vec3.scale(along, 0.5))
-	paw = Vec3.add(shoulder, { x: 0.14, y: -0.18 + 0.06 * pose.upright, z: 0.0 })
+	tail_end = Vec3.scale(Vec3.add(tail_mid, tail_tip), 0.5)
+	# The arms, short and slender, the paws held in front of the chest or
+	# reaching out; the ears tall, narrow and pointed, a little apart.
+	left = arm(pose, 1.0)
+	right = arm(pose, -1.0)
+	ear = |id, side, forward, size| blob(id, at_head({ x: -0.07 + forward, y: 0.2, z: side * 0.08 }), { x: -0.12, y: 1.0, z: side * 0.24 }, size)
 	[
-		# The body, the haunches and the head.
-		blob(200, Vec3.add(hip, Vec3.scale(along, 0.34)), along, { x: 0.4 * (1.0 - squash / 2.0), y: 0.8 * (1.0 + squash), z: 0.36 }),
+		# The body, the haunches and the head: a narrow skull, the long face
+		# tapering from it.
+		blob(200, Vec3.add(hip, Vec3.scale(along, 0.34)), along, { x: 0.4 * (1.0 - squash / 2.0), y: 0.8 * (1.0 + squash), z: 0.34 }),
 		blob(201, Vec3.add(hip, { x: 0.02, y: -0.04, z: 0.0 }), { x: 0.5, y: 0.87, z: 0.0 }, { x: 0.56, y: 0.62, z: 0.5 }),
-		turned(202, Sphere, head, head_turn, { x: 0.34, y: 0.2, z: 0.19 }),
-		# The muzzle: a long rounded snout tapering forward from the head, its
-		# fur a little paler and greyer round the mouth.
-		{ ..turned(203, Sphere, at_head({ x: 0.15, y: -0.035, z: 0.0 }), head_turn, { x: 0.21, y: 0.11, z: 0.105 }), tint: muzzle_fur },
-		# The neck, joining the chest to the head.
-		blob(214, Vec3.scale(Vec3.add(chest, head), 0.5), Vec3.sub(head, chest), { x: 0.17, y: 0.3, z: 0.16 }),
+		turned(202, Sphere, head, Quat.identity, { x: 0.27, y: 0.19, z: 0.165 }),
+		# The muzzle and its tip, narrowing to the nose, a little paler and
+		# greyer than the fur round the mouth.
+		{ ..turned(203, Sphere, at_face({ x: 0.13, y: -0.03, z: 0.0 }), face, { x: 0.25, y: 0.115, z: 0.1 }), tint: muzzle_fur },
+		{ ..turned(223, Sphere, at_face({ x: 0.235, y: -0.035, z: 0.0 }), face, { x: 0.11, y: 0.08, z: 0.072 }), tint: muzzle_fur },
+		# The slender neck, joining the chest to the head.
+		blob(214, neck, Vec3.sub(head, chest), { x: 0.14, y: 0.3, z: 0.13 }),
 		# The ears.
-		limb(204, Cube, at_head({ x: -0.05, y: 0.09, z: 0.06 }), at_head({ x: -0.09, y: 0.29, z: 0.08 }), 0.07),
-		limb(205, Cube, at_head({ x: -0.05, y: 0.09, z: -0.06 }), at_head({ x: -0.09, y: 0.29, z: -0.08 }), 0.07),
-		# The legs: haunch to knee to heel, and the long feet.
+		ear(204, 1.0, 0.0, { x: 0.035, y: 0.24, z: 0.08 }),
+		ear(205, -1.0, 0.0, { x: 0.035, y: 0.24, z: 0.08 }),
+		# The legs: haunch to knee to heel, and the long feet, a little darker.
 		limb(206, Cube, knee, Vec3.add(heel, { x: 0.0, y: 0.0, z: 0.1 }), 0.08),
 		limb(207, Cube, knee, Vec3.add(heel, { x: 0.0, y: 0.0, z: -0.1 }), 0.08),
-		limb(208, Cube, Vec3.add(heel, { x: 0.0, y: 0.0, z: 0.1 }), Vec3.add(toe, { x: 0.0, y: 0.0, z: 0.1 }), 0.07),
-		limb(209, Cube, Vec3.add(heel, { x: 0.0, y: 0.0, z: -0.1 }), Vec3.add(toe, { x: 0.0, y: 0.0, z: -0.1 }), 0.07),
-		# The tail, thick at the base.
+		{ ..limb(208, Cube, Vec3.add(heel, { x: 0.0, y: 0.0, z: 0.1 }), Vec3.add(toe, { x: 0.0, y: 0.0, z: 0.1 }), 0.07), tint: darker },
+		{ ..limb(209, Cube, Vec3.add(heel, { x: 0.0, y: 0.0, z: -0.1 }), Vec3.add(toe, { x: 0.0, y: 0.0, z: -0.1 }), 0.07), tint: darker },
+		# The tail, thick at the base, darker toward its tip.
 		limb(210, Cylinder, Vec3.add(tail_base, { x: 0.12, y: 0.03, z: 0.0 }), tail_mid, 0.17),
-		limb(211, Cylinder, tail_mid, Vec3.scale(Vec3.add(tail_mid, tail_tip), 0.5), 0.11),
-		limb(215, Cylinder, Vec3.scale(Vec3.add(tail_mid, tail_tip), 0.5), tail_tip, 0.065),
-		# The small forearms, tucked.
-		limb(212, Cube, Vec3.add(shoulder, { x: 0.0, y: 0.0, z: 0.1 }), Vec3.add(paw, { x: 0.0, y: 0.0, z: 0.08 }), 0.05),
-		limb(213, Cube, Vec3.add(shoulder, { x: 0.0, y: 0.0, z: -0.1 }), Vec3.add(paw, { x: 0.0, y: 0.0, z: -0.08 }), 0.05),
+		limb(211, Cylinder, tail_mid, tail_end, 0.11),
+		{ ..limb(215, Cylinder, tail_end, tail_tip, 0.065), tint: darker },
+		# The arms: upper arm and forearm.
+		limb(212, Cylinder, left.shoulder, left.elbow, 0.07),
+		limb(213, Cylinder, right.shoulder, right.elbow, 0.07),
+		limb(226, Cylinder, left.elbow, left.paw, 0.05),
+		limb(227, Cylinder, right.elbow, right.paw, 0.05),
 	]
 		.map(|draw| { ..draw, tint: { r: draw.tint.r * fur.r * light.r, g: draw.tint.g * fur.g * light.g, b: draw.tint.b * fur.b * light.b } })
 		.concat([
-			# The ears' darker inner faces.
-			{ ..limb(216, Cube, at_head({ x: -0.025, y: 0.11, z: 0.06 }), at_head({ x: -0.055, y: 0.27, z: 0.08 }), 0.045), tint: scale_rgb(inner_ear, light) },
-			{ ..limb(217, Cube, at_head({ x: -0.025, y: 0.11, z: -0.06 }), at_head({ x: -0.055, y: 0.27, z: -0.08 }), 0.045), tint: scale_rgb(inner_ear, light) },
+			# The ears' darker inner faces, toward the front.
+			{ ..ear(216, 1.0, 0.012, { x: 0.03, y: 0.18, z: 0.05 }), tint: scale_rgb(inner_ear, light) },
+			{ ..ear(217, -1.0, 0.012, { x: 0.03, y: 0.18, z: 0.05 }), tint: scale_rgb(inner_ear, light) },
 			# The eyes: round, dark brown and glossy, set high on the sides of
 			# the head.
-			{ ..turned(218, Sphere, at_head({ x: 0.095, y: 0.04, z: 0.068 }), head_turn, { x: 0.046, y: 0.042, z: 0.036 }), tint: eye_brown, material: eye_material },
-			{ ..turned(219, Sphere, at_head({ x: 0.095, y: 0.04, z: -0.068 }), head_turn, { x: 0.046, y: 0.042, z: 0.036 }), tint: eye_brown, material: eye_material },
+			{ ..turned(218, Sphere, at_head({ x: 0.085, y: 0.035, z: 0.062 }), Quat.identity, { x: 0.044, y: 0.04, z: 0.034 }), tint: eye_brown, material: eye_material },
+			{ ..turned(219, Sphere, at_head({ x: 0.085, y: 0.035, z: -0.062 }), Quat.identity, { x: 0.044, y: 0.04, z: 0.034 }), tint: eye_brown, material: eye_material },
 			# The nose on top of the snout's tip: a dark, damp-looking pad,
 			# flat and wide.
-			{ ..turned(221, Sphere, at_head({ x: 0.235, y: -0.008, z: 0.0 }), head_turn, { x: 0.04, y: 0.026, z: 0.058 }), tint: scale_rgb(nose, light), material: eye_material },
+			{ ..turned(221, Sphere, at_face({ x: 0.275, y: -0.012, z: 0.0 }), face, { x: 0.04, y: 0.028, z: 0.052 }), tint: scale_rgb(nose, light), material: eye_material },
 			# The chin and lower lip under the snout, a little paler than the fur,
 			# which mark the mouth.
-			{ ..turned(222, Sphere, at_head({ x: 0.13, y: -0.074, z: 0.0 }), head_turn, { x: 0.15, y: 0.045, z: 0.075 }), tint: scale_rgb(chin, light) },
+			{ ..turned(222, Sphere, at_face({ x: 0.13, y: -0.07, z: 0.0 }), face, { x: 0.16, y: 0.042, z: 0.07 }), tint: scale_rgb(chin, light) },
+			# The pale throat and chest, a red kangaroo's cream front.
+			{ ..blob(224, Vec3.add(neck, Vec3.scale(front, 0.045)), Vec3.sub(head, chest), { x: 0.09, y: 0.27, z: 0.1 }), tint: scale_rgb(pale_fur, light) },
+			{ ..blob(225, Vec3.add(hip, Vec3.add(Vec3.scale(along, 0.44), Vec3.scale(front, 0.12))), along, { x: 0.2, y: 0.5, z: 0.24 }), tint: scale_rgb(pale_fur, light) },
+			# The paws, dark, their claws curled.
+			{ ..turned(228, Sphere, left.paw, Quat.identity, { x: 0.06, y: 0.045, z: 0.045 }), tint: scale_rgb(paw_dark, light) },
+			{ ..turned(229, Sphere, right.paw, Quat.identity, { x: 0.06, y: 0.045, z: 0.045 }), tint: scale_rgb(paw_dark, light) },
 		])
 }
 
+## The body's line from the hips to the chest, its front, and the hips:
+## low and forward when bounding, nearly upright when sitting up, and
+## leaning forward over the counter as the barkeep reaches.
+torso : Pose -> { along : Vocabulary.Vec3, front : Vocabulary.Vec3, hip : Vocabulary.Vec3 }
+torso = |pose| {
+	lean = mix(1.12, 0.22, pose.upright) + 0.32 * pose.reach
+	{
+		along: { x: lean.sin(), y: lean.cos(), z: 0.0 },
+		front: { x: lean.cos(), y: 0.0 - lean.sin(), z: 0.0 },
+		hip: { x: 0.0, y: mix(0.5, 0.46, pose.upright), z: 0.0 },
+	}
+}
+
+## One arm, `side` 1 the left and -1 the right (0 the middle between the
+## paws): the shoulder, the elbow and the paw. The paws are held in front
+## of the chest, close together as they close on a glass, and reach out to
+## `reach_to`.
+arm : Pose, F32 -> { shoulder : Vocabulary.Vec3, elbow : Vocabulary.Vec3, paw : Vocabulary.Vec3 }
+arm = |pose, side| {
+	{ along, hip, .. } = torso(pose)
+	shoulder = Vec3.add(Vec3.add(hip, Vec3.scale(along, 0.5)), { x: 0.0, y: 0.0, z: side * 0.1 })
+	tucked = Vec3.add(shoulder, { x: 0.14, y: -0.18 + 0.06 * pose.upright, z: 0.0 - side * 0.1 })
+	held = Vec3.lerp(tucked, pose.reach_to, pose.reach)
+	paw = Vec3.add(held, { x: 0.0, y: 0.0, z: side * mix(0.075, 0.042, pose.hold) })
+	elbow = Vec3.add(Vec3.scale(Vec3.add(shoulder, paw), 0.5), { x: -0.04, y: -0.07 + 0.04 * pose.reach, z: side * 0.02 })
+	{ shoulder, elbow, paw }
+}
+
 ## The barkeep's apron: a pale cloth down the front of its body, from the
-## chest to the belly, in the kangaroo's own frame.
+## chest to the belly, in the kangaroo's own frame, the pale throat showing
+## over it.
 apron : Pose, Vocabulary.Rgb -> Vocabulary.Draw
 apron = |pose, light| {
-	lean = mix(1.12, 0.22, pose.upright)
-	along = { x: lean.sin(), y: lean.cos(), z: 0.0 }
-	front = { x: lean.cos(), y: 0.0 - lean.sin(), z: 0.0 }
-	middle = Vec3.add({ x: 0.0, y: mix(0.5, 0.46, pose.upright), z: 0.0 }, Vec3.add(Vec3.scale(along, 0.3), Vec3.scale(front, 0.19)))
+	{ along, front, hip } = torso(pose)
+	middle = Vec3.add(hip, Vec3.add(Vec3.scale(along, 0.3), Vec3.scale(front, 0.22)))
 	cloth = { r: 0.78, g: 0.74, b: 0.64 }
 	{ ..turned(220, Cube, middle, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, along), { x: 0.04, y: 0.6, z: 0.3 }), tint: scale_rgb(cloth, light) }
 }
@@ -239,6 +318,17 @@ chin = { r: 0.5, g: 0.34, b: 0.23 }
 ## The muzzle's tint against the body's fur: a touch paler and greyer.
 muzzle_fur : Vocabulary.Rgb
 muzzle_fur = { r: 1.08, g: 1.12, b: 1.25 }
+
+## A red kangaroo's cream throat and chest, its dark paws, and the fur's
+## shade on its feet and its tail's tip, against the body's.
+pale_fur : Vocabulary.Rgb
+pale_fur = { r: 0.74, g: 0.55, b: 0.38 }
+
+paw_dark : Vocabulary.Rgb
+paw_dark = { r: 0.09, g: 0.055, b: 0.04 }
+
+darker : Vocabulary.Rgb
+darker = { r: 0.72, g: 0.7, b: 0.7 }
 
 inner_ear : Vocabulary.Rgb
 inner_ear = { r: 0.27, g: 0.15, b: 0.11 }
@@ -298,6 +388,13 @@ expect {
 	pose.bounding and pose.rise > 0.0
 }
 
-expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 22
+expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 29
 
-expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 } }).len() == 23
+expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 }, serve: { turn: 0.0, reach: 0.0, hold: 0.0 }, reach_to: { x: 0.0, y: 1.0, z: -0.7 } }).len() == 30
+
+# Reaching all the way, the barkeep's paws meet where it reaches to.
+expect {
+	reach_to = { x: 0.1, y: 1.1, z: -0.7 }
+	paws = Kangaroo.paws_at({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, serve: { turn: 0.0, reach: 1.0, hold: 1.0 }, reach_to })
+	Vec3.length(Vec3.sub(paws, reach_to)) < 0.001
+}

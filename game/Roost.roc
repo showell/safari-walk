@@ -58,8 +58,38 @@ Roost := [].{
 		numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 		inside_sign = Tavern.neon_line({ first_id: sign_first_id, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
 		front_sign = Tavern.neon_line({ first_id: front_sign_first_id, origin: front_sign_origin, frame: Quat.from_yaw(1.5707964), height: front_sign_height, tube_width: 0.07, seconds })
-		List.join([numbered, Kangaroo.barkeep({ at: barkeep_at, facing: Vec3.sub(stand_at_bar, barkeep_at), light: white }), inside_sign, front_sign, lights, lamp_lights(Roost.indoors(eye) > 0.0)])
+		List.join([numbered, barkeep_and_beer(since_cut), inside_sign, front_sign, lights, lamp_lights(Roost.indoors(eye) > 0.0)])
 	}
+
+	## How far through serving the walker a beer the barkeep is, `since_cut`
+	## seconds after the cut, as the walker comes to the bar: it turns away
+	## to the back bar (0.7 s), closes its paws on a glass there, turns back
+	## with it (0.7 s), leans over the counter and sets it down in front of
+	## the walker (0.8 s), lets go, and straightens up again (0.7 s).
+	## `holding` while the glass is in its paws, `landed` once it stands on
+	## the counter.
+	serving : F32 -> { serve : { turn : F32, reach : F32, hold : F32 }, holding : Bool, landed : Bool }
+	serving = |since_cut| {
+		t = since_cut - serve_starts
+		turn =
+			if (t < 0.7) ease(t / 0.7)
+			else if (t < 1.1) 1.0
+			else 1.0 - ease((t - 1.1) / 0.7)
+		reach =
+			if (t < 2.9) ease((t - 1.8) / 0.8)
+			else 1.0 - ease((t - 2.9) / 0.7)
+		hold =
+			if (t < sets_down) smooth((t - 0.7) / 0.15)
+			else 1.0 - smooth((t - sets_down) / 0.2)
+		{ serve: { turn, reach, hold }, holding: t >= 0.85 and t < sets_down, landed: t >= sets_down }
+	}
+
+	## When the barkeep starts to serve, in seconds after the cut: as the
+	## walker bears left to the bar (Walk.roc's path stops there 29.5 s
+	## after the cut), so the beer is set down a second after the walker
+	## stops.
+	serve_starts : F32
+	serve_starts = 28.0
 
 	## The bar lamp's light from above, the one that casts shadows, brought in
 	## by `share` (Roost.indoors) as the walker comes through the doors; it
@@ -198,6 +228,44 @@ stand_at_bar = at(26.0, 0.0, 5.2)
 
 barkeep_at : Vocabulary.Vec3
 barkeep_at = at(26.0, floor + 0.15, 7.1)
+
+## Seconds into serving when the glass stands on the counter.
+sets_down : F32
+sets_down = 2.6
+
+## Where the beer stands on the counter, straight in front of the walker
+## and the barkeep, and how high the barkeep's paws hold the glass.
+beer_spot : Vocabulary.Vec3
+beer_spot = at(26.0, floor + 1.16, 6.42)
+
+grip : F32
+grip = 0.075
+
+## The barkeep, serving, and the beer: in its paws while it holds the
+## glass, on the counter once set down. The beer's draws are numbered from
+## 19600.
+barkeep_and_beer : F32 -> List(Vocabulary.Node)
+barkeep_and_beer = |since_cut| {
+	{ serve, holding, landed } = Roost.serving(since_cut)
+	keep = { at: barkeep_at, facing: Vec3.sub(stand_at_bar, barkeep_at), serve, reach_to: Vec3.add(beer_spot, { x: 0.0, y: grip, z: 0.0 }) }
+	glass =
+		if (landed) beer(beer_spot)
+		else if (holding) beer(Vec3.sub(Kangaroo.paws_at(keep), { x: 0.0, y: grip, z: 0.0 }))
+		else []
+	List.join([Kangaroo.barkeep({ at: keep.at, facing: keep.facing, light: white, serve, reach_to: keep.reach_to }), glass.map_with_index(|draw, i| Draw({ ..draw, id: 19600 + i }))])
+}
+
+## A glass of beer standing on `base`: the amber beer, a touch aglow as the
+## lamp shines through it, under a white head of foam, domed a little.
+beer : Vocabulary.Vec3 -> List(Vocabulary.Draw)
+beer = |base| [
+	{ ..piece(Cylinder, Vec3.add(base, { x: 0.0, y: 0.065, z: 0.0 }), { x: 0.08, y: 0.13, z: 0.08 }, Quat.identity, { r: 0.62, g: 0.32, b: 0.04 }), material: glossy, glow: { r: 0.09, g: 0.035, b: 0.0 } },
+	piece(Cylinder, Vec3.add(base, { x: 0.0, y: 0.143, z: 0.0 }), { x: 0.084, y: 0.028, z: 0.084 }, Quat.identity, foam),
+	piece(Sphere, Vec3.add(base, { x: 0.0, y: 0.157, z: 0.0 }), { x: 0.082, y: 0.026, z: 0.082 }, Quat.identity, foam),
+]
+
+foam : Vocabulary.Rgb
+foam = { r: 0.93, g: 0.9, b: 0.82 }
 
 ## The small neon sign over the back bar, behind the barkeep: the line's
 ## left end as the walker reads it, facing the bar's wall, so the line runs
@@ -1045,6 +1113,23 @@ expect {
 expect Roost.shadow_light(0.0, Bool.True).is_empty() and Roost.shadow_light(1.0, Bool.True).len() == 1
 
 expect Roost.point_lights == 26
+
+# Before the serve the barkeep faces the walker with nothing in its paws;
+# then it holds the glass, and from the set-down the beer stands on the
+# counter to the visit's end.
+expect {
+	before = Roost.serving(Roost.serve_starts - 0.5)
+	turned = Roost.serving(Roost.serve_starts + 1.0)
+	set = Roost.serving(Roost.serve_starts + sets_down + 0.01)
+	later = Roost.serving(Roost.serve_starts + 6.0)
+	before.serve.turn == 0.0 and !before.holding and !before.landed and turned.serve.turn == 1.0 and turned.holding and set.landed and set.serve.reach == 1.0 and later.landed and later.serve.reach == 0.0 and later.serve.turn == 0.0
+}
+
+# Set down, the glass stands where the barkeep's paws let go of it.
+expect {
+	keep = { at: barkeep_at, facing: Vec3.sub(stand_at_bar, barkeep_at), serve: { turn: 0.0, reach: 1.0, hold: 1.0 }, reach_to: Vec3.add(beer_spot, { x: 0.0, y: grip, z: 0.0 }) }
+	Vec3.length(Vec3.sub(Kangaroo.paws_at(keep), Vec3.add(beer_spot, { x: 0.0, y: grip, z: 0.0 }))) < 0.001
+}
 
 # Before the walker comes through the doors, and after the look, the late
 # model looks at its cards.
