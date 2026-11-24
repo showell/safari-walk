@@ -1,0 +1,14 @@
+-- Checks that the web host in rocco-engine/platform/targets/wasm32 was built
+-- from the rocco-engine commit safari-walk records, by its stamp
+-- (scripts/web_host_stamp.shale). It stops, naming the command that fixes it,
+-- when the submodule is out of step, has changes, or the host's stamp is
+-- missing, names another commit or no longer matches the host's files. The
+-- page's publish (roc-apps' site/publish_safari_walk.shale) runs it before it
+-- builds.
+--
+--   shale scripts/check_web_host.shale
+use("./web_host_stamp.shale")
+
+local problem = host_stamp_problem()
+if problem ~= "" then fail("check_web_host: " .. problem) end
+print("PASS  web host: built from rocco-engine " .. sub(engine_head(), 1, 7) .. ", the commit safari-walk records")

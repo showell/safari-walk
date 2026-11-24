@@ -1,0 +1,62 @@
+-- The stamp beside Rocco's web host, which says which rocco-engine commit the
+-- host was built from. scripts/build_web_host.shale writes it after a build
+-- from a clean engine, and scripts/check_web_host.shale reads it, so a host
+-- built for an older engine is never linked into a page that names the new
+-- one. The stamp holds the engine's commit and the sha256 of each host file
+-- the page build reads, so a host rebuilt or changed after its stamp was
+-- written is caught too. It lives in the host's own folder, which
+-- rocco-engine's .gitignore leaves out, so it never dirties either checkout.
+--
+-- Every path is from safari-walk's root, where both scripts run.
+
+const HOST_DIR = "rocco-engine/platform/targets/wasm32"
+const STAMP = "rocco-engine/platform/targets/wasm32/built-from"
+const HOST_FILES = {"host.o", "index.html", "index.js", "reference.wasm", "rocco.js"}
+const REBUILD = "run `shale scripts/build_web_host.shale` in safari-walk"
+
+-- The full hash of rocco-engine's HEAD.
+function engine_head()
+  return trim(must(run({"git", "rev-parse", "HEAD"}, {cwd = "rocco-engine", timeout_ms = 10000, tail = 2})).out)
+end
+
+-- Whether rocco-engine's checkout has a change of any kind (an ignored file
+-- such as the host's is not one).
+function engine_is_clean()
+  return trim(must(run({"git", "status", "--porcelain"}, {cwd = "rocco-engine", timeout_ms = 60000, tail = 20})).out) == ""
+end
+
+-- The stamp's text for a host built from `engine`, from the host's files as
+-- they are now.
+function host_stamp(engine)
+  local text = "engine " .. engine .. "\n"
+  for f in HOST_FILES do
+    local path = HOST_DIR .. "/" .. f
+    if not exists(path) then fail("web_host_stamp: the web host has no " .. path .. "; " .. REBUILD) end
+    local r = must(run({"sha256sum", real(path)}, {timeout_ms = 30000, tail = 2}))
+    text = text .. sub(trim(r.out), 1, 64) .. "  " .. f .. "\n"
+  end
+  return text
+end
+
+-- Why the web host can't be linked into a page of this commit, or "" when it
+-- can: rocco-engine is checked out at the commit safari-walk records, with no
+-- changes, and the stamp names that commit and the host's files as they are.
+function host_stamp_problem()
+  local status = must(run({"git", "submodule", "status", "--", "rocco-engine"}, {timeout_ms = 10000, tail = 5})).out
+  local mark = sub(status, 1, 1)
+  if mark == "-" then return "rocco-engine is not checked out; run `git submodule update --init -- rocco-engine` in safari-walk, then build the host: " .. REBUILD end
+  if mark == "+" then
+    return "rocco-engine is checked out at " .. sub(engine_head(), 1, 7) .. ", not at the commit safari-walk records; run `git submodule update -- rocco-engine` in safari-walk, then build the host: " .. REBUILD
+  end
+  if mark ~= " " then return "rocco-engine's submodule status is `" .. trim(status) .. "`; settle it, then " .. REBUILD end
+  if not engine_is_clean() then return "rocco-engine has uncommitted changes, so no host build can name its commit; commit or drop them, then " .. REBUILD end
+  if not exists(STAMP) then return "the web host has no stamp (" .. STAMP .. "), so nothing says which rocco-engine commit it was built from; " .. REBUILD end
+  local engine = engine_head()
+  local have = read(STAMP)
+  local first = split(have, "\n")[1]
+  if first ~= "engine " .. engine then
+    return "the web host was built for another rocco-engine commit (its stamp says `" .. first .. "`, the checkout is at " .. engine .. "); " .. REBUILD
+  end
+  if have ~= host_stamp(engine) then return "the web host's files are not the ones its stamp names (they changed after the stamp was written); " .. REBUILD end
+  return ""
+end

@@ -2,8 +2,25 @@
 -- with the pinned Odin and emscripten that Rocco's toolchain script installs.
 -- Run it once after cloning, and again whenever the rocco-engine pin moves.
 --
+-- After a build from a clean rocco-engine it writes the host's stamp, which
+-- names the engine commit and the host files' hashes
+-- (scripts/web_host_stamp.shale), and the publish refuses a host whose stamp
+-- doesn't match. A build from an engine with changes leaves no stamp, since
+-- no commit describes it.
+--
 --   shale scripts/build_web_host.shale
+use("./web_host_stamp.shale")
+
+if exists(STAMP) then remove(STAMP) end
+local clean = engine_is_clean()
+local engine = engine_head()
 local r = run({"sh", "scripts/toolchain.sh", "run", "sh", "scripts/web/build-host.sh", "release"},
   {cwd = "rocco-engine", timeout_ms = 600000, tail = 6, nice = 19, want = "rocco-build: Rocco's own web host build script"})
 print(r.out)
 if r.code ~= 0 then fail("the web host build failed") end
+if not clean or not engine_is_clean() or engine_head() ~= engine then
+  print("no stamp: rocco-engine has changes, so this host is for trying out only, and the publish refuses it")
+else
+  create(STAMP, host_stamp(engine))
+  print("stamped " .. STAMP .. ": built from rocco-engine " .. sub(engine, 1, 7))
+end
