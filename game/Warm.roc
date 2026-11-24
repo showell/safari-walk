@@ -17,9 +17,14 @@ import pf.Vocabulary
 ## would not.
 Warm := [].{
 
+	## Whether the walk is warming up: held behind the loading screen, or in
+	## its first quarter second.
+	warming : F32, Bool -> Bool
+	warming = |seconds, held| held or seconds < warm_seconds
+
 	nodes : Assets.Ids, { seconds : F32, held : Bool, eye : Vocabulary.Vec3, on : Switches.Choices } -> List(Vocabulary.Node)
 	nodes = |ids, { seconds, held, eye, on }|
-		if (!held and seconds >= warm_seconds) []
+		if (!Warm.warming(seconds, held)) []
 		else {
 			at = |side, ahead| { x: eye.x + side, y: 0.0, z: eye.z - ahead }
 			zebras = (if (on.zebras) [6.0, 40.0] else []).map_with_index(

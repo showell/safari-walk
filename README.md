@@ -365,7 +365,10 @@ and two humans at the pool table, one bent low over a shot down the table,
 his bridge hand on the cloth, the other waiting at the far corner in a hat
 with his cue upright. Only the late model and the smoke move this round.
 All of it is the walk's own primitives and materials, so it makes no new
-pipeline or shader module. The console report's `interior` line gives the
+pipeline or shader module. Half a metre past the doors the walker never
+looks back out, so the road's things (trees, grass, towers, animals, the
+pond and the tavern's sign) are left out from there, which keeps every
+frame inside within 120 draws. The console report's `interior` line gives the
 draws a frame inside against the road's, and the room's lights;
 `probe=roost` presses 7 and saves a frame every 6 s of the walk-in, named
 by the metres walked, then posts that line.

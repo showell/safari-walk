@@ -142,6 +142,12 @@ view = |model| {
 	focus = if (interior) Roost.focus(since_cut) else 0.0
 	camera = Roost.focused(Walk.camera(model.walked, interior), focus)
 	indoors = if (interior) Roost.indoors(camera.eye) else 0.0
+	# Half a metre past the doors the walker never looks back out (Walk.roc's
+	# path faces down the hall), so the road's things are left out from
+	# there: that keeps the frames just inside within the room's draw budget.
+	# The pond stays while the walk warms up at a start inside (Warm), since
+	# Warm draws no water and its pipelines are made at the first draw.
+	outside = indoors < 0.5
 	{
 		..Scene.empty,
 		camera,
@@ -151,14 +157,14 @@ view = |model| {
 			Roost.shadow_light(indoors, model.switches.shadows),
 			Daylight.lights(moment, model.switches.shadows),
 			[Daylight.sun_disc(moment, camera.eye), Roadside.ground(model.switches.ground)],
-			Roadside.trees(model.ids, moment, along),
-			if (model.switches.grass) Roadside.grass(model.ids, along) else [],
-			if (model.switches.towers) Roadside.towers(model.ids, moment, { seconds: model.seconds, lattice: model.switches.lattice }) else [],
-			if (model.switches.zebras) Zebra.nodes(model.ids, { walked: along, seconds: model.seconds, moment }) else [],
+			if (outside) Roadside.trees(model.ids, moment, along) else [],
+			if (outside and model.switches.grass) Roadside.grass(model.ids, along) else [],
+			if (outside and model.switches.towers) Roadside.towers(model.ids, moment, { seconds: model.seconds, lattice: model.switches.lattice }) else [],
+			if (outside and model.switches.zebras) Zebra.nodes(model.ids, { walked: along, seconds: model.seconds, moment }) else [],
 			Warm.nodes(model.ids, { seconds: model.seconds, held: model.held, eye: camera.eye, on: model.switches }),
-			if (model.switches.pond) Pond.nodes({ seconds: model.seconds, moment }) else [],
-			if (model.switches.kangaroo) Kangaroo.nodes({ walked: along, eye: camera.eye, moment }) else [],
-			if (model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment, hollow: interior }) else [],
+			if ((outside or Warm.warming(model.seconds, model.held)) and model.switches.pond) Pond.nodes({ seconds: model.seconds, moment }) else [],
+			if (outside and model.switches.kangaroo) Kangaroo.nodes({ walked: along, eye: camera.eye, moment }) else [],
+			if (outside and model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment, hollow: interior }) else [],
 			if (interior) Roost.nodes(model.ids, { seconds: model.seconds, moment, doors: Walk.doors_open(model.walked), eye: camera.eye, since_cut }) else [],
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors, focus: { share: focus, distance: Vec3.length(Vec3.sub(Roost.focus_on, camera.eye)) } }),
