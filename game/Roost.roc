@@ -21,11 +21,11 @@ import pf.Vocabulary
 ## stand along the right wall, each under a hanging lamp; tables crowd the
 ## floor between, with posts down the hall and beams across a low ceiling;
 ## the card table stands near the doors, and the pool table and a glowing
-## jukebox fill the back. The room is dim and smoky: warm pools of light at
-## the bar, the booths, the tables and the pool table, blue spill from the
-## neon, fog the colour of lamplit smoke that hides the far end
-## (Daylight.environment), faint halos round the lamps, and banks of smoke
-## that drift under the ceiling. The bar lamp is the one light that casts
+## jukebox fill the back. The room is dim and reads clearly: warm pools of
+## light at the bar, the booths, the tables and the pool table, blue spill
+## from the neon, and only a thin fog that dims the far end a little
+## (Daylight.environment). The smoke is the smokers' own, rising from their
+## cigarettes in puffs and hanging over them. The bar lamp is the one light that casts
 ## shadows: Rocco gives one shadow-casting light, a directional one, so it
 ## shines down from over the bar across the whole room, faintly.
 ##
@@ -39,8 +39,8 @@ import pf.Vocabulary
 ## the pool table, one bent over a shot, the other waiting with a cue.
 ##
 ## Everything is Rocco's primitives, in the materials the walk already
-## draws with (plain, metallic, glowing, and the basic blend for the smoke
-## and the halos), so the room makes no new pipeline.
+## draws with (plain, metallic, glowing, and the basic blend for the smoke),
+## so the room makes no new pipeline.
 Roost := [].{
 
 	## How far inside the walker is: 0 out on the porch, 1 a pace past the
@@ -54,7 +54,7 @@ Roost := [].{
 	## `since_cut` seconds after the cut to the porch (Walk.since_cut).
 	nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, since_cut : F32 } -> List(Vocabulary.Node)
 	nodes = |ids, { seconds, moment, doors, eye, since_cut }| {
-		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, since_cut)), smokers(seconds), smoking_robot(seconds), halos, smoke(seconds)])
+		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, since_cut)), smokers(seconds), smoking_robot(seconds)])
 		numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 		inside_sign = Tavern.neon_line({ first_id: sign_first_id, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
 		front_sign = Tavern.neon_line({ first_id: front_sign_first_id, origin: front_sign_origin, frame: Quat.from_yaw(1.5707964), height: front_sign_height, tube_width: 0.07, seconds })
@@ -271,7 +271,7 @@ lamp_glow = |shape, pos, size, rot, glow| {
 }
 
 ## A faint see-through primitive of `colour`, `alpha` opaque, that takes no
-## light and casts no shadow: smoke, and the halos round the lamps. It draws
+## light and casts no shadow: the smokers' smoke. It draws
 ## with Rocco's basic blend, which the host makes with its other basic
 ## pipelines whether a game uses it or not.
 haze : Mesh.Primitive, Vocabulary.Vec3, Vocabulary.Vec3, Vocabulary.Rgb, F32 -> Vocabulary.Draw
@@ -933,59 +933,16 @@ rising_smoke = |tip, cloud_height, seconds, phase| {
 			rise = 1.1 * p
 			sway = 0.12 * (seconds * 0.7 + 6.0 * k).sin() * p
 			size = 0.12 + 0.5 * p
-			haze(Sphere, Vec3.add(tip, { x: sway, y: 0.08 + rise, z: 0.05 * p }), { x: size, y: size * 0.8, z: size }, grey, 0.12 * (1.0 - p) * F32.min(1.0, 6.0 * p))
+			haze(Sphere, Vec3.add(tip, { x: sway, y: 0.08 + rise, z: 0.05 * p }), { x: size, y: size * 0.8, z: size }, grey, 0.17 * (1.0 - p) * F32.min(1.0, 6.0 * p))
 		},
 	)
-	cloud = haze(Sphere, { x: 0.15 * (seconds * 0.2 + phase * 7.0).sin(), y: cloud_height, z: 0.15 }, { x: 1.1, y: 0.45, z: 1.0 }, grey, 0.05)
+	cloud = haze(Sphere, { x: 0.15 * (seconds * 0.2 + phase * 7.0).sin(), y: cloud_height, z: 0.15 }, { x: 1.1, y: 0.45, z: 1.0 }, grey, 0.075)
 	List.join([puffs, [cloud]])
 }
 
 ## What is left of `t` past its whole number.
 fraction : F32 -> F32
 fraction = |t| t - t.div_floor_by(1.0)
-
-## The halos round the lamps: a faint warm glow in the smoke round each
-## bulb over the bar, the booths and the card table, and a long one under
-## the pool table's lamp. Each is two see-through spheres, one inside the
-## other, so the glow thickens toward the bulb and no hard rim shows.
-halos : List(Vocabulary.Draw)
-halos = {
-	halo = |pos, size| {
-		glow = { r: 1.0, g: 0.62, b: 0.3 }
-		[haze(Sphere, pos, size, glow, 0.018), haze(Sphere, pos, Vec3.scale(size, 0.55), glow, 0.03)]
-	}
-	bulbs = List.join([
-		# None round the barkeep's lamp: hung over the back bar, its halo would
-		# wrap the barkeep's head.
-		bar_lamps.keep_if(|dx| dx != barkeep_lamp).map(|dx| at(dx, 2.66, lamp_dz(dx))),
-		booth_places.map(|dx| at(dx, 2.66, -7.15)),
-		[Vec3.add(card_table, { x: 0.0, y: 2.66, z: 0.0 })],
-	])
-	List.join([List.join(bulbs.map(|pos| halo(pos, { x: 1.5, y: 1.5, z: 1.5 }))), halo(at(31.0, 1.8, 0.0), { x: 1.2, y: 0.8, z: 2.6 })])
-}
-
-## The smoke: two faint sheets hanging one over another under the
-## ceiling, so the haze thickens toward it, each rising and sinking a little
-## on the walk's clock; and four banks hung across the hall above head
-## height, drifting slowly down the hall and back. They are large, very faint see-through boxes, lit
-## by nothing, the colour of the lamplit smoke, each reaching from wall to
-## wall so no edge shows but a bank's soft lower one; the walker passes
-## under the banks and never through one.
-smoke : F32 -> List(Vocabulary.Draw)
-smoke = |seconds| {
-	colour = { r: 0.24, g: 0.17, b: 0.11 }
-	drift = |phase, reach| reach * (seconds * 0.06 + phase).sin()
-	across = 2.0 * half_width - 0.2
-	sheets = [(2.9, 0.03, 0.0), (3.35, 0.04, 2.1)].map(
-		|(y, alpha, phase)| haze(Cube, at(depth / 2.0, y + drift(phase, 0.1), 0.0), { x: depth - 0.2, y: 0.02, z: across }, colour, alpha),
-	)
-	banks = List.join(
-		[(7.5, 0.5), (14.0, 1.7), (20.5, 2.9), (27.5, 4.1)].map(
-			|(dx, phase)| [haze(Cube, at(dx + drift(phase, 0.8), 3.0, 0.0), { x: 0.02, y: 1.2, z: across }, colour, 0.03)],
-		),
-	)
-	List.join([sheets, banks])
-}
 
 ## The room's point lights, and the blue the neon over the porch throws on
 ## it: a pool under each of the bar's three lamps, the

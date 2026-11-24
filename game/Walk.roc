@@ -191,7 +191,7 @@ turn_corner = { x: turn_from.x, y: 1.65, z: parked_at.z + 5.0 }
 ## road, then round the turn into the lot.
 drive_at : F32 -> { eye : Vocabulary.Vec3, heading : Vocabulary.Vec3 }
 drive_at = |d|
-	if (d <= cruise) {
+	if d <= cruise {
 		road = road_camera(Walk.road_length + d)
 		{ eye: road.eye, heading: Vec3.normalize(Vec3.sub(road.target, road.eye)) }
 	} else {
@@ -208,10 +208,11 @@ drive_at = |d|
 cut_at : F32
 cut_at = 1.5625
 
-## The visit's length: the drive into the lot, the moment parked, then about
-## 60 seconds on foot from the porch, about 57 of them inside.
+## The visit's length: the drive into the lot, the moment parked, then 37.5
+## seconds on foot from the porch: through the doors, down the hall to the
+## bar, and 8 seconds there facing the barkeep, the last 3 fading out.
 visit_seconds : F32
-visit_seconds = stop_time + cut_at + 60.0
+visit_seconds = stop_time + cut_at + at_bar + 8.0
 
 ## One place on the path on foot: when (seconds after the jeep stops), the
 ## eye, and where it looks, as a heading (`yaw`, as Quat.from_yaw turns +z)
@@ -255,15 +256,19 @@ keys = [
 	{ at: cut_at + 2.0, eye: by_door(0.7, 1.96, 0.0), yaw: -1.6, pitch: -0.05 },
 	{ at: cut_at + 4.5, eye: in_room(1.3, 0.4), yaw: -2.25, pitch: -0.06 },
 	{ at: cut_at + 7.5, eye: in_room(2.3, 0.5), yaw: -2.1, pitch: -0.07 },
-	# Down the long hall between the tables: the bar on the left, the
-	# booths on the right, then the pool table at the back.
-	{ at: cut_at + 16.0, eye: in_room(9.0, 0.3), yaw: -1.85, pitch: -0.08 },
-	{ at: cut_at + 26.0, eye: in_room(17.0, 0.6), yaw: -1.45, pitch: -0.07 },
-	{ at: cut_at + 36.0, eye: in_room(24.5, 0.2), yaw: -1.7, pitch: -0.1 },
-	# Turning left, round to the bar and the barkeep.
-	{ at: cut_at + 45.0, eye: in_room(26.8, 1.8), yaw: -0.7, pitch: -0.08 },
-	{ at: cut_at + 54.0, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
+	# Once the stare is over, straight down the hall between the tables at a
+	# brisk walk, the bar on the left and the booths on the right, the pool
+	# table at the back just off the path.
+	{ at: cut_at + 13.0, eye: in_room(9.0, 0.3), yaw: -1.8, pitch: -0.08 },
+	{ at: cut_at + 19.0, eye: in_room(17.0, 0.7), yaw: -1.5, pitch: -0.07 },
+	# Bearing left to the bar and the barkeep.
+	{ at: cut_at + 24.5, eye: in_room(23.6, 2.0), yaw: -0.85, pitch: -0.08 },
+	{ at: cut_at + at_bar, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
 ]
+
+## When the walker comes to rest at the bar, in seconds after the cut.
+at_bar : F32
+at_bar = 29.5
 
 ## The eye in the visit, `t` seconds after the road's end: in the jeep down
 ## the road and round the turn into the lot, facing where it goes and over
@@ -272,7 +277,7 @@ keys = [
 ## down the hall.
 visit_camera : F32 -> Vocabulary.Camera
 visit_camera = |t|
-	if (t < stop_time) {
+	if t < stop_time {
 		d = driven(t)
 		at_d = drive_at(d)
 		turn = smooth((t - (stop_time - 2.5)) / 2.5)
@@ -325,7 +330,7 @@ segment = |t, i| if (i + 2 >= keys.len() or t < (key(i + 1)).at) i else segment(
 ## first and the last.
 slope : U64 -> Key
 slope = |i| {
-	if (i == 0 or i + 1 >= keys.len()) {
+	if i == 0 or i + 1 >= keys.len() {
 		{ at: 0.0, eye: { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, pitch: 0.0 }
 	} else {
 		before = key(i - 1)
@@ -387,8 +392,15 @@ expect {
 # The jeep stands still once stopped, and the road things with it.
 expect Walk.along(Walk.road_length + Walk.pace * (stop_time + 5.0)) == Walk.road_length + stop_distance
 
-# At the end of the visit the eye stands inside, past the front wall.
-expect Walk.camera(Walk.ride_end(Bool.True) - 1.0, Bool.True).eye.x < Tavern.front.x - 4.0
+# At the end of the visit the eye stands at the bar, where it came to rest.
+expect near(Walk.camera(Walk.ride_end(Bool.True) - 1.0, Bool.True).eye, in_room(26.0, 4.4), 0.01)
+
+# From the doorway the walk goes straight to the bar, never back past it
+# toward the pool table, whose near end stands 30.4 m in.
+expect {
+	steps = List.repeat({}, 400).map_with_index(|_, i| Walk.through_doors + Walk.pace * at_bar * i.to_f32() / 400.0)
+	steps.all(|w| Walk.camera(w, Bool.True).eye.x > Tavern.front.x - 27.0)
+}
 
 # The eye is out on the porch a moment before `through_doors`, and inside a
 # moment after.

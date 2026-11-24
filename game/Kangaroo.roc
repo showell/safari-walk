@@ -16,8 +16,8 @@ import pf.Vocabulary
 ## No CC0 kangaroo model could be fetched, so it is built from Rocco's
 ## primitives, few of them because the primitive sphere is finely
 ## tessellated: spheres for the body, the haunches and the head; cylinders
-## for the two segments of the long thick tail; boxes for the feet, shins,
-## forearms, ears and muzzle.
+## for the segments of the long thick tail; boxes for the feet, shins,
+## forearms and ears; and spheres for the muzzle, the nose and the eyes.
 Kangaroo := [].{
 
 	## Whether a tree at `z` stands clear of the kangaroo's path across.
@@ -32,7 +32,7 @@ Kangaroo := [].{
 
 	## The same kangaroo behind the Roost's bar, in an apron: sitting up on
 	## its tail as it does on the road, its feet at `at`, facing `facing`.
-	## It stands still this round. Its draw ids are 500 to 520.
+	## It stands still this round. Its draw ids are 500 to 521.
 	barkeep : { at : Vocabulary.Vec3, facing : Vocabulary.Vec3, light : Vocabulary.Rgb } -> List(Vocabulary.Node)
 	barkeep = |{ at, facing, light }| {
 		pose = { x: 0.0, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: 1.0, look: 1.0 }
@@ -93,16 +93,16 @@ pose_at = |s| {
 	arrive = sits_at - (0.0 - start_x) / bound_speed
 	leave = sits_at + sitting
 	gone = leave + end_x / bound_speed
-	if (s < arrive) {
+	if s < arrive {
 		{ x: start_x, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: 0.4, look: 0.0 }
-	} else if (s < sits_at) {
+	} else if s < sits_at {
 		hopping(start_x + bound_speed * (s - arrive), s - arrive)
-	} else if (s < leave) {
+	} else if s < leave {
 		into = s - sits_at
 		up = F32.min(smooth(into / 0.4), smooth((sitting - into) / 0.4))
 		look = F32.min(smooth((into - 0.15) / 0.5), smooth((sitting - 0.2 - into) / 0.4))
 		{ x: 0.0, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: up, look }
-	} else if (s < gone) {
+	} else if s < gone {
 		hopping(bound_speed * (s - leave), s - leave)
 	} else {
 		{ x: end_x, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: 0.4, look: 0.0 }
@@ -173,8 +173,10 @@ parts = |pose, light| {
 		blob(200, Vec3.add(hip, Vec3.scale(along, 0.34)), along, { x: 0.4 * (1.0 - squash / 2.0), y: 0.8 * (1.0 + squash), z: 0.36 }),
 		blob(201, Vec3.add(hip, { x: 0.02, y: -0.04, z: 0.0 }), { x: 0.5, y: 0.87, z: 0.0 }, { x: 0.56, y: 0.62, z: 0.5 }),
 		turned(202, Sphere, head, head_turn, { x: 0.34, y: 0.2, z: 0.19 }),
-		# The muzzle and the ears.
-		{ ..turned(203, Cube, at_head({ x: 0.17, y: -0.035, z: 0.0 }), head_turn, { x: 0.16, y: 0.07, z: 0.06 }), tint: { r: 1.35, g: 1.3, b: 1.25 } },
+		# The muzzle: a long rounded snout tapering forward from the head, its
+		# fur a little paler and greyer round the mouth.
+		{ ..turned(203, Sphere, at_head({ x: 0.15, y: -0.035, z: 0.0 }), head_turn, { x: 0.21, y: 0.12, z: 0.12 }), tint: muzzle_fur },
+		# The ears.
 		# The neck, joining the chest to the head.
 		blob(214, Vec3.scale(Vec3.add(chest, head), 0.5), Vec3.sub(head, chest), { x: 0.17, y: 0.3, z: 0.16 }),
 		limb(204, Cube, at_head({ x: -0.05, y: 0.09, z: 0.06 }), at_head({ x: -0.09, y: 0.29, z: 0.08 }), 0.07),
@@ -192,17 +194,19 @@ parts = |pose, light| {
 		limb(212, Cube, Vec3.add(shoulder, { x: 0.0, y: 0.0, z: 0.1 }), Vec3.add(paw, { x: 0.0, y: 0.0, z: 0.08 }), 0.05),
 		limb(213, Cube, Vec3.add(shoulder, { x: 0.0, y: 0.0, z: -0.1 }), Vec3.add(paw, { x: 0.0, y: 0.0, z: -0.08 }), 0.05),
 	]
-	.map(|draw| { ..draw, tint: { r: draw.tint.r * fur.r * light.r, g: draw.tint.g * fur.g * light.g, b: draw.tint.b * fur.b * light.b } })
-	.concat(
-		[
+		.map(|draw| { ..draw, tint: { r: draw.tint.r * fur.r * light.r, g: draw.tint.g * fur.g * light.g, b: draw.tint.b * fur.b * light.b } })
+		.concat([
 			# The ears' darker inner faces.
 			{ ..limb(216, Cube, at_head({ x: -0.025, y: 0.11, z: 0.06 }), at_head({ x: -0.055, y: 0.27, z: 0.08 }), 0.045), tint: scale_rgb(inner_ear, light) },
 			{ ..limb(217, Cube, at_head({ x: -0.025, y: 0.11, z: -0.06 }), at_head({ x: -0.055, y: 0.27, z: -0.08 }), 0.045), tint: scale_rgb(inner_ear, light) },
-			# The eyes: small, dark and glossy.
-			{ ..turned(218, Cube, at_head({ x: 0.1, y: 0.045, z: 0.078 }), head_turn, { x: 0.04, y: 0.04, z: 0.03 }), tint: { r: 0.02, g: 0.015, b: 0.01 }, material: eye_material },
-			{ ..turned(219, Cube, at_head({ x: 0.1, y: 0.045, z: -0.078 }), head_turn, { x: 0.04, y: 0.04, z: 0.03 }), tint: { r: 0.02, g: 0.015, b: 0.01 }, material: eye_material },
-		],
-	)
+			# The eyes: round, dark brown and glossy, set high on the sides of
+			# the head.
+			{ ..turned(218, Sphere, at_head({ x: 0.085, y: 0.04, z: 0.072 }), head_turn, { x: 0.042, y: 0.038, z: 0.03 }), tint: eye_brown, material: eye_material },
+			{ ..turned(219, Sphere, at_head({ x: 0.085, y: 0.04, z: -0.072 }), head_turn, { x: 0.042, y: 0.038, z: 0.03 }), tint: eye_brown, material: eye_material },
+			# The nose at the snout's tip: a dark, damp-looking pad, wider than
+			# it is tall.
+			{ ..turned(221, Sphere, at_head({ x: 0.245, y: -0.02, z: 0.0 }), head_turn, { x: 0.04, y: 0.04, z: 0.07 }), tint: scale_rgb(nose, light), material: eye_material },
+		])
 }
 
 ## The barkeep's apron: a pale cloth down the front of its body, from the
@@ -219,6 +223,16 @@ apron = |pose, light| {
 
 eye_material : Material.Override
 eye_material = { ..Material.default, properties: [Roughness(0.12)] }
+
+eye_brown : Vocabulary.Rgb
+eye_brown = { r: 0.035, g: 0.02, b: 0.012 }
+
+nose : Vocabulary.Rgb
+nose = { r: 0.05, g: 0.035, b: 0.03 }
+
+## The muzzle's tint against the body's fur: a touch paler and greyer.
+muzzle_fur : Vocabulary.Rgb
+muzzle_fur = { r: 1.08, g: 1.12, b: 1.25 }
 
 inner_ear : Vocabulary.Rgb
 inner_ear = { r: 0.16, g: 0.07, b: 0.05 }
@@ -278,6 +292,6 @@ expect {
 	pose.bounding and pose.rise > 0.0
 }
 
-expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 20
+expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 21
 
-expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 } }).len() == 21
+expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 } }).len() == 22

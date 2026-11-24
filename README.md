@@ -21,7 +21,7 @@ runs 1.2 times real time (`Walk.tempo`), so the drive, the walk inside, the
 wind and the cast all run a fifth faster together, and the times given for
 the Roost below are on that clock (the late model's stare, 3.6 s after the
 cut, comes 3 real seconds after it). At its end the jeep pulls up at a roadside tavern, the Roo's Roost, and the walker goes in on foot
-(below); after about 48 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
+(below); after about 35 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
 
 The code was written by AI agents (Claude), under Steve Howell's supervision.
 
@@ -98,7 +98,7 @@ to (Rocco passes the URL's query to the game as its `Config.args`):
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
 all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`, `?pond=0`,
 `?kangaroo=0`, `?particles=0` (the dust devil), `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
-short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 764),
+short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 620),
 `?grass=0`, `?shadows=0`, `?bloom=0`, `?towers=0`, `?ground=0` (a plain
 ground in place of the Ground shader), `?skyblend=0` (the afternoon sky
 throughout), and `?scale=0.5` (draw 480 by 300, scaled up the same way).
@@ -297,12 +297,14 @@ mentioned on the loading screen: a surprise). Halfway, with the walker 20 m
 away, it sits up on its tail and turns its whole body to face the walker's
 real place, holds 1.75 seconds, and turns back to bound off to the right
 when the walker is about 9 m away. It has a neck, a
-three-segment tapering tail, a narrower paler muzzle, dark inner ears and
-two glossy dark eyes. No
+three-segment tapering tail, a long rounded muzzle a little paler and
+greyer than its fur, a dark nose at the snout's tip, dark inner ears and two
+round, glossy dark brown eyes. No
 CC0 kangaroo model could be fetched, so it is Rocco's primitives, drawn
 1.25 times the plan's size: three spheres (the body, the haunches and the
-head), two cylinders for the long thick tail, and boxes for the long feet,
-the shins, the small forearms, the upright ears and the muzzle. Each hop is
+head), cylinders for the long thick tail, boxes for the long feet, the
+shins, the small forearms and the upright ears, and spheres for the muzzle,
+the nose and the eyes. Each hop is
 worked out in Roc each frame on the walk's clock (so Space holds it
 mid-air): a parabola 0.55 m high every 0.62 s at 6 m/s, the feet kicking
 back in the air and coming forward to land, a squash at the ground and a
@@ -353,12 +355,14 @@ round the turn (a quadratic curve), and parks side on to the porch, the eye
 turning to the doors over its last 2.5 s. It stands parked a second and a
 half, its sway easing off; then the picture cuts to the walker on the
 porch, just short of a pair of batwing doors, which swing open, back and
-forth behind. The walker drifts down the long hall between the tables,
-past the booths, toward the pool table at the back, and turns left to stop
-at the bar, facing the barkeep. It is shot on rails (`Walk.roc`'s visit: a
+forth behind. Once the late model's stare (below) is over, the walker goes
+straight down the long hall between the tables at a brisk walk, past the
+booths, and bears left to stop at the bar, facing the barkeep, about 26.5 s
+after passing the doorway (22 real seconds); the pool table at the back
+stays just off the path. It is shot on rails (`Walk.roc`'s visit: a
 cubic through a few keys, each slope the slope between its neighbours, so
 the eye never jerks) but for the one cut; about 6.5 s from the road's end
-to parking and 48 inside; then it fades. A neon ROO'S ROOST hangs over the
+to parking and 35 inside, the last 8 at the bar; then it fades. A neon ROO'S ROOST hangs over the
 porch as well as by the road, since the road's sign faces back up the
 road. The hall is 36 m deep and 16 m wide, under a low beamed ceiling with
 posts down either side of the walk: the bar down the left wall, 26 m long,
@@ -367,17 +371,14 @@ of the neon sign at its far end behind the barkeep; six booths on the
 right under hanging lamps; seven small tables crowding the floor between,
 each with a mug, a candle and two stools; the card table near the doors
 under its own lamp; a pool table under a long green lamp and a glowing
-jukebox at the back; two open front windows. Its air is smoky: fog the dark
-colour of lamplit smoke (it draws in as the walker comes through the doors)
-softens the far end and darkens the corners, which no lamp lights, while
-the room near the walker reads clearly; two faint sheets of smoke hang
-under the ceiling and four banks across the hall above head height,
-drifting slowly on the walk's clock; each lamp has a faint halo. Two
+jukebox at the back; two open front windows. The room reads clearly: only a
+thin fog the dark colour of lamplit smoke (it comes in as the walker comes
+through the doors) dims the far end a little, and the corners, which no
+lamp lights, stay dark. The smoke is the smokers' own. Two
 smokers, seen from behind (one at the first small table on the booths'
 side, one in a hat on the bar's last stool), each hold a cigarette by the face, its tip
 glowing, and its smoke rises in puffs that swell, drift and fade into a
-faint cloud over them. The smoke and the halos are very faint see-through
-primitives drawn with Rocco's basic blend, which the host makes with its
+faint cloud over them. The smoke is faint see-through primitives drawn with Rocco's basic blend, which the host makes with its
 other basic pipelines whether a game uses it or not, so they add no
 pipeline. The light is motivated: a lamp hangs by each figure the walker
 should see, over Rivet, the zebra, the barkeep and the bar's smoker along
@@ -451,7 +452,7 @@ replays them.
 | `game/DustDevil.roc` | the dust devil: its path across the road, its strength over its life, and its three particle sources |
 | `game/Kangaroo.roc` | the kangaroo: its crossing, its hops, its sit and look, worked out each frame from the walk's clock, and the primitives it is built of |
 | `game/Tavern.roc` | the tavern, its neon sign ROO'S ROOST and its buzz, and the light they spill |
-| `game/Roost.roc` | the tavern's hall: the hollow building and its doors, the bar, the booths, the tables, the pool table and the jukebox, the cast and the late model's look, the smoke and halos, and the room's lights |
+| `game/Roost.roc` | the tavern's hall: the hollow building and its doors, the bar, the booths, the tables, the pool table and the jukebox, the cast and the late model's look, the smokers' smoke, and the room's lights |
 | `game/Water.roc` | the Water shader's helper (as Rocco's shader tools write them) |
 | `game/Antialias.roc` | the post anti-alias pass's helper (as Rocco's shader tools write them) |
 | `game/Ground.roc`, `game/Grass.roc` | generated by Rocco's shader tools from `game/shaders.json` |
