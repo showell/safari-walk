@@ -30,13 +30,28 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 
 | Key | What it does |
 | --- | --- |
+| B | Begin: jump to the start of the ride |
+| Z | Zebra and ducks: jump to the first zebra crossing in front of the duck pond |
+| K | Kangaroo: jump to the kangaroo bounding toward the road |
+| R | Roo's Roost: jump to the Roost's doors, on foot (with `?interior=0`, to the first sight of the tavern's sign) |
+| C | Hide or show the chapter key (below) |
 | 1, 2, 3 | Jump to the first zebra's crossing, sunset and dusk |
 | 4 | Jump to the near radio mast |
-| 5 | Jump to the first zebra crossing in front of the duck pond |
-| 6 | Jump to the kangaroo bounding toward the road |
-| 7 | Jump to the Roost's doors, on foot (with `?interior=0`, to the first sight of the tavern's sign) |
 | Space | Pause, or walk on: the walk's own clock stops, so the grass, the zebras and the aviation lamps stand still too |
 | F | Show or hide the frame readout (below) |
+
+**The chapter key** sits at the picture's top-right corner once the walk
+shows: B Begin, Z Zebra and ducks, K Kangaroo, R Roo's Roost and C hide
+this, with the chapter the walk is in marked. The chapters start at 0, 36,
+83 and 452 m down the walk's line (150 m with `?interior=0`): 0, 5.6, 13.0
+and 70.6 s into the ride. `game/Chapters.roc` names them; the page keeps a
+copy, which `scripts/build_web.shale` checks, and marks the last start the
+walk has passed by its own reckoning of the walk's place (the engine's
+clock as the frames and the keys move it, as the console report places its
+long frames). The key is HTML over the canvas, not Rocco's UI, which the
+walk leaves out of the build; it takes no clicks or keys and never
+animates. 5, 6 and 7, the keys Z, K and R replaced, still jump to the same
+places.
 
 **The frame readout** (F) says, over the last five seconds: the frames a
 second, the longest frame, and how many frames took over 33 ms, with that
@@ -177,6 +192,11 @@ draws, instances, triangles, pipeline switches and bytes written a frame,
 each kind of pass's GPU time, and every shader, pipeline, texture or buffer
 made after the first frame (a likely long frame on a real GPU).
 `probe=readout` presses F and records the readout every second.
+`probe=chapters` presses B, Z, K and R, lets the walk pass the Zebra and
+ducks start by itself, then presses C, and saves a frame at each with the
+chapter key laid over it (a canvas's frame leaves out the page's HTML, so
+the probe has the browser draw the key's elements, with their computed
+styles, over the frame).
 `probe=resize` narrows the canvas 2 s after the first frame and sends a resize
 event, as a browser bar opening over the page would, then keeps the first
 console report, whose `render targets` line says what the engine made again.
@@ -243,7 +263,7 @@ duck is Rocco's primitives, drawn 1.3 times life size: a sphere for the
 body and the head, boxes for the beak and the tail and a disc for the
 drake's white neck ring, in a mallard drake's or hen's light colours,
 drifting in loops, bobbing and dipping to feed. Headless, at the shared
-moment (key 5), the pond and its ducks add about 4 percent to the main
+moment (key Z), the pond and its ducks add about 4 percent to the main
 pass and 7 to the shadow passes (`?pond=0` to compare).
 
 ## The kangaroo
@@ -316,6 +336,7 @@ the metres walked, then posts that line.
 | Module | What it holds |
 | --- | --- |
 | `game/main.roc` | the Model, the keys, and the Scene each step |
+| `game/Chapters.roc` | where each chapter starts, for the keys B, Z, K and R and the page's chapter key |
 | `game/Walk.roc` | the walker: pace, the bobbing eye, the fade at each end of the road, and the visit to the Roost: the jeep's stop, the path on foot and the swinging doors |
 | `game/Daylight.roc` | the sun's height over the walk, the lights, sky blend, fog, bloom and the sun's disc |
 | `game/Roadside.roc` | the ground and road, the conifers (repeating every 200 m of road, so a longer road costs no more draws), the grass (repeating every 100 m, out to 90 m ahead, listed nearest first), and the towers |

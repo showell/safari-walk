@@ -316,8 +316,8 @@ var walkView = (function () {
 	// The walk as the page follows it: whether the loading line is gone,
 	// whether Space has paused it, and how far down the road it is (the
 	// engine's clock, which takes at most a quarter second a frame, at the
-	// walk's 4 m/s; the keys 1 to 4 jump as the game does). Only the
-	// report's notes on the longest frames read the distance.
+	// walk's pace; the jump keys move it as the game does). The report's
+	// notes on the longest frames and the chapter key read the distance.
 	var walk = { shown: false, paused: false, held: false, skipNext: false, walked: 0, started: false };
 	// ?start= begins the walk farther down the road (Switches.roc).
 	var startAt = parseFloat(new URLSearchParams(location.search).get("start") || "0");
