@@ -88,11 +88,10 @@ Roost := [].{
 	}
 
 	## When the barkeep starts to serve, in seconds after the cut: as the
-	## walker bears left to the bar (Walk.roc's path stops there 29.5 s
-	## after the cut), so the beer is set down a second after the walker
-	## stops.
+	## walker comes round to the bar (Walk.roc's path stops there 32 s after
+	## the cut), so the beer is set down a second after the walker stops.
 	serve_starts : F32
-	serve_starts = 28.0
+	serve_starts = 30.5
 
 	## The bar lamp's light from above, the one that casts shadows, brought in
 	## by `share` (Roost.indoors) as the walker comes through the doors; it
@@ -107,17 +106,44 @@ Roost := [].{
 		else [Light(Light.directional(lamp_down, colour))]
 	}
 
-	## The cigarettes' smoke, one particle source a smoker (the two smokers
-	## and the smoking robot), drawn with the `smoke` sprite and run on the
-	## walk's clock `clock`: the walk's tempo while walking, 0 while paused,
-	## so Space holds the smoke still.
-	emitters : { smoke : U32, clock : F32 } -> List(Vocabulary.Emitter)
-	emitters = |{ smoke, clock }| {
+	## The smokers' smoke (the two smokers and the smoking robot), two
+	## particle sources each: a thin trickle of wisps off the cigarette's tip,
+	## drawn with the `smoke` sprite, and the puffs each breathes out every
+	## few seconds, drawn with the round `puff` sprite. Both run on the walk's
+	## clock `clock`: the walk's tempo while walking, 0 while paused, so Space
+	## holds the smoke still. `seconds` is the walk's clock, which times the
+	## breaths (`Roost.puff_rate`).
+	emitters : { smoke : U32, puff : U32, clock : F32, seconds : F32 } -> List(Vocabulary.Emitter)
+	emitters = |{ smoke, puff, clock, seconds }| {
 		people = smoker_seats.map_with_index(
-			|s, i| cigarette_smoke({ id: smoke_first_id + i.to_u64(), tip: Vec3.add(s.seat, Quat.rotate(smoker_tip(s.hip), facing_turn(s.facing))), seed: s.seed, smoke, clock }),
+			|s, i| {
+				turn = facing_turn(s.facing)
+				[
+					cigarette_smoke({ id: smoke_first_id + i.to_u64(), tip: Vec3.add(s.seat, Quat.rotate(smoker_tip(s.hip), turn)), seed: s.seed, smoke, clock }),
+					breath({ id: puff_first_id + i.to_u64(), mouth: Vec3.add(s.seat, Quat.rotate(smoker_mouth(s.hip), turn)), toward: s.facing, seed: s.seed, puff, clock, rate: Roost.puff_rate(seconds + s.breath) }),
+				]
+			},
 		)
-		robot = cigarette_smoke({ id: smoke_first_id + 9, tip: Vec3.add(smoking_robot_seat, Quat.rotate(Vec3.scale(robot_cigarette, smoking_robot_size), smoking_robot_frame)), seed: 307, smoke, clock })
-		List.append(people, robot)
+		robot = [
+			cigarette_smoke({ id: smoke_first_id + 9, tip: Vec3.add(smoking_robot_seat, Quat.rotate(Vec3.scale(robot_cigarette, smoking_robot_size), smoking_robot_frame)), seed: 307, smoke, clock }),
+			breath({ id: puff_first_id + 9, mouth: Vec3.add(smoking_robot_seat, Quat.rotate(Vec3.scale(robot_mouth, smoking_robot_size), smoking_robot_frame)), toward: { x: 0.0, y: 0.0, z: 1.0 }, seed: 311, puff, clock, rate: Roost.puff_rate(seconds + robot_breath) }),
+		]
+		List.join(List.append(people, robot))
+	}
+
+	## How fast a smoker breathes out puffs, `seconds` into its own cycle:
+	## a breath every `breath_every` seconds, the puffs coming out over
+	## `breath_length` seconds, swelling to a peak and easing off (a raised
+	## sine), about nine puffs a breath, and none between, when only the
+	## cigarette's trickle rises.
+	puff_rate : F32 -> F32
+	puff_rate = |seconds| {
+		into = seconds - breath_every * (seconds / breath_every).div_floor_by(1.0)
+		if (into >= breath_length) 0.0
+		else {
+			s = (3.1415927 * into / breath_length).sin()
+			breath_peak * s * s
+		}
 	}
 
 	## How many point lights the room adds, for the page's report.
@@ -193,6 +219,10 @@ Roost := [].{
 ## The smoke's first particle source id: the dust devil's are 1 to 4.
 smoke_first_id : U64
 smoke_first_id = 11
+
+## The puffs' sources' ids: past the trickles' (11, 12 and the robot's 20).
+puff_first_id : U64
+puff_first_id = 21
 
 ## The front wall's x, the room's middle along z and the floor's top: the
 ## porch and the floor inside stand 0.24 m up.
@@ -970,10 +1000,10 @@ smokers = List.join(smoker_seats.map(smoker))
 
 ## Where the smokers sit, which way they face, their hips' height, the hat,
 ## the coat, and the seed that keeps their smoke out of step.
-smoker_seats : List({ seat : Vocabulary.Vec3, facing : Vocabulary.Vec3, hip : F32, hat : Bool, coat : Vocabulary.Rgb, seed : U64 })
+smoker_seats : List({ seat : Vocabulary.Vec3, facing : Vocabulary.Vec3, hip : F32, hat : Bool, coat : Vocabulary.Rgb, seed : U64, breath : F32 })
 smoker_seats = [
-	{ seat: at(9.95, floor, -3.0), facing: { x: -1.0, y: 0.0, z: 0.0 }, hip: 0.52, hat: Bool.False, coat: { r: 0.2, g: 0.22, b: 0.26 }, seed: 101 },
-	{ seat: at(29.0, floor, 5.85), facing: { x: 0.0, y: 0.0, z: 1.0 }, hip: 0.8, hat: Bool.True, coat: { r: 0.28, g: 0.18, b: 0.1 }, seed: 211 },
+	{ seat: at(9.95, floor, -3.0), facing: { x: -1.0, y: 0.0, z: 0.0 }, hip: 0.52, hat: Bool.False, coat: { r: 0.2, g: 0.22, b: 0.26 }, seed: 101, breath: 0.0 },
+	{ seat: at(29.0, floor, 5.85), facing: { x: 0.0, y: 0.0, z: 1.0 }, hip: 0.8, hat: Bool.True, coat: { r: 0.28, g: 0.18, b: 0.1 }, seed: 211, breath: 1.9 },
 ]
 
 ## A smoker's cigarette tip in his own frame, his hips `hip` up.
@@ -981,8 +1011,8 @@ smoker_tip : F32 -> Vocabulary.Vec3
 smoker_tip = |hip| { x: 0.1, y: hip + 0.75, z: 0.28 }
 
 ## A seated smoker at `seat`, facing `facing`, his hips `hip` up.
-smoker : { seat : Vocabulary.Vec3, facing : Vocabulary.Vec3, hip : F32, hat : Bool, coat : Vocabulary.Rgb, seed : U64 } -> List(Vocabulary.Draw)
-smoker = |{ seat, facing, hip, hat, coat, seed: _ }| {
+smoker : { seat : Vocabulary.Vec3, facing : Vocabulary.Vec3, hip : F32, hat : Bool, coat : Vocabulary.Rgb, seed : U64, breath : F32 } -> List(Vocabulary.Draw)
+smoker = |{ seat, facing, hip, hat, coat, seed: _, breath: _ }| {
 	hair = { r: 0.1, g: 0.07, b: 0.05 }
 	trousers = { r: 0.12, g: 0.11, b: 0.12 }
 	felt = { r: 0.2, g: 0.15, b: 0.1 }
@@ -1010,9 +1040,11 @@ smoker = |{ seat, facing, hip, hat, coat, seed: _ }| {
 	figure(seat, facing, body)
 }
 
-## A cigarette's smoke: thin wisps that leave the tip slowly, rise, drift
-## and swell as they climb, and fade into a faint haze over the smoker,
-## drawn with the walk's own smoke sprite (`smoke`, Assets) in Alpha blend.
+## A cigarette's trickle: a few thin wisps that leave the tip slowly, rise,
+## drift and swell as they climb, and fade into a faint haze over the
+## smoker, drawn with the walk's own smoke sprite (`smoke`, Assets) in Alpha
+## blend. It is kept faint and sparse, so the puffs (`breath`) carry the
+## smoke and the room never fills.
 ## The rise, the drift and the fade are each particle's own, on the walk's
 ## clock `clock` (0 holds the smoke still); `seed` keeps two smokers out of
 ## step. Particles take no light or fog, so the colour is the lamplit room's
@@ -1024,11 +1056,11 @@ cigarette_smoke = |{ id, tip, seed, smoke, clock }| {
 	seed,
 	image: smoke,
 	position: tip,
-	rate: 7.0,
-	lifetime: 5.0,
-	start_size: 0.06,
-	end_size: 0.95,
-	start_colour: { r: 0.5, g: 0.47, b: 0.43, a: 0.3 },
+	rate: 3.5,
+	lifetime: 4.0,
+	start_size: 0.05,
+	end_size: 0.7,
+	start_colour: { r: 0.5, g: 0.47, b: 0.43, a: 0.2 },
 	end_colour: { r: 0.4, g: 0.38, b: 0.36, a: 0.0 },
 	velocity: { x: 0.02, y: 0.2, z: 0.0 },
 	velocity_spread: { x: 0.035, y: 0.04, z: 0.035 },
@@ -1038,6 +1070,62 @@ cigarette_smoke = |{ id, tip, seed, smoke, clock }| {
 	outward: 0.025,
 	time_scale: clock,
 }
+
+## The puffs a smoker breathes out: during a breath (`rate`, Roost.puff_rate)
+## a clump of round puffs leaves the mouth forward along `toward` and a
+## little up, quickly at first and slowing in the air (drag), then rises
+## slowly, swells and thins to nothing, so each breath reads as a round
+## cloud that spreads and fades. Drawn with the round `puff` sprite, on
+## the walk's clock `clock`.
+breath : { id : U64, mouth : Vocabulary.Vec3, toward : Vocabulary.Vec3, seed : U64, puff : U32, clock : F32, rate : F32 } -> Vocabulary.Emitter
+breath = |{ id, mouth, toward, seed, puff, clock, rate }| {
+	forward = Vec3.normalize({ x: toward.x, y: 0.0, z: toward.z })
+	{
+		..Emitter.default,
+		id,
+		seed,
+		image: puff,
+		position: mouth,
+		rate,
+		lifetime: 3.4,
+		start_size: 0.1,
+		end_size: 0.75,
+		start_colour: { r: 0.52, g: 0.49, b: 0.45, a: 0.17 },
+		end_colour: { r: 0.42, g: 0.4, b: 0.38, a: 0.0 },
+		velocity: Vec3.add(Vec3.scale(forward, 0.45), { x: 0.0, y: 0.1, z: 0.0 }),
+		velocity_spread: { x: 0.09, y: 0.05, z: 0.09 },
+		acceleration: { x: 0.0, y: 0.05, z: 0.0 },
+		drag: 1.2,
+		swirl: 0.15,
+		outward: 0.04,
+		time_scale: clock,
+	}
+}
+
+## How often a smoker breathes out, how long the puffs take to come out,
+## and how fast they come at the breath's peak.
+breath_every : F32
+breath_every = 5.5
+
+breath_length : F32
+breath_length = 0.9
+
+breath_peak : F32
+breath_peak = 20.0
+
+## Where each figure's breath falls in its cycle, so no two breathe out
+## together: the robot's, the smokers' in their seats (`breath`).
+robot_breath : F32
+robot_breath = 3.6
+
+## The robot's mouth in its own frame, under its visor, by its cigarette.
+robot_mouth : Vocabulary.Vec3
+robot_mouth = { x: 0.0, y: 1.45, z: 0.22 }
+
+## A smoker's mouth in his own frame, his hips `hip` up: the front of his
+## head, a little under the cigarette's tip.
+smoker_mouth : F32 -> Vocabulary.Vec3
+smoker_mouth = |hip| { x: 0.0, y: hip + 0.73, z: 0.27 }
 
 ## The room's point lights, and the blue the neon over the porch throws on
 ## it: a pool under each of the bar's three lamps, the
@@ -1192,12 +1280,28 @@ expect {
 # robot turns back, and off again a few seconds after.
 expect Roost.focus(Roost.look_starts - 0.1) == 0.0 and Roost.focus(Roost.look_starts + 1.5) == 1.0 and Roost.focus(Roost.look_starts + 2.3) == 1.0 and Roost.focus(Roost.look_starts + 5.0) == 0.0
 
-# One smoke source a smoker, each at a cigarette held about head height,
-# and all held still while the walk is paused.
+# Two smoke sources a smoker, the trickle and the breath, each about head
+# height, and all held still while the walk is paused.
 expect {
-	smoke = Roost.emitters({ smoke: 0, clock: 0.0 })
-	smoke.len() == 3 and smoke.all(|e| e.position.y > floor + 1.0 and e.position.y < floor + 2.2 and e.time_scale == 0.0)
+	smoke = Roost.emitters({ smoke: 0, puff: 0, clock: 0.0, seconds: 0.0 })
+	smoke.len() == 6 and smoke.all(|e| e.position.y > floor + 1.0 and e.position.y < floor + 2.2 and e.time_scale == 0.0)
 }
 
-# The sources' ids are their own: none is the dust devil's.
-expect Roost.emitters({ smoke: 0, clock: 1.2 }).all(|e| e.id >= smoke_first_id)
+# The sources' ids are their own, each once: none is the dust devil's.
+expect {
+	ids = Roost.emitters({ smoke: 0, puff: 0, clock: 1.2, seconds: 0.0 }).map(|e| e.id)
+	ids.all(|id| id >= smoke_first_id) and ids.all(|id| ids.count_if(|other| other == id) == 1)
+}
+
+# A breath comes out in a clump, about nine puffs, then none until the
+# next: a breath every 5.5 s.
+expect {
+	puffs = List.repeat({}, 550).map_with_index(|_, i| Roost.puff_rate(i.to_f32() * 0.01) * 0.01).fold(0.0, |a, b| a + b)
+	puffs > 8.0 and puffs < 10.0 and Roost.puff_rate(2.0) == 0.0 and Roost.puff_rate(breath_every + 0.45) > 15.0
+}
+
+# No two figures breathe out at once.
+expect {
+	starts = List.append(smoker_seats.map(|s| s.breath), robot_breath)
+	starts.all(|a| starts.all(|b| a == b or (a - b).abs() >= breath_length))
+}

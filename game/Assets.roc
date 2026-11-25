@@ -12,7 +12,7 @@ Assets := [].{
 
 	## Every asset the walk draws, by the name `assets/` gives it.
 	names : List(Str)
-	names = List.join([tree_names, grass_names, ["Zebra", mast_name, tower_name, "sky/afternoon", "sky/dusk", "shader/Ground", "shader/Grass", "shader/Antialias", "shader/Lattice", "shader/Water", "image/smoke"]])
+	names = List.join([tree_names, grass_names, ["Zebra", mast_name, tower_name, "sky/afternoon", "sky/dusk", "shader/Ground", "shader/Grass", "shader/Antialias", "shader/Lattice", "shader/Water", "image/smoke", "image/puff"]])
 
 	## The assets the walk loads with the URL's switches: a game shader that
 	## nothing draws with is left out, so the browser makes none of its
@@ -26,6 +26,7 @@ Assets := [].{
 			"shader/Lattice" => on.towers and on.lattice
 			"shader/Water" => on.pond
 			"image/smoke" => on.particles and on.interior
+			"image/puff" => on.particles and on.interior
 			_ => Bool.True
 		},
 	)
@@ -62,12 +63,15 @@ Assets := [].{
 		afternoon_sky : U32,
 		dusk_sky : U32,
 
-		## The Roost's cigarette smoke sprite (scripts/prepare_smoke.py).
+		## The Roost's cigarette smoke sprites (scripts/prepare_smoke.py): the
+		## thin wisp off a cigarette's tip, and the round puff a smoker breathes
+		## out.
 		smoke : U32,
+		puff : U32,
 	}
 
 	unloaded : Ids
-	unloaded = { trees: [], grasses: [], zebra: 0, zebra_walk: { clip: 0, duration: 0.0 }, zebra_idle: 0, mast: 0, tower: 0, afternoon_sky: 0, dusk_sky: 0, smoke: 0 }
+	unloaded = { trees: [], grasses: [], zebra: 0, zebra_walk: { clip: 0, duration: 0.0 }, zebra_idle: 0, mast: 0, tower: 0, afternoon_sky: 0, dusk_sky: 0, smoke: 0, puff: 0 }
 
 	ids_from_manifest : Vocabulary.Manifest -> Ids
 	ids_from_manifest = |manifest| {
@@ -83,6 +87,7 @@ Assets := [].{
 			afternoon_sky: Mesh.resolve(manifest, "sky/afternoon"),
 			dusk_sky: Mesh.resolve(manifest, "sky/dusk"),
 			smoke: Image.resolve(manifest, "image/smoke"),
+			puff: Image.resolve(manifest, "image/puff"),
 		}
 	}
 }
@@ -93,7 +98,7 @@ tree_names = ["Pine_1", "Pine_3", "Pine_5"]
 grass_names : List(Str)
 grass_names = ["Grass_Common_Tall", "Grass_Wispy_Tall", "Grass_Common_Short"]
 
-expect Assets.names.len() == 17
+expect Assets.names.len() == 18
 
 expect Assets.names_for(Switches.all_on) == Assets.names
 

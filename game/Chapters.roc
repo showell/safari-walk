@@ -5,7 +5,7 @@ import Walk
 ## metres walked (Walk.roc), so its time is those metres over the pace and
 ## the tempo, 7.68 m a second: Begin at 0 s, Zebra and ducks at 4.7 s,
 ## Kangaroo at 10.8 s, Dust devil at 17.6 s, Approach tavern at 39.1 s,
-## Roo's Roost at 49.5 s and Order drink at 72 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
+## Roo's Roost at 49.5 s and Order drink at 74.1 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
 ## the same names, to mark the chapter the walk is in, and
 ## scripts/build_web.shale stops when the copy differs.
 Chapters := [].{
@@ -58,7 +58,7 @@ roost_sign : F32
 roost_sign = 150.0
 
 order_drink : F32
-order_drink = 553.0
+order_drink = 569.0
 
 expect (Chapters.roost(Bool.True) - Walk.doors_walked).abs() < 0.01
 

@@ -25,7 +25,11 @@ import pf.Vocabulary
 ## loaded, so its pipelines and shader modules are never made; Rocco reads
 ## `shadows`, `bloom`, `skinned`, `coverage`, `particles`, `ui` and
 ## `pipelines` itself and leaves out its own pipelines for them. The page
-## itself reads `?scale=`. Any other word is left alone.
+## itself reads `?scale=`. Two switches are for probes, not for looking:
+## `?slow=10` runs the walk's clock ten times slower, so a probe on a slow
+## box reads frames a few centimetres apart, and `?trace=1` logs the walk's
+## place and clock each frame (`game: at <walked> <seconds>`). Any other
+## word is left alone.
 Switches := [].{
 
 	Choices : {
@@ -45,11 +49,13 @@ Switches := [].{
 		ground : Bool,
 		skyblend : Bool,
 		particles : Bool,
+		slow : F32,
+		trace : Bool,
 	}
 
 	## Everything on: no MSAA, and the post pass.
 	all_on : Choices
-	all_on = { samples: Off, antialias: Bool.True, lattice: Bool.True, zebras: Bool.True, pond: Bool.True, kangaroo: Bool.True, tavern: Bool.True, interior: Bool.True, start: 0.0, grass: Bool.True, shadows: Bool.True, bloom: Bool.True, towers: Bool.True, ground: Bool.True, skyblend: Bool.True, particles: Bool.True }
+	all_on = { samples: Off, antialias: Bool.True, lattice: Bool.True, zebras: Bool.True, pond: Bool.True, kangaroo: Bool.True, tavern: Bool.True, interior: Bool.True, start: 0.0, grass: Bool.True, shadows: Bool.True, bloom: Bool.True, towers: Bool.True, ground: Bool.True, skyblend: Bool.True, particles: Bool.True, slow: 1.0, trace: Bool.False }
 
 	from_args : List(Str) -> Choices
 	from_args = |args| {
@@ -64,16 +70,9 @@ Switches := [].{
 			kangaroo: on("kangaroo=0"),
 			tavern: on("tavern=0"),
 			interior: on("tavern=0") and on("interior=0"),
-			start: args.fold(
-				0.0,
-				|start, word| match word.split_on("=") {
-					["start", text] => match F32.from_str(text) {
-						Ok(metres) => if (metres >= 0.0) metres else start
-						Err(_) => start
-					}
-					_ => start
-				},
-			),
+			start: number(args, "start", 0.0, 0.0),
+			slow: number(args, "slow", 1.0, 1.0),
+			trace: args.contains("trace=1"),
 			grass: on("grass=0"),
 			shadows: on("shadows=0"),
 			bloom: on("bloom=0"),
@@ -85,7 +84,22 @@ Switches := [].{
 	}
 }
 
+## The number `name=` gives, at least `least`, else `default`.
+number : List(Str), Str, F32, F32 -> F32
+number = |args, name, default, least| args.fold(
+	default,
+	|got, word| match word.split_on("=") {
+		[key, text] if key == name => match F32.from_str(text) {
+			Ok(value) => if (value >= least) value else got
+			Err(_) => got
+		}
+		_ => got
+	},
+)
+
 expect Switches.from_args([]) == Switches.all_on
+
+expect Switches.from_args(["slow=10", "trace=1"]) == { ..Switches.all_on, slow: 10.0, trace: Bool.True } and Switches.from_args(["slow=0.5"]).slow == 1.0
 
 expect Switches.from_args(["grass=0", "scale=0.5"]) == { ..Switches.all_on, grass: Bool.False }
 
@@ -99,4 +113,4 @@ expect Switches.from_args(["interior=0"]) == { ..Switches.all_on, interior: Bool
 
 expect Switches.from_args(["tavern=0"]).interior == Bool.False
 
-expect Switches.from_args(["pipelines=min", "start=100"]) == { samples: Off, antialias: Bool.False, lattice: Bool.False, zebras: Bool.False, pond: Bool.False, kangaroo: Bool.False, tavern: Bool.False, interior: Bool.False, start: 100.0, grass: Bool.False, shadows: Bool.False, bloom: Bool.False, towers: Bool.False, ground: Bool.False, skyblend: Bool.False, particles: Bool.False }
+expect Switches.from_args(["pipelines=min", "start=100"]) == { samples: Off, antialias: Bool.False, lattice: Bool.False, zebras: Bool.False, pond: Bool.False, kangaroo: Bool.False, tavern: Bool.False, interior: Bool.False, start: 100.0, grass: Bool.False, shadows: Bool.False, bloom: Bool.False, towers: Bool.False, ground: Bool.False, skyblend: Bool.False, particles: Bool.False, slow: 1.0, trace: Bool.False }

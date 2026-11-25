@@ -91,8 +91,9 @@ step = |model, input, _results, dt| {
 	walking = if (Key.pressed(input, Space)) toggle(model.walking) else model.walking
 	held = if (Key.pressed(input, Num0)) !model.held else model.held
 	moving = if (held) Standing else walking
-	# The walk's clock runs at Walk.tempo, a fifth faster than real time.
-	walk_dt = dt * Walk.tempo
+	# The walk's clock runs at Walk.tempo, a fifth faster than real time
+	# (`?slow=` slows it for a probe).
+	walk_dt = dt * Walk.tempo / model.switches.slow
 	walked =
 		if (Key.pressed(input, Num1)) 44.0
 		else if (Key.pressed(input, Num2)) 170.0
@@ -113,7 +114,8 @@ step = |model, input, _results, dt| {
 		Walking => model.seconds + walk_dt
 		Standing => model.seconds
 	}
-	commands = if (walking == model.walking) [] else [Log(walk_said(walking))]
+	said = if (walking == model.walking) [] else [Log(walk_said(walking))]
+	commands = if (model.switches.trace) List.append(said, Log("at ${walked.to_str()} ${seconds.to_str()}")) else said
 	{ model: { ..model, walked, walking, held, seconds }, commands }
 }
 
@@ -188,7 +190,7 @@ view = |model| {
 		emitters: if (!model.switches.particles) []
 		else List.join([
 			if (outside) DustDevil.emitters({ walked: along, walking: model.walking == Walking and !model.held, eye: camera.eye, moment }) else [],
-			if (interior and since_cut > smoke_lead) Roost.emitters({ smoke: model.ids.smoke, clock: if (model.walking == Walking) Walk.tempo else 0.0 }) else [],
+			if (interior and since_cut > smoke_lead) Roost.emitters({ smoke: model.ids.smoke, puff: model.ids.puff, clock: if (model.walking == Walking) Walk.tempo / model.switches.slow else 0.0, seconds: model.seconds }) else [],
 			if (Warm.warming(model.seconds, model.held)) [DustDevil.warm(camera.eye)] else [],
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors, focus: { share: focus, distance: Vec3.length(Vec3.sub(Roost.focus_on, camera.eye)) } }),

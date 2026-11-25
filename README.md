@@ -21,7 +21,7 @@ runs 1.2 times real time (`Walk.tempo`), so the drive, the walk inside, the
 wind and the cast all run a fifth faster together, and the times given for
 the Roost below are on that clock (the late model's stare, 3.6 s after the
 cut, comes 3 real seconds after it). At its end the jeep pulls up at a roadside tavern, the Roo's Roost, and the walker goes in on foot
-(below); after about 35 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
+(below); after about 40 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
 
 The code was written by AI agents (Claude), under Steve Howell's supervision.
 
@@ -50,8 +50,8 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 **The chapter key** sits at the picture's top-right corner once the walk
 shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, A Approach tavern, R Roo's
 Roost, O Order drink and C hide this, with the chapter the walk is in marked. The chapters
-start at 0, 36, 83, 135, 300, 380 and 553 m down the walk's line (A, R and O all 150 m
-with `?interior=0`): 0, 4.7, 10.8, 17.6, 39.1, 49.5 and 72 s into the ride. `game/Chapters.roc` names them; the page keeps a
+start at 0, 36, 83, 135, 300, 380 and 569 m down the walk's line (A, R and O all 150 m
+with `?interior=0`): 0, 4.7, 10.8, 17.6, 39.1, 49.5 and 74.1 s into the ride. `game/Chapters.roc` names them; the page keeps a
 copy, which `scripts/build_web.shale` checks, and marks the last start the
 walk has passed by its own reckoning of the walk's place (the engine's
 clock as the frames and the keys move it, as the console report places its
@@ -99,7 +99,7 @@ to (Rocco passes the URL's query to the game as its `Config.args`):
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
 all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`, `?pond=0`,
 `?kangaroo=0`, `?particles=0` (the dust devil and the Roost's smoke), `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
-short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 620),
+short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 636),
 `?grass=0`, `?shadows=0`, `?bloom=0`, `?towers=0`, `?ground=0` (a plain
 ground in place of the Ground shader), `?skyblend=0` (the afternoon sky
 throughout), and `?scale=0.5` (draw 480 by 300, scaled up the same way).
@@ -375,17 +375,18 @@ half, its sway easing off; then the picture cuts to the walker on the
 porch, just short of a pair of batwing doors, which swing open, back and
 forth behind. Once the late model's stare (below) is over, the walker goes
 straight down the long hall between the tables at a brisk walk, past the
-booths, and bears left to stop at the bar, facing the barkeep, about 26.5 s
-after passing the doorway (22 real seconds); the pool table at the back
+booths, and bears left in a slow, easing turn over its last 13 s (under 9
+degrees a second, where it reached 13) to stop at the bar, facing the barkeep, about 29 s
+after passing the doorway (24 real seconds); the pool table at the back
 stays just off the path. As the walker comes up to the bar, the barkeep
 serves a beer (`Roost.serving`): it turns away to the back bar, closes its
 paws on a glass there, turns back with it, leans over the counter and sets
-it down in front of the walker, 27.6 s after the doorway (23 real seconds),
+it down in front of the walker, 30.1 s after the doorway (25 real seconds),
 then lets go and straightens up. The beer, amber under a white head of
 foam, stands on the counter to the fade. It is shot on rails (`Walk.roc`'s visit: a
 cubic through a few keys, each slope the slope between its neighbours, so
 the eye never jerks) but for the one cut; about 6.5 s from the road's end
-to parking and 35 inside, the last 8 at the bar; then it fades. A neon ROO'S ROOST hangs over the
+to parking and 40 inside, the last 8 at the bar; then it fades. A neon ROO'S ROOST hangs over the
 porch as well as by the road, since the road's sign faces back up the
 road. The hall is 36 m deep and 16 m wide, under a low beamed ceiling with
 posts down either side of the walk: the bar down the left wall, 26 m long,
@@ -402,21 +403,28 @@ through the doors) dims the far end a little, and the corners, which no
 lamp lights, stay dark. The smoke is the smokers' own. Two
 smokers, seen from behind (one at the first small table on the booths'
 side, one in a hat on the bar's last stool), each hold a cigarette by the face, its tip
-glowing, and its smoke rises in thin wisps that leave the tip slowly, curl,
-drift, swell and fade into a faint haze over them; so does the smoking
-robot's. The smoke is one of Rocco's particle sources a cigarette
-(`Roost.emitters`), as Rocco's village example smokes its chimney: Alpha
-blend, a low rate (7 wisps a second, each living 5 s and growing from 6 cm
-to almost a metre), a slow lift and a little swirl, drawn with the walk's
-own smoke sprite, `game/assets/images/smoke.png`, which
-`scripts/prepare_smoke.py` paints with Python's standard library alone, as
-the village's `prepare_effects.py` paints its puff: two soft strands curling
-up the middle, broken by a little noise, faded to nothing at every edge. The
-sources start as the jeep turns into the lot, so the smoke is up by the
-doors; they run while the page holds the walk at its start (so a start
-inside shows it risen) and stand still while the walk is paused. They add a
-draw each and no pipeline: the particle pipeline is the dust devil's, made
-at load. Particles take no light or fog, so the smoke is the lamplit room's
+glowing; so does the smoking robot. Each smokes in two of Rocco's particle
+sources (`Roost.emitters`), as Rocco's village example smokes its chimney,
+both Alpha blend. A faint trickle leaves the tip (3.5 thin wisps a second,
+each living 4 s, growing from 5 cm to 70 cm, starting at a fifth opaque),
+drawn with the walk's own wisp sprite, `game/assets/images/smoke.png`: two
+soft strands curling up the middle, broken by a little noise, faded to
+nothing at every edge. And every 5.5 s each figure breathes out (each at its
+own point in the cycle, so no two together): for 0.9 s puffs leave the
+mouth forward and a little up, about nine to a breath (`Roost.puff_rate`, a
+raised sine peaking at 20 a second), quick at first and slowing in the air,
+then rising, swelling from 10 cm to 75 cm and thinning to nothing over 3.4
+s, so each breath is a round clump that spreads and fades. They are drawn
+with a round puff sprite, `game/assets/images/puff.png`: a few overlapping
+soft lobes whose edge frays a little. A pulsing rate on one source cannot
+make a round puff from the strand sprite (every particle of a source shares
+its sprite, size and colour), hence the second source. Both sprites are
+painted by `scripts/prepare_smoke.py` with Python's standard library alone,
+as the village's `prepare_effects.py` paints its puff. The sources start as
+the jeep turns into the lot, so the smoke is up by the doors; they run while
+the page holds the walk at its start (so a start inside shows it risen) and
+stand still while the walk is paused. They add a draw each and no pipeline:
+the particle pipeline is the dust devil's, made at load. Particles take no light or fog, so the smoke is the lamplit room's
 warm grey. The light is motivated: a lamp hangs by each figure the walker
 should see, over Rivet, the zebra, the barkeep and the bar's smoker along
 the bar, over the card table, and the pool table's long lamp over the

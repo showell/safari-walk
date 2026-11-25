@@ -1,13 +1,18 @@
-"""Writes game/assets/images/smoke.png, the Roost's cigarette smoke sprite.
+"""Writes the Roost's two cigarette smoke sprites: game/assets/images/smoke.png,
+the thin wisp off a cigarette's tip, and game/assets/images/puff.png, the
+round puff a smoker breathes out.
 
 Run it from the repository root:
 
     python3 scripts/prepare_smoke.py
 
-The sprite is a soft wisp painted here, white with the shape in its alpha,
-so an Emitter's colours tint it: two thin strands that curl up the middle,
-fuller toward the top, broken up by a little value noise, and faded to
-nothing at every edge so no square shows. It is made the way Rocco's village
+Each sprite is painted here, white with the shape in its alpha, so an
+Emitter's colours tint it. The wisp is two thin strands that curl up the
+middle, fuller toward the top, broken up by a little value noise, and faded
+to nothing at every edge so no square shows. The puff is a soft round
+cloud: a few overlapping lobes whose edge frays a little with the noise,
+densest a little off its middle and thinning to nothing well inside the
+square, so a clump of them reads as a breath of smoke, rounded, not a disc. It is made the way Rocco's village
 example makes its chimney smoke (rocco-engine/examples/village/source/
 prepare_effects.py): a PNG written by hand, with only Python's standard
 library, so the same bytes come out every time.
@@ -19,6 +24,7 @@ import struct
 import zlib
 
 OUT = "game/assets/images/smoke.png"
+PUFF_OUT = "game/assets/images/puff.png"
 SIDE = 128
 
 
@@ -72,5 +78,24 @@ def smoke(x, y):
     return 0.85 * body * broken * ends * edge
 
 
+# The puff's lobes: each a centre and a radius, in the image's -1 to 1.
+LOBES = [(0.0, 0.0, 0.5), (-0.24, 0.12, 0.34), (0.22, 0.16, 0.32), (0.06, -0.22, 0.3), (-0.12, 0.3, 0.26)]
+
+
+def puff(x, y):
+    # A soft union of the lobes, each a Gaussian.
+    density = 0.0
+    for cx, cy, r in LOBES:
+        dx, dy = (x - cx) / r, (y - cy) / r
+        density = max(density, math.exp(-1.4 * (dx * dx + dy * dy)))
+    # The edge frays: the noise eats into the thin outer part most.
+    fray = 0.7 + 0.3 * noise(4.0 * x + 13.0, 4.0 * y + 5.0) + 0.15 * (noise(9.0 * x + 2.0, 9.0 * y) - 0.5)
+    shaped = max(0.0, density * fray - 0.08) / 0.92
+    reach = math.sqrt(x * x + y * y)
+    edge = max(0.0, 1 - reach * reach) ** 2
+    return 0.8 * shaped * edge
+
+
 if __name__ == "__main__":
     png(OUT, SIDE, smoke)
+    png(PUFF_OUT, SIDE, puff)
