@@ -69,7 +69,7 @@ Daylight := [].{
 	## `indoors`, from 0 outside to 1 inside the tavern, clears the fog to the
 	## hall's air: the dark colour of lamplit smoke, but so thin that the whole
 	## room reads clearly and only its far end dims a little; the smokers'
-	## puffs carry the smoke (Roost.roc). `focus` draws the smoke in round what the view is focused on,
+	## wisps carry the smoke (Roost.emitters). `focus` draws the smoke in round what the view is focused on,
 	## `distance` metres off (Roost.focus): by its `share` the fog starts a
 	## metre past it and thickens quickly behind, so it stands clear and what
 	## lies beyond sinks into the smoke, as a shallow focus would leave it.

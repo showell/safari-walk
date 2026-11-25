@@ -6,6 +6,7 @@ import linalg.Quat
 import linalg.Vec3
 import mesh.Mesh
 import pf.Draw
+import pf.Emitter
 import pf.Light
 import pf.Material
 import pf.Pose
@@ -24,8 +25,9 @@ import pf.Vocabulary
 ## jukebox fill the back. The room is dim and reads clearly: warm pools of
 ## light at the bar, the booths, the tables and the pool table, blue spill
 ## from the neon, and only a thin fog that dims the far end a little
-## (Daylight.environment). The smoke is the smokers' own, rising from their
-## cigarettes in puffs and hanging over them. The bar lamp is the one light that casts
+## (Daylight.environment). The smoke is the smokers' own, thin wisps rising
+## from their cigarettes, swelling and fading over them: Rocco's particles
+## (`Roost.emitters`). The bar lamp is the one light that casts
 ## shadows: Rocco gives one shadow-casting light, a directional one, so it
 ## shines down from over the bar across the whole room, faintly.
 ##
@@ -39,8 +41,9 @@ import pf.Vocabulary
 ## the pool table, one bent over a shot, the other waiting with a cue.
 ##
 ## Everything is Rocco's primitives, in the materials the walk already
-## draws with (plain, metallic, glowing, and the basic blend for the smoke),
-## so the room makes no new pipeline.
+## draws with (plain, metallic and glowing), and the smoke is Rocco's
+## particles, whose pipeline the dust devil already has, so the room makes
+## no new pipeline.
 Roost := [].{
 
 	## How far inside the walker is: 0 out on the porch, 1 a pace past the
@@ -49,12 +52,12 @@ Roost := [].{
 	indoors = |eye| smooth((wall_x + 0.4 - eye.x) / 1.8)
 
 	## The room, its cast and its lights, with the doors `doors` radians
-	## open (Walk.doors_open), the sign's misfire and the smoke's drift on
-	## the walk's clock, and the late model's look at the walker's `eye`,
+	## open (Walk.doors_open), the sign's misfire on the walk's clock, and
+	## the late model's look at the walker's `eye`,
 	## `since_cut` seconds after the cut to the porch (Walk.since_cut).
 	nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, since_cut : F32 } -> List(Vocabulary.Node)
 	nodes = |ids, { seconds, moment, doors, eye, since_cut }| {
-		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, since_cut)), smokers(seconds), smoking_robot(seconds)])
+		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, since_cut)), smokers, smoking_robot])
 		numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 		inside_sign = Tavern.neon_line({ first_id: sign_first_id, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
 		front_sign = Tavern.neon_line({ first_id: front_sign_first_id, origin: front_sign_origin, frame: Quat.from_yaw(1.5707964), height: front_sign_height, tube_width: 0.07, seconds })
@@ -102,6 +105,19 @@ Roost := [].{
 		if (share <= 0.0) []
 		else if (shadows) [Light(Light.sun(lamp_down, colour))]
 		else [Light(Light.directional(lamp_down, colour))]
+	}
+
+	## The cigarettes' smoke, one particle source a smoker (the two smokers
+	## and the smoking robot), drawn with the `smoke` sprite and run on the
+	## walk's clock `clock`: the walk's tempo while walking, 0 while paused,
+	## so Space holds the smoke still.
+	emitters : { smoke : U32, clock : F32 } -> List(Vocabulary.Emitter)
+	emitters = |{ smoke, clock }| {
+		people = smoker_seats.map_with_index(
+			|s, i| cigarette_smoke({ id: smoke_first_id + i.to_u64(), tip: Vec3.add(s.seat, Quat.rotate(smoker_tip(s.hip), facing_turn(s.facing))), seed: s.seed, smoke, clock }),
+		)
+		robot = cigarette_smoke({ id: smoke_first_id + 9, tip: Vec3.add(smoking_robot_seat, Quat.rotate(Vec3.scale(robot_cigarette, smoking_robot_size), smoking_robot_frame)), seed: 307, smoke, clock })
+		List.append(people, robot)
 	}
 
 	## How many point lights the room adds, for the page's report.
@@ -173,6 +189,10 @@ Roost := [].{
 	focus_on : Vocabulary.Vec3
 	focus_on = Vec3.add(late_seat, Quat.rotate(Vec3.add(Vec3.scale(late_neck, late_size), { x: 0.0, y: 0.2, z: 0.0 }), late_frame))
 }
+
+## The smoke's first particle source id: the dust devil's are 1 to 4.
+smoke_first_id : U64
+smoke_first_id = 11
 
 ## The front wall's x, the room's middle along z and the floor's top: the
 ## porch and the floor inside stand 0.24 m up.
@@ -336,17 +356,6 @@ lamp_glow = |shape, pos, size, rot, glow| {
 	glow,
 	casts_shadow: Bool.False,
 	material: { ..Material.default, properties: [Unlit(Bool.True)] },
-}
-
-## A faint see-through primitive of `colour`, `alpha` opaque, that takes no
-## light and casts no shadow: the smokers' smoke. It draws
-## with Rocco's basic blend, which the host makes with its other basic
-## pipelines whether a game uses it or not.
-haze : Mesh.Primitive, Vocabulary.Vec3, Vocabulary.Vec3, Vocabulary.Rgb, F32 -> Vocabulary.Draw
-haze = |shape, pos, size, colour, alpha| {
-	..piece(shape, pos, size, Quat.identity, white),
-	casts_shadow: Bool.False,
-	material: { ..Material.default, properties: [Unlit(Bool.True), Alpha(Blend), BaseColour({ r: colour.r, g: colour.g, b: colour.b, a: alpha })] },
 }
 
 no_shadow : Vocabulary.Draw -> Vocabulary.Draw
@@ -678,18 +687,17 @@ late_model = |look| gunmetal_robot({ seat: late_seat, frame: late_frame, size: l
 ## near the bar's far end, its back to the walk down the hall, under a bar
 ## lamp. It smokes: one forearm on the counter, the other hand up by its
 ## visor with a cigarette whose smoke rises as the smokers' does.
-smoking_robot : F32 -> List(Vocabulary.Draw)
-smoking_robot = |seconds| {
-	size = 0.9 * late_size
-	frame = facing_turn({ x: 0.0, y: 0.0, z: 1.0 })
-	List.join([
-		gunmetal_robot({ seat: smoking_robot_seat, frame, size, look: { share: 0.0, yaw: -0.25, pitch: 0.1 }, arms: Smoking }),
-		placed(smoking_robot_seat, frame, rising_smoke(Vec3.scale(robot_cigarette, size), size * 1.7, seconds, 0.7)),
-	])
-}
+smoking_robot : List(Vocabulary.Draw)
+smoking_robot = gunmetal_robot({ seat: smoking_robot_seat, frame: smoking_robot_frame, size: smoking_robot_size, look: { share: 0.0, yaw: -0.25, pitch: 0.1 }, arms: Smoking })
 
 smoking_robot_seat : Vocabulary.Vec3
 smoking_robot_seat = at(22.0, floor, 5.85)
+
+smoking_robot_frame : Quat.Quat
+smoking_robot_frame = facing_turn({ x: 0.0, y: 0.0, z: 1.0 })
+
+smoking_robot_size : F32
+smoking_robot_size = 0.9 * late_size
 
 ## Where the smoking robot's cigarette glows, in its frame before it is
 ## grown: in the raised hand, in front of its visor.
@@ -955,24 +963,32 @@ pool_players = {
 ## booths' side, his back to the doors, seen as the walker comes in,
 ## bare-headed; one in a hat on the bar's last stool, under a bar lamp,
 ## seen as the walker turns to the bar. Each
-## holds a cigarette up by his face, its tip glowing, and its smoke rises
-## from it in puffs that swell, drift and fade as they climb, into a faint
-## cloud that hangs over him, on the walk's clock.
-smokers : F32 -> List(Vocabulary.Draw)
-smokers = |seconds| List.join([
-	smoker(at(9.95, floor, -3.0), { x: -1.0, y: 0.0, z: 0.0 }, { hip: 0.52, hat: Bool.False, coat: { r: 0.2, g: 0.22, b: 0.26 }, seconds, phase: 0.0 }),
-	smoker(at(29.0, floor, 5.85), { x: 0.0, y: 0.0, z: 1.0 }, { hip: 0.8, hat: Bool.True, coat: { r: 0.28, g: 0.18, b: 0.1 }, seconds, phase: 0.45 }),
-])
+## holds a cigarette up by his face, its tip glowing; its smoke is a
+## particle source at the tip (`Roost.emitters`).
+smokers : List(Vocabulary.Draw)
+smokers = List.join(smoker_seats.map(smoker))
+
+## Where the smokers sit, which way they face, their hips' height, the hat,
+## the coat, and the seed that keeps their smoke out of step.
+smoker_seats : List({ seat : Vocabulary.Vec3, facing : Vocabulary.Vec3, hip : F32, hat : Bool, coat : Vocabulary.Rgb, seed : U64 })
+smoker_seats = [
+	{ seat: at(9.95, floor, -3.0), facing: { x: -1.0, y: 0.0, z: 0.0 }, hip: 0.52, hat: Bool.False, coat: { r: 0.2, g: 0.22, b: 0.26 }, seed: 101 },
+	{ seat: at(29.0, floor, 5.85), facing: { x: 0.0, y: 0.0, z: 1.0 }, hip: 0.8, hat: Bool.True, coat: { r: 0.28, g: 0.18, b: 0.1 }, seed: 211 },
+]
+
+## A smoker's cigarette tip in his own frame, his hips `hip` up.
+smoker_tip : F32 -> Vocabulary.Vec3
+smoker_tip = |hip| { x: 0.1, y: hip + 0.75, z: 0.28 }
 
 ## A seated smoker at `seat`, facing `facing`, his hips `hip` up.
-smoker : Vocabulary.Vec3, Vocabulary.Vec3, { hip : F32, hat : Bool, coat : Vocabulary.Rgb, seconds : F32, phase : F32 } -> List(Vocabulary.Draw)
-smoker = |seat, facing, { hip, hat, coat, seconds, phase }| {
+smoker : { seat : Vocabulary.Vec3, facing : Vocabulary.Vec3, hip : F32, hat : Bool, coat : Vocabulary.Rgb, seed : U64 } -> List(Vocabulary.Draw)
+smoker = |{ seat, facing, hip, hat, coat, seed: _ }| {
 	hair = { r: 0.1, g: 0.07, b: 0.05 }
 	trousers = { r: 0.12, g: 0.11, b: 0.12 }
 	felt = { r: 0.2, g: 0.15, b: 0.1 }
 	limb = |a, b, width, colour| rod(Cylinder, a, b, width, colour)
 	hand = { x: 0.1, y: hip + 0.72, z: 0.2 }
-	tip = Vec3.add(hand, { x: 0.0, y: 0.03, z: 0.08 })
+	tip = smoker_tip(hip)
 	body = List.join([
 		[
 			piece(Cube, { x: 0.0, y: hip + 0.33, z: -0.02 }, { x: 0.44, y: 0.6, z: 0.26 }, Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, 0.12), coat),
@@ -991,34 +1007,37 @@ smoker = |seat, facing, { hip, hat, coat, seconds, phase }| {
 			piece(Cylinder, { x: 0.0, y: hip + 1.0, z: 0.04 }, { x: 0.22, y: 0.14, z: 0.22 }, Quat.identity, felt),
 		] else [],
 	])
-	figure(seat, facing, List.join([body, rising_smoke(tip, hip + 1.65, seconds, phase)]))
+	figure(seat, facing, body)
 }
 
-## A cigarette's smoke in its smoker's frame, rising from `tip` in puffs that
-## swell, drift and fade as they climb, into a faint cloud `cloud_height` up,
-## on the walk's clock; `phase` keeps two smokers out of step.
-rising_smoke : Vocabulary.Vec3, F32, F32, F32 -> List(Vocabulary.Draw)
-rising_smoke = |tip, cloud_height, seconds, phase| {
-	grey = { r: 0.55, g: 0.53, b: 0.5 }
-	puffs = [0.0, 0.33, 0.67].map(
-		|k| {
-			p = fraction(seconds / 4.5 + k + phase)
-			rise = 1.1 * p
-			sway = 0.12 * (seconds * 0.7 + 6.0 * k).sin() * p
-			size = 0.12 + 0.5 * p
-			haze(Sphere, Vec3.add(tip, { x: sway, y: 0.08 + rise, z: 0.05 * p }), { x: size, y: size * 0.8, z: size }, grey, 0.17 * (1.0 - p) * F32.min(1.0, 6.0 * p))
-		},
-	)
-	# The cloud is two spheres, one inside the other, so it thickens toward
-	# its middle and no hard rim shows.
-	cloud_at = { x: 0.15 * (seconds * 0.2 + phase * 7.0).sin(), y: cloud_height, z: 0.15 }
-	cloud = [haze(Sphere, cloud_at, { x: 1.3, y: 0.55, z: 1.2 }, grey, 0.035), haze(Sphere, cloud_at, { x: 0.75, y: 0.32, z: 0.7 }, grey, 0.045)]
-	List.join([puffs, cloud])
+## A cigarette's smoke: thin wisps that leave the tip slowly, rise, drift
+## and swell as they climb, and fade into a faint haze over the smoker,
+## drawn with the walk's own smoke sprite (`smoke`, Assets) in Alpha blend.
+## The rise, the drift and the fade are each particle's own, on the walk's
+## clock `clock` (0 holds the smoke still); `seed` keeps two smokers out of
+## step. Particles take no light or fog, so the colour is the lamplit room's
+## grey, a little warm.
+cigarette_smoke : { id : U64, tip : Vocabulary.Vec3, seed : U64, smoke : U32, clock : F32 } -> Vocabulary.Emitter
+cigarette_smoke = |{ id, tip, seed, smoke, clock }| {
+	..Emitter.default,
+	id,
+	seed,
+	image: smoke,
+	position: tip,
+	rate: 7.0,
+	lifetime: 5.0,
+	start_size: 0.06,
+	end_size: 0.95,
+	start_colour: { r: 0.5, g: 0.47, b: 0.43, a: 0.3 },
+	end_colour: { r: 0.4, g: 0.38, b: 0.36, a: 0.0 },
+	velocity: { x: 0.02, y: 0.2, z: 0.0 },
+	velocity_spread: { x: 0.035, y: 0.04, z: 0.035 },
+	acceleration: { x: 0.0, y: 0.035, z: 0.0 },
+	drag: 0.2,
+	swirl: 0.35,
+	outward: 0.025,
+	time_scale: clock,
 }
-
-## What is left of `t` past its whole number.
-fraction : F32 -> F32
-fraction = |t| t - t.div_floor_by(1.0)
 
 ## The room's point lights, and the blue the neon over the porch throws on
 ## it: a pool under each of the bar's three lamps, the
@@ -1172,3 +1191,13 @@ expect {
 # The focus is off before the stare, full through it, still full as the
 # robot turns back, and off again a few seconds after.
 expect Roost.focus(Roost.look_starts - 0.1) == 0.0 and Roost.focus(Roost.look_starts + 1.5) == 1.0 and Roost.focus(Roost.look_starts + 2.3) == 1.0 and Roost.focus(Roost.look_starts + 5.0) == 0.0
+
+# One smoke source a smoker, each at a cigarette held about head height,
+# and all held still while the walk is paused.
+expect {
+	smoke = Roost.emitters({ smoke: 0, clock: 0.0 })
+	smoke.len() == 3 and smoke.all(|e| e.position.y > floor + 1.0 and e.position.y < floor + 2.2 and e.time_scale == 0.0)
+}
+
+# The sources' ids are their own: none is the dust devil's.
+expect Roost.emitters({ smoke: 0, clock: 1.2 }).all(|e| e.id >= smoke_first_id)

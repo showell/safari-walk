@@ -50,7 +50,8 @@ launch = |config| {
 	shadow_map: 1024,
 	# The walk reads no scene depth or Selection and draws no UI, so a browser
 	# compiles none of their programs before the first frame. Its particles
-	# are the dust devil's (DustDevil), unless the URL turns them off.
+	# are the dust devil's (DustDevil) and the Roost's smoke, unless the URL
+	# turns them off.
 	programs: { coverage: Bool.False, particles: Switches.from_args(config.args).particles, ui: Bool.False },
 }
 
@@ -133,6 +134,11 @@ pixel_angle = 2.0 * half_field.tan() / 600.0
 half_field : F32
 half_field = 0.5
 
+## How long before the cut to the porch the Roost's smoke starts to rise:
+## as the jeep turns into the lot, so the wisps are up by the doors.
+smoke_lead : F32
+smoke_lead = -6.0
+
 toggle : [Walking, Standing] -> [Walking, Standing]
 toggle = |walking| match walking {
 	Walking => Standing
@@ -175,10 +181,14 @@ view = |model| {
 			if (outside and model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment, hollow: interior }) else [],
 			if (interior) Roost.nodes(model.ids, { seconds: model.seconds, moment, doors: Walk.doors_open(model.walked), eye: camera.eye, since_cut }) else [],
 		]),
-		# The dust devil's dust runs on the walk's clock: still while paused or held.
+		# The dust devil's dust runs on the walk's clock: still while paused or
+		# held. The Roost's smoke runs while held too, so a start inside (or
+		# the loading screen's hold) shows it already risen; it starts as the
+		# jeep turns into the lot, so it has risen by the doors.
 		emitters: if (!model.switches.particles) []
 		else List.join([
 			if (outside) DustDevil.emitters({ walked: along, walking: model.walking == Walking and !model.held, eye: camera.eye, moment }) else [],
+			if (interior and since_cut > smoke_lead) Roost.emitters({ smoke: model.ids.smoke, clock: if (model.walking == Walking) Walk.tempo else 0.0 }) else [],
 			if (Warm.warming(model.seconds, model.held)) [DustDevil.warm(camera.eye)] else [],
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors, focus: { share: focus, distance: Vec3.length(Vec3.sub(Roost.focus_on, camera.eye)) } }),

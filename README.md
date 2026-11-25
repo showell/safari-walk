@@ -98,7 +98,7 @@ to (Rocco passes the URL's query to the game as its `Config.args`):
 `?msaa=4` (4x MSAA in place of the post anti-alias pass, as rounds 1 to 4
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
 all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`, `?pond=0`,
-`?kangaroo=0`, `?particles=0` (the dust devil), `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
+`?kangaroo=0`, `?particles=0` (the dust devil and the Roost's smoke), `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
 short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 620),
 `?grass=0`, `?shadows=0`, `?bloom=0`, `?towers=0`, `?ground=0` (a plain
 ground in place of the Ground shader), `?skyblend=0` (the afternoon sky
@@ -402,10 +402,22 @@ through the doors) dims the far end a little, and the corners, which no
 lamp lights, stay dark. The smoke is the smokers' own. Two
 smokers, seen from behind (one at the first small table on the booths'
 side, one in a hat on the bar's last stool), each hold a cigarette by the face, its tip
-glowing, and its smoke rises in puffs that swell, drift and fade into a
-faint cloud over them. The smoke is faint see-through primitives drawn with Rocco's basic blend, which the host makes with its
-other basic pipelines whether a game uses it or not, so they add no
-pipeline. The light is motivated: a lamp hangs by each figure the walker
+glowing, and its smoke rises in thin wisps that leave the tip slowly, curl,
+drift, swell and fade into a faint haze over them; so does the smoking
+robot's. The smoke is one of Rocco's particle sources a cigarette
+(`Roost.emitters`), as Rocco's village example smokes its chimney: Alpha
+blend, a low rate (7 wisps a second, each living 5 s and growing from 6 cm
+to almost a metre), a slow lift and a little swirl, drawn with the walk's
+own smoke sprite, `game/assets/images/smoke.png`, which
+`scripts/prepare_smoke.py` paints with Python's standard library alone, as
+the village's `prepare_effects.py` paints its puff: two soft strands curling
+up the middle, broken by a little noise, faded to nothing at every edge. The
+sources start as the jeep turns into the lot, so the smoke is up by the
+doors; they run while the page holds the walk at its start (so a start
+inside shows it risen) and stand still while the walk is paused. They add a
+draw each and no pipeline: the particle pipeline is the dust devil's, made
+at load. Particles take no light or fog, so the smoke is the lamplit room's
+warm grey. The light is motivated: a lamp hangs by each figure the walker
 should see, over Rivet, the zebra, the barkeep and the bar's smoker along
 the bar, over the card table, and the pool table's long lamp over the
 players, with blue spill from the neon behind the barkeep. The barkeep's
@@ -425,8 +437,8 @@ a bar stool under its own bar lamp with its back to the hall;
 and two humans at the pool table, one bent low over a shot down the table,
 his bridge hand on the cloth, the other waiting at the far corner in a hat
 with his cue upright. Only the late model, the barkeep and the smoke move.
-All of it is the walk's own primitives and materials, so it makes no new
-pipeline or shader module. Half a metre past the doors the walker never
+All of it is the walk's own primitives and materials, and the smoke Rocco's
+particles, so it makes no new pipeline or shader module. Half a metre past the doors the walker never
 looks back out, so the road's things (trees, grass, towers, animals, the
 pond and the tavern's sign) are left out from there, which keeps every
 frame inside within 120 draws. The console report's `interior` line gives the
@@ -492,6 +504,7 @@ replays them.
 | Conifers (`Pine_1`, `Pine_3`, `Pine_5`) and grass (`Grass_Common_Tall`, `Grass_Wispy_Tall`, `Grass_Common_Short`) | [Quaternius](https://quaternius.com), as Rocco's village example ships them (`rocco-engine/examples/village`); bark textures cut to 512 pixels here | CC0 1.0 |
 | Zebra, with its Walk, WalkSlow, Idle, Jump and Death clips | Quaternius's [Farm Animals pack](https://opengameart.org/content/lowpoly-animated-farm-animal-pack), in the glTF conversion from [threejsfundamentals](https://github.com/gfxfundamentals/threejsfundamentals/tree/master/threejs/resources/models/animals); `source/zebra/` holds it and the pack's licence | CC0 1.0 |
 | Skies, ground and road | painted by `scripts/prepare_assets.py` and `game/shaders/ground.frag.glsl` | this repository's |
+| The Roost's smoke sprite | painted by `scripts/prepare_smoke.py`, after the way Rocco's village example paints its chimney smoke | this repository's |
 | Radio mast and tower | built by `scripts/tower/make_towers.roc` | this repository's |
 | Grass wind shader | adapted from Rocco's village example (`examples/village/shaders/grass.vert.glsl`), by Braeden Foster | UPL 1.0, Rocco's licence |
 

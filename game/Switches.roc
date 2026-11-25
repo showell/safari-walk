@@ -16,7 +16,8 @@ import pf.Vocabulary
 ## `?grass=0`, `?shadows=0` and `?bloom=0` leave out the grass, the sun's
 ## shadows and the bloom; `?towers=0` the three towers; `?ground=0` the
 ## Ground shader (a plain ground in its place); `?skyblend=0` the blend
-## toward the dusk sky; `?particles=0` the dust devil's dust (Rocco then
+## toward the dusk sky; `?particles=0` the dust devil's dust and the Roost's
+## smoke (Rocco then
 ## makes no particle pipeline). `?skinned=0` leaves out the zebras too, since Rocco
 ## then makes no skinned pipeline. `?pipelines=min` turns off everything
 ## optional, every switch above but `start`, so the walk makes the fewest
