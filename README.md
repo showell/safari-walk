@@ -103,6 +103,9 @@ short of the tavern and starts again), `?start=300` (begin the walk 300 m down t
 `?grass=0`, `?shadows=0`, `?bloom=0`, `?towers=0`, `?ground=0` (a plain
 ground in place of the Ground shader), `?skyblend=0` (the afternoon sky
 throughout), and `?scale=0.5` (draw 480 by 300, scaled up the same way).
+Two are for probes: `?slow=10` runs the walk's clock ten times slower, so a
+probe on a slow box reads frames a few centimetres apart, and `?trace=1`
+logs the walk's place and clock each frame.
 They combine, `?msaa=4&grass=0`, and the report names those in force.
 
 **Switches that measure the pipelines.** A game shader that the switches
@@ -229,6 +232,16 @@ lamp that comes and goes from frame to frame shows as a jump.
 comes down the bar to the barkeep and she turns to serve, and sums the hot
 light (warm pixels past 200 of 255) round her head in each, with maps of
 where it falls, so a glint off her snout, or a halo behind her, shows up.
+`probe=approach`, best with `query=start=366&slow=4&trace=1&frames=100`,
+reads frames in a row from the tavern's lot through the doors and sums the
+brightness in a grid of twelve regions, the whole frame and the neon's blue,
+with each frame's jump (its second difference) and the game's own place and
+clock. It found the blink at the doors: the near mast's aviation lamp light,
+200 m behind the eye, came into the Scene for 0.6 s of every 1.6, and while
+it was there Rocco dropped the porch light's pool on the ground in front of
+the porch (the bottom of the picture 31 to 49 percent darker). The light is
+now in the Scene only within 160 m of the mast, its colour switched on and
+off rather than the light added and removed, and the ground holds steady.
 `probe=resize` narrows the canvas 2 s after the first frame and sends a resize
 event, as a browser bar opening over the page would, then keeps the first
 console report, whose `render targets` line says what the engine made again.

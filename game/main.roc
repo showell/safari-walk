@@ -175,7 +175,7 @@ view = |model| {
 			[Daylight.sun_disc(moment, camera.eye), Roadside.ground(model.switches.ground)],
 			if (outside) Roadside.trees(model.ids, moment, along) else [],
 			if (outside and model.switches.grass) Roadside.grass(model.ids, along) else [],
-			if (outside and model.switches.towers) Roadside.towers(model.ids, moment, { seconds: model.seconds, lattice: model.switches.lattice }) else [],
+			if (outside and model.switches.towers) Roadside.towers(model.ids, moment, { seconds: model.seconds, lattice: model.switches.lattice, eye: camera.eye }) else [],
 			if (outside and model.switches.zebras) Zebra.nodes(model.ids, { walked: along, seconds: model.seconds, moment }) else [],
 			Warm.nodes(model.ids, { seconds: model.seconds, held: model.held, eye: camera.eye, on: model.switches }),
 			if ((outside or Warm.warming(model.seconds, model.held)) and model.switches.pond) Pond.nodes({ seconds: model.seconds, moment }) else [],

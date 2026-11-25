@@ -7,6 +7,7 @@ import Pond
 import Tavern
 import Ground
 import linalg.Quat
+import linalg.Vec3
 import mesh.Mesh
 import pf.Draw
 import pf.Light
@@ -122,11 +123,12 @@ Roadside := [].{
 	## and a taller mast far ahead toward the sunset. Each is one Draw; its
 	## aviation lamps are its mesh's fourth material, which glows hot enough
 	## to bloom for 0.6 seconds in every 1.6, each tower at its own phase.
-	## The near mast's top lamp lights the mast around it. No tower casts a
+	## The near mast's top lamp lights the mast around it, while the `eye`
+	## is within `glow_reach` of it (Roadside.mast_glow). No tower casts a
 	## shadow: the lattice is finer than the shadow map, and would only
 	## flicker.
-	towers : Assets.Ids, Daylight.Moment, { seconds : F32, lattice : Bool } -> List(Vocabulary.Node)
-	towers = |ids, moment, { seconds, lattice }| {
+	towers : Assets.Ids, Daylight.Moment, { seconds : F32, lattice : Bool, eye : Vocabulary.Vec3 } -> List(Vocabulary.Node)
+	towers = |ids, moment, { seconds, lattice, eye }| {
 		standing = [
 			{ mesh: ids.mast, asset: Assets.mast_name, pos: { x: 38.0, y: 0.0, z: -150.0 }, yaw: 0.0, size: 1.0, phase: 0.0 },
 			{ mesh: ids.tower, asset: Assets.tower_name, pos: { x: -55.0, y: 0.0, z: -250.0 }, yaw: 0.4, size: 1.0, phase: 0.5 },
@@ -149,10 +151,20 @@ Roadside := [].{
 				})
 			},
 		)
-		top = { x: 38.0, y: mast_top, z: -150.0 }
-		glow_light = if (lit(seconds)) [Light(Light.point(top, { r: 6.0, g: 0.3, b: 0.15 }, 14.0))] else []
-		List.join([draws, glow_light])
+		List.join([draws, Roadside.mast_glow(seconds, eye)])
 	}
+
+	## The near mast's top lamp's light, which lights the mast round it. It
+	## stays in the Scene while the eye is within `glow_reach` of it, its
+	## colour on and off with the lamp, and is left out farther off, where
+	## the 14 m it reaches lights nothing that shows. A light that came and
+	## went with the lamp put out other lights in Rocco: in the tavern's lot,
+	## the porch light's pool on the ground went dark for the 0.6 s of every
+	## 1.6 the lamp was lit, 200 m behind the eye (probe=approach).
+	mast_glow : F32, Vocabulary.Vec3 -> List(Vocabulary.Node)
+	mast_glow = |seconds, eye|
+		if (Vec3.length(Vec3.sub(eye, mast_lamp)) > glow_reach) []
+		else [Light(Light.point(mast_lamp, scale(mast_red, if (lit(seconds)) 1.0 else 0.0), 14.0))]
 }
 
 ## The length of road after which the trees repeat, the same for the
@@ -191,6 +203,26 @@ lamp_material = 3
 ## The near mast's top lamp: 90 m of mast, the 5 m whip and half the lamp.
 mast_top : F32
 mast_top = 95.35
+
+## The near mast's top lamp, its light's colour, and how far from it the
+## eye still gets its light (Roadside.mast_glow).
+mast_lamp : Vocabulary.Vec3
+mast_lamp = { x: 38.0, y: mast_top, z: -150.0 }
+
+mast_red : Vocabulary.Rgb
+mast_red = { r: 6.0, g: 0.3, b: 0.15 }
+
+scale : Vocabulary.Rgb, F32 -> Vocabulary.Rgb
+scale = |c, k| { r: c.r * k, g: c.g * k, b: c.b * k }
+
+glow_reach : F32
+glow_reach = 160.0
+
+# Near the mast its lamp's light is always in the Scene, lit or not; from
+# the tavern's lot it is never there, so it can never come and go there.
+expect Roadside.mast_glow(0.1, { x: 0.0, y: 1.65, z: -150.0 }).len() == 1 and Roadside.mast_glow(1.0, { x: 0.0, y: 1.65, z: -150.0 }).len() == 1
+
+expect Roadside.mast_glow(0.1, { x: -5.0, y: 1.65, z: -358.0 }).is_empty()
 
 tree_count : U64
 tree_count = 20
