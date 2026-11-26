@@ -1,15 +1,13 @@
-import Assets
 import Daylight
 import Kangaroo
+import Patron
 import Room
 import Tavern
 import Walk
 import linalg.Quat
 import linalg.Vec3
-import pf.Draw
 import pf.Light
 import pf.Material
-import pf.Pose
 import pf.Vocabulary
 
 ## The Roo's Roost from inside: the tavern's long hall, 36 m deep and 16 m
@@ -32,8 +30,8 @@ import pf.Vocabulary
 ## shines down from over the bar across the whole room, faintly.
 ##
 ## The cast: the kangaroo from the road as the barkeep; Rivet,
-## a barrel-bodied robot on a bar stool; the road's zebra in a waistcoat,
-## standing at the bar; at the card table, three early-model robots of
+## a barrel-bodied robot on a bar stool; a zebra in a waistcoat, upright
+## on two legs as the animals inside are (Patron.roc), standing at the bar; at the card table, three early-model robots of
 ## different builds and a later model, big, sleek and humanoid, the jaded,
 ## suspicious one, which turns its head to stare at the walker coming in
 ## (`Roost.late_look`), the room's first motion; a prospector asleep in the
@@ -57,8 +55,8 @@ Roost := [].{
 	## `since_cut` seconds after the cut to the porch (Walk.since_cut); or,
 	## unless `hall_shown`, once the walker is through the curtain into the
 	## back room (BackRoom.hall_hidden), the building's shell alone.
-	nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, since_cut : F32, hall_shown : Bool } -> List(Vocabulary.Node)
-	nodes = |ids, { seconds, moment, doors, eye, since_cut, hall_shown }| if (hall_shown) hall_nodes(ids, { seconds, moment, doors, eye, since_cut }) else shell(Daylight.dusk_tint(moment), doors).map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
+	nodes : { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, since_cut : F32, hall_shown : Bool } -> List(Vocabulary.Node)
+	nodes = |{ seconds, moment, doors, eye, since_cut, hall_shown }| if (hall_shown) hall_nodes({ seconds, moment, doors, eye, since_cut }) else shell(Daylight.dusk_tint(moment), doors).map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 
 	## How far through serving the walker a beer the barkeep is, `since_cut`
 	## seconds after the cut, as the walker comes to the bar: it turns away
@@ -198,9 +196,9 @@ Roost := [].{
 }
 
 ## The room, its cast and its lights, as `Roost.nodes` says.
-hall_nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, since_cut : F32 } -> List(Vocabulary.Node)
-hall_nodes = |ids, { seconds, moment, doors, eye, since_cut }| {
-	draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, since_cut)), smokers, smoking_robot])
+hall_nodes : { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, since_cut : F32 } -> List(Vocabulary.Node)
+hall_nodes = |{ seconds, moment, doors, eye, since_cut }| {
+	draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(Roost.late_look(eye, since_cut), eye), smokers, smoking_robot])
 	numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 	inside_sign = Tavern.neon_line({ first_id: sign_first_id, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
 	front_sign = Tavern.neon_line({ first_id: front_sign_first_id, origin: front_sign_origin, frame: Quat.from_yaw(1.5707964), height: front_sign_height, tube_width: 0.07, seconds })
@@ -626,9 +624,9 @@ domed_seat = Vec3.add(card_table, Vec3.scale(late_side, -0.85))
 ## The cast: Rivet at the bar, the four card players, the prospector, the
 ## zebra, the stranger and the two pool players. (The barkeep is
 ## Kangaroo.roc's.)
-cast : Assets.Ids, { share : F32, yaw : F32, pitch : F32 } -> List(Vocabulary.Draw)
-cast = |ids, look| {
-	List.join([rivet, late_model(look), tall_robot(tall_seat), squat_robot(squat_seat), domed_robot(domed_seat), prospector, zebra(ids), stranger, pool_players])
+cast : { share : F32, yaw : F32, pitch : F32 }, Vocabulary.Vec3 -> List(Vocabulary.Draw)
+cast = |look, eye| {
+	List.join([rivet, late_model(look), tall_robot(tall_seat), squat_robot(squat_seat), domed_robot(domed_seat), prospector, Patron.zebra(drinker(eye)), mug, stranger, pool_players])
 }
 
 ## The figure's frame for a card player: on its stool, facing the table.
@@ -861,18 +859,30 @@ prospector = {
 	)
 }
 
-## The zebra from the road, in a red waistcoat, standing at the bar in its
-## Idle clip, side on to the counter and facing the doors, a mug on the
-## counter by its shoulder.
-zebra : Assets.Ids -> List(Vocabulary.Draw)
-zebra = |ids| {
-	stands = Room.at(12.8, Room.floor, 5.45)
-	[
-		{ ..Draw.default, mesh: ids.zebra, pos: stands, rot: Quat.from_yaw(1.5707964), scale: { x: 0.22, y: 0.22, z: 0.22 }, pose: Pose.still(ids.zebra_idle, 0.0) },
-		Room.block(Vec3.add(stands, { x: 0.25, y: 0.95, z: 0.0 }), { x: 0.55, y: 0.42, z: 0.48 }, { r: 0.4, g: 0.05, b: 0.06 }),
-		{ ..Room.piece(Cylinder, Room.at(12.4, Room.floor + 1.23, 6.35), { x: 0.1, y: 0.15, z: 0.1 }, Quat.identity, amber), material: glossy },
-	]
+## The zebra at the bar, upright as the animals inside are (Patron.zebra):
+## in a red waistcoat and shirt sleeves, side on to the counter and facing
+## the doors, its right hoof on its mug on the counter, its left at its
+## side. Its head follows the walker's `eye` in and past it, as far as its
+## neck turns.
+drinker : Vocabulary.Vec3 -> Patron.Zebra
+drinker = |eye| {
+	at: Room.at(12.8, Room.floor, 5.7),
+	facing: { x: 1.0, y: 0.0, z: 0.0 },
+	size: 0.93,
+	gaze: eye,
+	reach: { side: -1.0, to: Vec3.add(mug_at, { x: 0.0, y: 0.05, z: -0.06 }), share: 1.0, chalk: Bool.False },
+	other_arm: Hangs,
+	waistcoat: { r: 0.4, g: 0.05, b: 0.06 },
+	hat: Bool.False,
+	cigar: Bool.False,
 }
+
+## The zebra's mug on the counter, by its right shoulder.
+mug_at : Vocabulary.Vec3
+mug_at = Room.at(12.5, Room.floor + 1.23, 6.3)
+
+mug : List(Vocabulary.Draw)
+mug = [{ ..Room.piece(Cylinder, mug_at, { x: 0.1, y: 0.15, z: 0.1 }, Quat.identity, amber), material: glossy }]
 
 ## The hooded stranger, alone on the far bench of the far booth, facing the
 ## door: a dark cloak and hood, a face in shadow with two faint red eyes,
@@ -1078,7 +1088,7 @@ expect Roost.indoors(Room.at(-1.0, 1.9, 0.0)) == 0.0 and Roost.indoors(Room.at(3
 
 # The room's draws fit between its first id and the road's grass.
 expect {
-	nodes = Roost.nodes(Assets.unloaded, { seconds: 0.0, moment: Daylight.moment_at(1.0), doors: 0.0, eye: Room.at(1.3, 1.96, 0.4), since_cut: 0.0, hall_shown: Bool.True })
+	nodes = Roost.nodes({ seconds: 0.0, moment: Daylight.moment_at(1.0), doors: 0.0, eye: Room.at(1.3, 1.96, 0.4), since_cut: 0.0, hall_shown: Bool.True })
 	ids = nodes.map(
 		|node| match node {
 			Draw(draw) => draw.id

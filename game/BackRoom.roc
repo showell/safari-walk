@@ -1,16 +1,14 @@
-import Assets
 import Daylight
 import Kangaroo
+import Patron
 import Room
 import Tavern
 import Walk
 import linalg.Quat
 import linalg.Vec3
-import pf.Draw
 import pf.Emitter
 import pf.Light
 import pf.Material
-import pf.Pose
 import pf.Vocabulary
 
 ## The Roo's Roost's back room, behind a red curtain in the booths' wall
@@ -26,8 +24,8 @@ import pf.Vocabulary
 ## back on its tail and kicks with both feet; a robot referee in a striped
 ## shirt keeps to the far side of them. The crowd stands round the ring,
 ## mostly humans in hats and dark coats, some smoking, some cheering, with
-## one old robot among them, and the zebra from the road keeping the book
-## at a chalk slate of the odds. Smoke hangs everywhere: the smokers' own,
+## one old robot among them, and a zebra keeping the book at a chalk slate
+## of the odds, upright on two legs as the animals inside are (Patron.roc). Smoke hangs everywhere: the smokers' own,
 ## a haze over the ring and the crowd (Rocco's particles, `emitters`), and
 ## the room's fog, thicker than the hall's (Daylight.environment). A slow
 ## ceiling fan stirs it. The ring's lamp is the only bright light, a Spot
@@ -35,8 +33,8 @@ import pf.Vocabulary
 ## crowd, a red bulb hangs by the curtain and a small one over the slate,
 ## and the corners stay dark.
 ##
-## Everything is Rocco's primitives in plain materials and the walk's own
-## zebra, so the room makes no new pipeline.
+## Everything is Rocco's primitives in plain materials, so the room makes
+## no new pipeline.
 BackRoom := [].{
 
 	## How far into the back room the walker is: 0 in the hall, 1 a metre
@@ -62,11 +60,11 @@ BackRoom := [].{
 	## referee, the crowd, the slate, the fan and the room's lights. The ring
 	## lamp casts its shadows once the hall is hidden and its two Spot lamps
 	## give up their shadow maps (Roost.nodes).
-	nodes : Assets.Ids, { moment : Daylight.Moment, since_cut : F32, seconds : F32, curtain : F32, eye : Vocabulary.Vec3 } -> List(Vocabulary.Node)
-	nodes = |ids, { moment, since_cut, seconds, curtain, eye }| {
+	nodes : { moment : Daylight.Moment, since_cut : F32, seconds : F32, curtain : F32, eye : Vocabulary.Vec3 } -> List(Vocabulary.Node)
+	nodes = |{ moment, since_cut, seconds, curtain, eye }| {
 		on = BackRoom.shown(since_cut)
 		building = List.join([wing(Daylight.dusk_tint(moment)), drape(curtain)])
-		room = if (on) List.join([ring, ring_lamp, bout(since_cut), referee(since_cut), crowd(ids, since_cut), slate, fan(seconds)]) else []
+		room = if (on) List.join([ring, ring_lamp, bout(since_cut), referee(since_cut), crowd(since_cut, eye), slate((bookie_moves(since_cut)).stroke), fan(seconds)]) else []
 		numbered = List.join([building, room]).map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 		List.join([numbered, if (on) lights(BackRoom.hall_hidden(eye)) else []])
 	}
@@ -78,9 +76,10 @@ BackRoom := [].{
 	## that spread slowly over the ring and over the crowd and drift round
 	## with the fan. They run from the jeep's turn into the lot, as the
 	## hall's smoke does, so the haze has gathered by the time the walker
-	## comes in.
-	emitters : { smoke : U32, puff : U32, clock : F32, seconds : F32 } -> List(Vocabulary.Emitter)
-	emitters = |{ smoke, puff, clock, seconds }| {
+	## comes in. The bookie's cigar smokes too, from its tip and its mouth as
+	## its head turns (`since_cut` and the walker's `eye` place them).
+	emitters : { smoke : U32, puff : U32, clock : F32, seconds : F32, since_cut : F32, eye : Vocabulary.Vec3 } -> List(Vocabulary.Emitter)
+	emitters = |{ smoke, puff, clock, seconds, since_cut, eye }| {
 		smokers = crowd_places.keep_if(|p| is_smoking(p.habit))
 		trickles = smokers.map_with_index(|p, i| Room.cigarette_smoke({ id: trickle_first_id + i.to_u64(), tip: Vec3.add(p.at, Quat.rotate(cigarette_tip, Room.facing_turn(facing_ring(p.at)))), seed: 401 + i.to_u64(), smoke, clock }))
 		breaths = smokers.map_with_index(
@@ -89,9 +88,16 @@ BackRoom := [].{
 				Room.breath({ id: breath_first_id + i.to_u64(), mouth, toward: facing_ring(p.at), seed: 451 + i.to_u64(), puff, clock, rate: Room.puff_rate(seconds + 1.3 * i.to_f32() + 0.7) })
 			},
 		)
+		zebra = bookie(since_cut, eye)
+		mouth = Patron.mouth(zebra)
+		cigar = [
+			Room.cigarette_smoke({ id: trickle_first_id + smokers.len(), tip: Patron.cigar_tip(zebra), seed: 419, smoke, clock }),
+			Room.breath({ id: breath_first_id + smokers.len(), mouth: mouth.at, toward: mouth.toward, seed: 467, puff, clock, rate: Room.puff_rate(seconds + 2.9) }),
+		]
 		List.join([
 			trickles,
 			breaths,
+			cigar,
 			[
 				haze({ id: haze_first_id, centre: Vec3.add(ring_middle, { x: 0.0, y: 2.0, z: 0.0 }), radius: 3.0, image: puff, rate: 1.6, seed: 503, clock }),
 				haze({ id: haze_first_id + 1, centre: Vec3.add(ring_middle, { x: 0.0, y: 1.4, z: 0.0 }), radius: 5.5, image: smoke, rate: 2.2, seed: 509, clock }),
@@ -431,11 +437,11 @@ Habit : [Smoking, Cheering, Watching]
 crowd_places : List({ at : Vocabulary.Vec3, habit : Habit, coat : Vocabulary.Rgb, hat : Bool })
 crowd_places = [
 	{ at: Room.at(21.2, 0.0, -14.2), habit: Watching, coat: { r: 0.14, g: 0.14, b: 0.16 }, hat: Bool.True },
-	{ at: Room.at(27.3, 0.0, -14.4), habit: Smoking, coat: { r: 0.25, g: 0.18, b: 0.11 }, hat: Bool.False },
+	{ at: Room.at(27.1, 0.0, -13.6), habit: Smoking, coat: { r: 0.25, g: 0.18, b: 0.11 }, hat: Bool.False },
 	{ at: Room.at(21.4, 0.0, -21.4), habit: Watching, coat: { r: 0.2, g: 0.2, b: 0.24 }, hat: Bool.True },
 	{ at: Room.at(23.0, 0.0, -21.7), habit: Cheering, coat: { r: 0.3, g: 0.12, b: 0.08 }, hat: Bool.False },
 	{ at: Room.at(25.0, 0.0, -21.3), habit: Smoking, coat: { r: 0.12, g: 0.13, b: 0.12 }, hat: Bool.True },
-	{ at: Room.at(28.3, 0.0, -16.1), habit: Cheering, coat: { r: 0.18, g: 0.16, b: 0.2 }, hat: Bool.True },
+	{ at: Room.at(29.6, 0.0, -15.4), habit: Cheering, coat: { r: 0.18, g: 0.16, b: 0.2 }, hat: Bool.True },
 	{ at: Room.at(19.8, 0.0, -15.9), habit: Smoking, coat: { r: 0.22, g: 0.2, b: 0.16 }, hat: Bool.True },
 	{ at: Room.at(19.6, 0.0, -18.8), habit: Cheering, coat: { r: 0.1, g: 0.1, b: 0.11 }, hat: Bool.False },
 ]
@@ -451,10 +457,10 @@ facing_ring : Vocabulary.Vec3 -> Vocabulary.Vec3
 facing_ring = |at| { ..Vec3.sub(ring_middle, at), y: 0.0 }
 
 ## The crowd at `since_cut`: the humans, the old robot and the zebra at its
-## slate. The cheering raise a fist, now and then, and all of them as the
-## red kicks.
-crowd : Assets.Ids, F32 -> List(Vocabulary.Draw)
-crowd = |ids, since_cut| {
+## slate, watching the walker's `eye`. The cheering raise a fist, now and
+## then, and all of them as the red kicks.
+crowd : F32, Vocabulary.Vec3 -> List(Vocabulary.Draw)
+crowd = |since_cut, eye| {
 	roar = Room.smooth(tail_kick(since_cut) / 0.5)
 	people = List.join(
 		crowd_places.map_with_index(
@@ -468,7 +474,7 @@ crowd = |ids, since_cut| {
 			},
 		),
 	)
-	List.join([people, old_robot(Room.at(26.9, 0.0, -21.8)), bookie(ids)])
+	List.join([people, old_robot(Room.at(26.9, 0.0, -21.8)), Patron.zebra(bookie(since_cut, eye))])
 }
 
 ## A spectator's cigarette tip and mouth in its own frame, its feet at
@@ -549,35 +555,104 @@ old_robot = |at| {
 	Room.figure(at, facing_ring(at), List.join([parts, eyes]))
 }
 
-## The zebra from the road, on the left of the ring, keeping the book: in a
-## green waistcoat, standing in its Idle clip, watching the fight beside a
-## slate on an easel that chalks up the odds.
-bookie : Assets.Ids -> List(Vocabulary.Draw)
-bookie = |ids| {
-	stands = Room.at(28.7, Room.floor, -18.9)
-	facing = facing_ring(stands)
-	List.join([
-		[{ ..Draw.default, mesh: ids.zebra, pos: stands, rot: Room.facing_turn(facing), scale: { x: 0.22, y: 0.22, z: 0.22 }, pose: Pose.still(ids.zebra_idle, 1.3) }],
-		Room.figure(stands, facing, [Room.block({ x: 0.0, y: 0.95, z: 0.25 }, { x: 0.48, y: 0.42, z: 0.55 }, { r: 0.05, g: 0.22, b: 0.1 })]),
-	])
+## The zebra keeps the book, on the left of the ring near its corner, an
+## upright patron like the rest of the crowd (Patron.zebra): in a green
+## waistcoat and a bowler, a cigar in its mouth, the ledger held to its chest
+## in its right hoof and a stick of chalk in its left, beside its slate. It
+## stands half turned to the walker, so its face shows from ringside, and
+## watches the walker: every `glance_every` seconds it glances at the fight,
+## and after the red's first kick it turns to the slate and chalks the red
+## another stroke (`bookie_moves`).
+bookie : F32, Vocabulary.Vec3 -> Patron.Zebra
+bookie = |since_cut, eye| {
+	moves = bookie_moves(since_cut)
+	at_ring = Vec3.add(ring_middle, { x: 0.0, y: 1.0, z: 0.0 })
+	at_slate = slate_place(slate_mark, 0.0)
+	# It looks a little to the ring's side of the walker's eye, so its long
+	# face shows three quarters on.
+	watching = Vec3.add(eye, Vec3.scale(Vec3.normalize({ ..Vec3.sub(ring_middle, ringside), y: 0.0 }), 2.6))
+	gaze = Vec3.lerp(Vec3.lerp(watching, at_ring, moves.glance), at_slate, moves.at_slate)
+	{
+		at: bookie_stands,
+		facing: bookie_facing,
+		size: 0.93,
+		gaze,
+		reach: { side: 1.0, to: slate_place(slate_mark, moves.stroke), share: moves.reach, chalk: Bool.True },
+		other_arm: Ledger,
+		waistcoat: { r: 0.05, g: 0.22, b: 0.1 },
+		hat: Bool.True,
+		cigar: Bool.True,
+	}
 }
 
-## The slate on its easel beside the zebra, facing the walker across the
-## ring's corner: a dark board with the two corners' colours chalked at the
-## top and a tally under each, three for the red and five for the grey.
-slate : List(Vocabulary.Draw)
-slate = {
-	stands = Room.at(29.7, Room.floor, -20.4)
+## Where the bookie stands, on the floor, and the way it faces: toward the
+## walker at ringside, turned a third of the way toward the ring.
+bookie_stands : Vocabulary.Vec3
+bookie_stands = Room.at(28.25, Room.floor, -15.9)
+
+bookie_facing : Vocabulary.Vec3
+bookie_facing = Vec3.lerp(Vec3.normalize({ ..Vec3.sub(ringside, bookie_stands), y: 0.0 }), Vec3.normalize(facing_ring(bookie_stands)), 0.35)
+
+## What the bookie is doing at `since_cut`: `glance` how far it has looked
+## from the walker to the fight; `at_slate` how far it has turned its head to
+## the slate; `reach` how far its chalk hoof is up at the slate, and `stroke`
+## how far down the board it has drawn the new stroke. Each move is eased
+## and slow; the chalking comes 2.5 s after the red's first kick and takes
+## about three seconds, and no glance comes during it.
+bookie_moves : F32 -> { glance : F32, at_slate : F32, reach : F32, stroke : F32 }
+bookie_moves = |since_cut| {
+	mark = since_cut - (BackRoom.kick_first + 2.5)
+	at_slate = Room.ease((mark + 0.9) / 0.6) * (1.0 - Room.ease((mark - 1.6) / 0.7))
+	reach = Room.ease((mark + 0.6) / 0.8) * (1.0 - Room.ease((mark - 1.0) / 0.8))
+	stroke = Room.ease((mark - 0.2) / 0.6)
+	into = cycle(since_cut, glance_every)
+	glance = Room.ease((into - 4.0) / 0.7) * (1.0 - Room.ease((into - 6.2) / 0.7)) * (1.0 - at_slate)
+	{ glance, at_slate, reach, stroke }
+}
+
+glance_every : F32
+glance_every = 8.0
+
+## The slate's own frame: beside the bookie on its left (+x), a little
+## behind, facing the walker at ringside.
+slate_stands : Vocabulary.Vec3
+slate_stands = Vec3.add(bookie_stands, Quat.rotate({ x: 0.66, y: 0.0, z: -0.15 }, Room.facing_turn(bookie_facing)))
+
+slate_facing : Vocabulary.Vec3
+slate_facing = { ..Vec3.sub(ringside, slate_stands), y: 0.0 }
+
+## Where the bookie's new stroke for the red goes on the board, at its top,
+## in the slate's frame, and how long it is.
+slate_mark : Vocabulary.Vec3
+slate_mark = { x: -0.07, y: 1.385, z: 0.035 }
+
+stroke_length : F32
+stroke_length = 0.13
+
+## A place in the slate's frame, `down` of the way down the new stroke, in
+## the room.
+slate_place : Vocabulary.Vec3, F32 -> Vocabulary.Vec3
+slate_place = |p, down| Vec3.add(slate_stands, Quat.rotate({ ..p, y: p.y - stroke_length * down }, Room.facing_turn(slate_facing)))
+
+## The slate on its easel beside the bookie, facing the walker: a dark board
+## with the two corners' colours chalked at the top and a tally under each,
+## three for the red and five for the grey, and the red's fourth stroke as
+## the bookie draws it, `stroke` of the way down.
+slate : F32 -> List(Vocabulary.Draw)
+slate = |drawn| {
+	stands = slate_stands
 	chalk = { r: 0.72, g: 0.72, b: 0.68 }
-	stroke = |x, y, tilt| Room.piece(Cube, { x, y, z: 0.03 }, { x: 0.03, y: 0.13, z: 0.01 }, Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, tilt), chalk)
+	stroke = |x, y, tilt| Room.piece(Cube, { x, y, z: 0.03 }, { x: 0.03, y: stroke_length, z: 0.01 }, Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, tilt), chalk)
+	fresh = F32.max(0.01, drawn)
 	tallies = List.join([
 		[-0.25, -0.19, -0.13].map(|x| stroke(x, 1.32, 0.0)),
+		[{ ..stroke(slate_mark.x, slate_mark.y - stroke_length * fresh / 2.0, 0.0), scale: { x: 0.03, y: stroke_length * fresh, z: 0.01 } }],
 		[0.09, 0.15, 0.21, 0.27].map(|x| stroke(x, 1.32, 0.0)),
 		[stroke(0.18, 1.32, 1.15)],
 	])
 	Room.figure(
 		stands,
-		{ ..Vec3.sub(ringside, stands), y: 0.0 },
+		slate_facing,
 		List.join([
 			[
 				Room.rod(Cube, { x: -0.3, y: 0.0, z: -0.1 }, { x: -0.25, y: 1.7, z: 0.0 }, 0.04, dark_wood),
@@ -631,7 +706,7 @@ lights = |casting| {
 		Light(if (casting) Light.shadowed_spot(from, down, colour, 5.5, 0.95) else Light.spot(from, down, colour, 5.5, 0.95)),
 		Light(Light.point({ ..ring_middle, y: 2.6 }, { r: 1.8, g: 1.45, b: 1.05 }, 8.0)),
 		Light(Light.point(Room.at(Walk.curtain_dx, 2.8, -8.5), { r: 1.2, g: 0.1, b: 0.06 }, 3.0)),
-		Light(Light.point(Room.at(29.5, 2.3, -20.0), Room.scale(warm, 0.28), 2.4)),
+		Light(Light.point(Vec3.add(slate_stands, { x: 0.0, y: 2.3, z: 0.0 }), Room.scale(warm, 0.28), 2.4)),
 	]
 }
 
@@ -699,17 +774,38 @@ expect {
 	)
 }
 
-# Two smoke sources for each of the three smokers and two layers of haze,
-# each id its own and none the hall's or the dust devil's.
+# Two smoke sources for each of the three smokers, the bookie's cigar, and
+# two layers of haze, each id its own and none the hall's or the dust
+# devil's.
 expect {
-	smoke = BackRoom.emitters({ smoke: 0, puff: 0, clock: 1.2, seconds: 0.0 })
+	smoke = BackRoom.emitters({ smoke: 0, puff: 0, clock: 1.2, seconds: 0.0, since_cut: 60.0, eye: ringside })
 	ids = smoke.map(|e| e.id)
-	smoke.len() == 8 and ids.all(|id| id > 30 and ids.count_if(|other| other == id) == 1)
+	smoke.len() == 10 and ids.all(|id| id > 30 and id < 60 and ids.count_if(|other| other == id) == 1)
+}
+
+# The bookie watches the walker, glances at the fight now and then, and
+# chalks the red's new stroke once, after the red's first kick, not
+# glancing while it does; the stroke is whole once drawn.
+expect {
+	before = bookie_moves(BackRoom.kick_first)
+	chalking = bookie_moves(BackRoom.kick_first + 3.0)
+	after = bookie_moves(BackRoom.kick_first + 6.0)
+	before.stroke == 0.0 and before.reach == 0.0 and chalking.reach > 0.9 and chalking.at_slate > 0.9 and chalking.glance == 0.0 and after.stroke == 1.0 and after.reach == 0.0
+}
+
+# Watching the walker at ringside, the bookie's face is turned to within 25
+# degrees of the walker (three quarters on), and the slate's mark is within
+# the reach of its chalk hoof.
+expect {
+	zebra = bookie(BackRoom.kick_first - 3.0, Vec3.add(ringside, { x: 0.0, y: 1.96, z: 0.0 }))
+	to_eye = Vec3.normalize({ ..Vec3.sub(ringside, bookie_stands), y: 0.0 })
+	facing = Patron.mouth(zebra).toward
+	Vec3.dot(Vec3.normalize(facing), to_eye) > 0.9 and Vec3.length(Vec3.sub(slate_place(slate_mark, 0.0), Vec3.add(bookie_stands, { x: 0.0, y: 1.3, z: 0.0 }))) < 0.75
 }
 
 # The room's draws fit between its first id and the road's grass.
 expect {
-	nodes = BackRoom.nodes(Assets.unloaded, { moment: Daylight.moment_at(1.0), since_cut: 60.0, seconds: 0.0, curtain: 1.0, eye: ringside })
+	nodes = BackRoom.nodes({ moment: Daylight.moment_at(1.0), since_cut: 60.0, seconds: 0.0, curtain: 1.0, eye: ringside })
 	draws = nodes.keep_if(
 		|node| match node {
 			Draw(_) => Bool.True
