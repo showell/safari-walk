@@ -1,11 +1,11 @@
 import Walk
 
-## The walk's chapters, which the keys B, Z, K, D, A, R and O jump to and the
-## page's chapter key names. Each starts at a place on the walk's line, in
+## The walk's chapters, which the keys B, Z, K, D, A, R, O and P jump to and
+## the page's chapter key names. Each starts at a place on the walk's line, in
 ## metres walked (Walk.roc), so its time is those metres over the pace and
 ## the tempo, 7.68 m a second: Begin at 0 s, Zebra and ducks at 4.7 s,
 ## Kangaroo at 10.8 s, Dust devil at 17.6 s, Approach tavern at 39.1 s,
-## Roo's Roost at 49.5 s and Order drink at 74.1 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
+## Roo's Roost at 49.5 s, Order drink at 74.1 s and Prize fight at 79.8 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
 ## the same names, to mark the chapter the walk is in, and
 ## scripts/build_web.shale stops when the copy differs.
 Chapters := [].{
@@ -46,6 +46,12 @@ Chapters := [].{
 	## top; with `?interior=0`, as R, the first sight of the tavern's sign.
 	order : Bool -> F32
 	order = |interior| if (interior) order_drink else roost_sign
+
+	## At the bar, the beer set down, a moment before the walker leaves it for
+	## the back room: across the floor, through the red curtain, to the ring
+	## and its bout; with `?interior=0`, as R, the first sight of the sign.
+	back_room : Bool -> F32
+	back_room = |interior| if (interior) prize_fight else roost_sign
 }
 
 approach_tavern : F32
@@ -60,9 +66,18 @@ roost_sign = 150.0
 order_drink : F32
 order_drink = 569.0
 
+prize_fight : F32
+prize_fight = 613.0
+
 expect (Chapters.roost(Bool.True) - Walk.doors_walked).abs() < 0.01
 
-expect Chapters.begin < Chapters.zebra_and_ducks and Chapters.zebra_and_ducks < Chapters.kangaroo and Chapters.kangaroo < Chapters.dust_devil and Chapters.dust_devil < Chapters.approach(Bool.True) and Chapters.approach(Bool.True) < Chapters.roost(Bool.True) and Chapters.roost(Bool.True) < Chapters.order(Bool.True) and Chapters.order(Bool.True) < Walk.ride_end(Bool.True)
+expect Chapters.begin < Chapters.zebra_and_ducks and Chapters.zebra_and_ducks < Chapters.kangaroo and Chapters.kangaroo < Chapters.dust_devil and Chapters.dust_devil < Chapters.approach(Bool.True) and Chapters.approach(Bool.True) < Chapters.roost(Bool.True) and Chapters.roost(Bool.True) < Chapters.order(Bool.True) and Chapters.order(Bool.True) < Chapters.back_room(Bool.True) and Chapters.back_room(Bool.True) < Walk.ride_end(Bool.True)
+
+# Prize fight starts a moment before the walker leaves the bar.
+expect {
+	since = Walk.since_cut(Chapters.back_room(Bool.True))
+	since < Walk.leaves_bar and since > Walk.leaves_bar - 0.5
+}
 
 # Approach tavern starts on the road, short of its end, and reaches the
 # doorway in under 13.5 real seconds.

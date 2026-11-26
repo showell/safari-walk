@@ -2,6 +2,7 @@ app [init, launch, loaded, step, view] { linalg: "../rocco-engine/packages/linal
 
 import Antialias
 import Assets
+import BackRoom
 import Chapters
 import Daylight
 import DustDevil
@@ -72,11 +73,12 @@ start_at = |switches| {
 loaded : Model, Str, Manifest -> Model
 loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manifest) }
 
-## B, Z, K, D, A, R and O jump to the start of each chapter (Chapters): the
-## ride's start, the first zebra crossing in front of the duck pond, the
+## B, Z, K, D, A, R, O and P jump to the start of each chapter (Chapters):
+## the ride's start, the first zebra crossing in front of the duck pond, the
 ## kangaroo bounding toward the road, the dust devil, the walk up to the tavern, the Roost's
-## doors, on foot, and the bar a moment before the barkeep serves (or with
-## `?interior=0`, A, R and O all, the first sight of its sign); 5, 6 and 7, the keys they
+## doors, on foot, the bar a moment before the barkeep serves, and the bar
+## as the walker leaves it for the back room's prize fight (or with
+## `?interior=0`, A, R, O and P all, the first sight of its sign); 5, 6 and 7, the keys they
 ## replace, still jump to the last three. 1, 2 and 3 jump to the first
 ## zebra's crossing, sunset and dusk, and 4 to the near radio mast. Space stops
 ## and starts the walk, and with it the walk's clock: the
@@ -106,6 +108,7 @@ step = |model, input, _results, dt| {
 		else if (Key.pressed(input, A)) Chapters.approach(model.switches.interior)
 		else if (Key.pressed(input, R) or Key.pressed(input, Num7)) Chapters.roost(model.switches.interior)
 		else if (Key.pressed(input, O)) Chapters.order(model.switches.interior)
+		else if (Key.pressed(input, P)) Chapters.back_room(model.switches.interior)
 		else match moving {
 			Walking => Walk.walked_after(model.walked, walk_dt, model.switches.interior)
 			Standing => model.walked
@@ -158,19 +161,24 @@ view = |model| {
 	focus = if (interior) Roost.focus(since_cut) else 0.0
 	camera = Roost.focused(Walk.camera(model.walked, interior), focus)
 	indoors = if (interior) Roost.indoors(camera.eye) else 0.0
+	# Through the curtain, the back room's thicker smoke comes in, and the
+	# hall behind, never seen again, is left out but for its walls.
+	back = if (interior) BackRoom.inside(camera.eye) else 0.0
+	hall_shown = !BackRoom.hall_hidden(camera.eye)
 	# Half a metre past the doors the walker never looks back out (Walk.roc's
 	# path faces down the hall), so the road's things are left out from
 	# there: that keeps the frames just inside within the room's draw budget.
 	# The pond stays while the walk warms up at a start inside (Warm), since
 	# Warm draws no water and its pipelines are made at the first draw.
 	outside = indoors < 0.5
+	smoke_clock = if (model.walking == Walking) Walk.tempo / model.switches.slow else 0.0
 	{
 		..Scene.empty,
 		camera,
 		nodes: List.join([
 			# The bar lamp's shadow light comes first once inside: the host
 			# gives a shadow to the first directional light alone.
-			Roost.shadow_light(indoors, model.switches.shadows),
+			Roost.shadow_light(indoors * (1.0 - 0.6 * back), model.switches.shadows),
 			Daylight.lights(moment, model.switches.shadows),
 			[Daylight.sun_disc(moment, camera.eye), Roadside.ground(model.switches.ground)],
 			if (outside) Roadside.trees(model.ids, moment, along) else [],
@@ -181,7 +189,8 @@ view = |model| {
 			if ((outside or Warm.warming(model.seconds, model.held)) and model.switches.pond) Pond.nodes({ seconds: model.seconds, moment }) else [],
 			if (outside and model.switches.kangaroo) Kangaroo.nodes({ walked: along, eye: camera.eye, moment }) else [],
 			if (outside and model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment, hollow: interior }) else [],
-			if (interior) Roost.nodes(model.ids, { seconds: model.seconds, moment, doors: Walk.doors_open(model.walked), eye: camera.eye, since_cut }) else [],
+			if (interior) Roost.nodes(model.ids, { seconds: model.seconds, moment, doors: Walk.doors_open(model.walked), eye: camera.eye, since_cut, hall_shown }) else [],
+			if (interior) BackRoom.nodes(model.ids, { moment, since_cut, seconds: model.seconds, curtain: Walk.curtain_open(model.walked), eye: camera.eye }) else [],
 		]),
 		# The dust devil's dust runs on the walk's clock: still while paused or
 		# held. The Roost's smoke runs while held too, so a start inside (or
@@ -190,10 +199,11 @@ view = |model| {
 		emitters: if (!model.switches.particles) []
 		else List.join([
 			if (outside) DustDevil.emitters({ walked: along, walking: model.walking == Walking and !model.held, eye: camera.eye, moment }) else [],
-			if (interior and since_cut > smoke_lead) Roost.emitters({ smoke: model.ids.smoke, puff: model.ids.puff, clock: if (model.walking == Walking) Walk.tempo / model.switches.slow else 0.0, seconds: model.seconds }) else [],
+			if (interior and hall_shown and since_cut > smoke_lead) Roost.emitters({ smoke: model.ids.smoke, puff: model.ids.puff, clock: smoke_clock, seconds: model.seconds }) else [],
+			if (interior and since_cut > smoke_lead) BackRoom.emitters({ smoke: model.ids.smoke, puff: model.ids.puff, clock: smoke_clock, seconds: model.seconds }) else [],
 			if (Warm.warming(model.seconds, model.held)) [DustDevil.warm(camera.eye)] else [],
 		]),
-		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors, focus: { share: focus, distance: Vec3.length(Vec3.sub(Roost.focus_on, camera.eye)) } }),
+		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors, back_room: back, focus: { share: focus, distance: Vec3.length(Vec3.sub(Roost.focus_on, camera.eye)) } }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.
 		shadow: { ..Shadow.balanced, distance: 70.0, normal_bias: 0.08 },
 		# Values only for the shaders the walk loaded (Assets.names_for).

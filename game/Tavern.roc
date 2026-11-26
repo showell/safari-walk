@@ -25,10 +25,10 @@ import pf.Vocabulary
 Tavern := [].{
 
 	## Whether a tree or a tuft at (x, z) stands clear of the tavern (its long
-	## hall, Roost.roc's, runs 36 m back from the front wall), its sign and
-	## its forecourt.
+	## hall, Roost.roc's, runs 36 m back from the front wall, and the back
+	## room's half, BackRoom.roc's, beside it), its sign and its forecourt.
 	clear : F32, F32 -> Bool
-	clear = |x, z| !(x > front_x - 40.0 and x < 1.0 and z > front_z - 16.0 and z < front_z + 14.0)
+	clear = |x, z| !(x > front_x - 40.0 and x < 1.0 and z > front_z - 32.0 and z < front_z + 14.0)
 
 	## The building's front wall (facing the road, +x), its middle along z,
 	## and the middle of its door, which the Roost's swinging doors fill.
@@ -97,15 +97,16 @@ glowing = |id, pos, scale, rot, glow| Draw({
 	material: { ..Material.default, properties: [Unlit(Bool.True)] },
 })
 
-## A roof slope: a slab tilted about the ridge, which runs along z.
-slope : U64, F32, Vocabulary.Rgb -> Vocabulary.Node
-slope = |id, side, light| {
+## A roof slope: a slab tilted about the ridge, which runs along z, over
+## the building's half whose middle is `z`.
+slope : U64, F32, F32, Vocabulary.Rgb -> Vocabulary.Node
+slope = |id, z, side, light| {
 	colour = { r: 0.32, g: 0.12, b: 0.08 }
 	Draw({
 		..Draw.default,
 		id,
 		mesh: Mesh.primitive(Cube),
-		pos: { x: front_x - 3.0 + side * 1.55, y: 3.9, z: front_z },
+		pos: { x: front_x - 3.0 + side * 1.55, y: 3.9, z },
 		scale: { x: 3.7, y: 0.16, z: 9.0 },
 		rot: Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, 0.0 - side * 0.52),
 		tint: { r: colour.r * light.r, g: colour.g * light.g, b: colour.b * light.b },
@@ -120,8 +121,8 @@ building = |light| {
 	back = front_x - 3.0
 	[
 		box(300, { x: back, y: 1.6, z: front_z }, { x: 6.0, y: 3.2, z: 8.0 }, wood, light),
-		slope(301, 1.0, light),
-		slope(302, -1.0, light),
+		slope(301, front_z, 1.0, light),
+		slope(302, front_z, -1.0, light),
 		# The gable ends' triangles, as a box under the roof's ridge.
 		box(303, { x: back, y: 3.6, z: front_z }, { x: 2.6, y: 0.9, z: 7.9 }, wood, light),
 		box(304, { x: back - 1.6, y: 4.6, z: front_z - 2.6 }, { x: 0.6, y: 2.0, z: 0.6 }, stone, light),
@@ -143,8 +144,22 @@ building = |light| {
 		# The lamp post at the road, its lamp glowing.
 		box(317, { x: -3.0, y: 1.7, z: front_z + 9.0 }, { x: 0.12, y: 3.4, z: 0.12 }, dark, light),
 		glowing(318, { x: -3.0, y: 3.5, z: front_z + 9.0 }, { x: 0.3, y: 0.3, z: 0.3 }, Quat.identity, scale(warm, 2.0)),
+		# The second half, beside the first down the road, the back room's
+		# (BackRoom.roc), as wide again: its walls and gable, its own roof,
+		# its door, shut, and two dark, shuttered windows.
+		box(319, { x: back, y: 1.6, z: wing_z }, { x: 6.0, y: 3.2, z: 8.0 }, wood, light),
+		box(320, { x: back, y: 3.6, z: wing_z }, { x: 2.6, y: 0.9, z: 7.9 }, wood, light),
+		slope(321, wing_z, 1.0, light),
+		slope(322, wing_z, -1.0, light),
+		box(323, { x: front_x + 0.03, y: 1.05, z: wing_z }, { x: 0.08, y: 2.1, z: 1.0 }, dark, light),
+		box(324, { x: front_x + 0.04, y: 1.5, z: wing_z + 2.5 }, { x: 0.06, y: 0.9, z: 1.2 }, dark, light),
+		box(325, { x: front_x + 0.04, y: 1.5, z: wing_z - 2.5 }, { x: 0.06, y: 0.9, z: 1.2 }, dark, light),
 	]
 }
+
+## The middle of the building's second half, the back room's, along z.
+wing_z : F32
+wing_z = front_z - 8.0
 
 ## The sign: a dark board on two posts by the road, facing the walker, and
 ## the letters on it.
@@ -301,8 +316,8 @@ misfiring = 6
 
 expect sign_on(1.0) == 1.0 and letter_on(13.0) == 1.0
 
-expect Tavern.nodes({ seconds: 0.0, moment: Daylight.moment_at(0.0), hollow: Bool.False }).len() == 19 + 3 + 39 + 3
+expect Tavern.nodes({ seconds: 0.0, moment: Daylight.moment_at(0.0), hollow: Bool.False }).len() == 26 + 3 + 39 + 3
 
 expect Tavern.nodes({ seconds: 0.0, moment: Daylight.moment_at(0.0), hollow: Bool.True }).len() == 3 + 39 + 3
 
-expect !Tavern.clear(front_x, front_z) and Tavern.clear(0.0, -200.0)
+expect !Tavern.clear(front_x, front_z) and !Tavern.clear(front_x - 5.0, wing_z) and Tavern.clear(0.0, -200.0)

@@ -69,16 +69,27 @@ Daylight := [].{
 	## `indoors`, from 0 outside to 1 inside the tavern, clears the fog to the
 	## hall's air: the dark colour of lamplit smoke, but so thin that the whole
 	## room reads clearly and only its far end dims a little; the smokers'
-	## wisps carry the smoke (Roost.emitters). `focus` draws the smoke in round what the view is focused on,
+	## wisps carry the smoke (Roost.emitters). `back_room`, from 0 to 1 as the
+	## walker comes through the curtain (BackRoom.inside), thickens it to the
+	## back room's: the same dark smoke from 2.5 m off, so the crowd across
+	## the ring is a little veiled and the far walls sink into it. `focus` draws the smoke in round what the view is focused on,
 	## `distance` metres off (Roost.focus): by its `share` the fog starts a
 	## metre past it and thickens quickly behind, so it stands clear and what
 	## lies beyond sinks into the smoke, as a shallow focus would leave it.
-	environment : Moment, Assets.Ids, { shown : F32, bloom : Bool, skyblend : Bool, indoors : F32, focus : { share : F32, distance : F32 } } -> Vocabulary.Environment
-	environment = |moment, ids, { shown, bloom, skyblend, indoors, focus }| {
+	environment : Moment, Assets.Ids, { shown : F32, bloom : Bool, skyblend : Bool, indoors : F32, back_room : F32, focus : { share : F32, distance : F32 } } -> Vocabulary.Environment
+	environment = |moment, ids, { shown, bloom, skyblend, indoors, back_room, focus }| {
 		afternoon_haze = { r: 0.50, g: 0.58, b: 0.70 }
 		dusk_haze = { r: 0.24, g: 0.14, b: 0.15 }
 		outdoor_fog = { color: mix_colour(afternoon_haze, { toward: dusk_haze, share: moment.dusk_share }), start: 40.0, end: 340.0, amount: 0.4, sky: 0.12 }
-		room_smoke = { color: { r: 0.09, g: 0.065, b: 0.045 }, start: 12.0, end: 60.0, amount: 0.12, sky: 0.12 }
+		hall_smoke = { color: { r: 0.09, g: 0.065, b: 0.045 }, start: 12.0, end: 60.0, amount: 0.12, sky: 0.12 }
+		back_smoke = { color: { r: 0.075, g: 0.065, b: 0.058 }, start: 2.5, end: 20.0, amount: 0.5, sky: 0.12 }
+		room_smoke = {
+			color: mix_colour(hall_smoke.color, { toward: back_smoke.color, share: back_room }),
+			start: mix(hall_smoke.start, back_smoke.start, back_room),
+			end: mix(hall_smoke.end, back_smoke.end, back_room),
+			amount: mix(hall_smoke.amount, back_smoke.amount, back_room),
+			sky: hall_smoke.sky,
+		}
 		smoke = {
 			..room_smoke,
 			start: mix(room_smoke.start, focus.distance + 1.0, focus.share),

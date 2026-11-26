@@ -45,6 +45,36 @@ Kangaroo := [].{
 		placed(parts(pose, light), { root: at, turn, first_id: 300 })
 	}
 
+	## A boxer in the back room's ring: the same kangaroo, a buck (no pouch),
+	## standing up tall on its tail, its feet at `at`, facing `facing`,
+	## `rise` off the canvas as it bounces on its toes; its gloves up before
+	## its face by `guard`, a jab thrown with either glove, or a tail kick,
+	## rocked back on its tail with both feet thrust out. `coat` tints its fur
+	## (`Kangaroo.grey_coat` for an eastern grey), and `gloves` and `trunks`
+	## are its corner's colours.
+	boxer : { at : Vocabulary.Vec3, facing : Vocabulary.Vec3, rise : F32, guard : F32, jab_left : F32, jab_right : F32, tail_kick : F32, coat : Vocabulary.Rgb, gloves : Vocabulary.Rgb, trunks : Vocabulary.Rgb } -> List(Vocabulary.Draw)
+	boxer = |{ at, facing, rise, guard, jab_left, jab_right, tail_kick, coat, gloves, trunks }| {
+		pose = { ..at_rest, upright: 1.0, look: 1.0, guard, jab_left, jab_right, tail_kick }
+		{ along, hip, .. } = torso(pose)
+		glove = |id, side| { ..turned(id, Sphere, (arm(pose, side)).paw, Quat.identity, { x: 0.13, y: 0.11, z: 0.11 }), tint: gloves, material: glove_material }
+		kit = [
+			glove(240, 1.0),
+			glove(241, -1.0),
+			# The trunks round the hips and the tops of the thighs, and their
+			# pale waistband.
+			{ ..blob(242, Vec3.add(hip, Vec3.scale(along, 0.12)), along, { x: 0.5, y: 0.3, z: 0.58 }), tint: trunks, material: glove_material },
+			{ ..blob(243, Vec3.add(hip, Vec3.scale(along, 0.25)), along, { x: 0.47, y: 0.05, z: 0.5 }), tint: waistband, material: fur_material },
+		]
+		turn = Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, Vec3.normalize({ x: facing.x, y: 0.0, z: facing.z }))
+		root = Vec3.add(at, { x: 0.0, y: rise, z: 0.0 })
+		buck = parts(pose, coat).drop_if(|draw| pouch_ids.contains(draw.id))
+		List.join([buck, kit]).map(|draw| { ..draw, pos: Vec3.add(root, Quat.rotate(Vec3.scale(draw.pos, drawn_size), turn)), rot: Quat.mul(turn, draw.rot), scale: Vec3.scale(draw.scale, drawn_size) })
+	}
+
+	## The tint that turns the red kangaroo's coat an eastern grey's.
+	grey_coat : Vocabulary.Rgb
+	grey_coat = { r: 0.82, g: 1.25, b: 1.75 }
+
 	## Where the barkeep's paws meet, in the room: what it holds is held
 	## there.
 	paws_at : { at : Vocabulary.Vec3, facing : Vocabulary.Vec3, serve : Serve, reach_to : Vocabulary.Vec3 } -> Vocabulary.Vec3
@@ -122,12 +152,16 @@ hop_height = 0.55
 ## bounding, 1 sitting up on its tail), and `look` how far it has turned
 ## from its path to face the walker; behind the bar, `reach` how far it
 ## leans and reaches its paws to `reach_to` (in its own frame, unscaled),
-## and `hold` how far its paws have closed together on a glass.
-Pose : { x : F32, rise : F32, hop : F32, bounding : Bool, upright : F32, look : F32, reach : F32, reach_to : Vocabulary.Vec3, hold : F32 }
+## and `hold` how far its paws have closed together on a glass; in the
+## back room's ring, `guard` how far its gloves are up before its face,
+## `jab_left` and `jab_right` how far each glove is thrown out at the
+## other boxer's head, and `tail_kick` how far it has rocked back onto its
+## tail and thrust both feet out in front.
+Pose : { x : F32, rise : F32, hop : F32, bounding : Bool, upright : F32, look : F32, reach : F32, reach_to : Vocabulary.Vec3, hold : F32, guard : F32, jab_left : F32, jab_right : F32, tail_kick : F32 }
 
 ## Standing still, half up, its paws tucked.
 at_rest : Pose
-at_rest = { x: 0.0, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: 0.4, look: 0.0, reach: 0.0, reach_to: { x: 0.0, y: 0.0, z: 0.0 }, hold: 0.0 }
+at_rest = { x: 0.0, rise: 0.0, hop: 0.0, bounding: Bool.False, upright: 0.4, look: 0.0, reach: 0.0, reach_to: { x: 0.0, y: 0.0, z: 0.0 }, hold: 0.0, guard: 0.0, jab_left: 0.0, jab_right: 0.0, tail_kick: 0.0 }
 
 pose_at : F32 -> Pose
 pose_at = |s| {
@@ -199,9 +233,11 @@ parts = |pose, light| {
 	# The feet: under the haunches on the ground, trailing back in the air
 	# (the kick), and coming forward to land.
 	kick = if (pose.bounding) (hop * 3.1415927).sin() else 0.0
-	heel = { x: -0.12 - 0.3 * kick + 0.12 * contact, y: 0.09 + 0.1 * kick, z: 0.0 }
-	toe = Vec3.add(heel, { x: 0.38 - 0.08 * kick, y: -0.04 - 0.1 * kick, z: 0.0 })
-	knee = { x: 0.2 - 0.12 * kick, y: hip.y - 0.22 + 0.06 * kick, z: 0.0 }
+	# A tail kick swings both feet up and out in front, the toes forward.
+	thrust = pose.tail_kick
+	heel = Vec3.lerp({ x: -0.12 - 0.3 * kick + 0.12 * contact, y: 0.09 + 0.1 * kick, z: 0.0 }, { x: 0.4, y: hip.y + 0.02, z: 0.0 }, thrust)
+	toe = Vec3.add(heel, Vec3.lerp({ x: 0.38 - 0.08 * kick, y: -0.04 - 0.1 * kick, z: 0.0 }, { x: 0.34, y: 0.1, z: 0.0 }, thrust))
+	knee = Vec3.lerp({ x: 0.2 - 0.12 * kick, y: hip.y - 0.22 + 0.06 * kick, z: 0.0 }, { x: 0.3, y: hip.y + 0.14, z: 0.0 }, thrust)
 	# The tail counter-swings: up as the body rises, down to the ground on
 	# landing, and flat on the ground as a prop when sitting.
 	tail_base = Vec3.add(hip, { x: -0.22, y: -0.08, z: 0.0 })
@@ -287,11 +323,12 @@ parts = |pose, light| {
 ## leaning forward over the counter as the barkeep reaches.
 torso : Pose -> { along : Vocabulary.Vec3, front : Vocabulary.Vec3, hip : Vocabulary.Vec3 }
 torso = |pose| {
-	lean = mix(1.12, 0.3, pose.upright) + 0.3 * pose.reach
+	# A tail kick rocks the body back and lifts the hips onto the tail.
+	lean = mix(1.12, 0.3, pose.upright) + 0.3 * pose.reach - 0.5 * pose.tail_kick
 	{
 		along: { x: lean.sin(), y: lean.cos(), z: 0.0 },
 		front: { x: lean.cos(), y: 0.0 - lean.sin(), z: 0.0 },
-		hip: { x: 0.0, y: mix(0.5, 0.46, pose.upright), z: 0.0 },
+		hip: { x: -0.06 * pose.tail_kick, y: mix(0.5, 0.46, pose.upright) + 0.16 * pose.tail_kick, z: 0.0 },
 	}
 }
 
@@ -305,7 +342,12 @@ arm = |pose, side| {
 	{ along, hip, .. } = torso(pose)
 	shoulder = Vec3.add(Vec3.add(hip, Vec3.scale(along, 0.5)), { x: 0.0, y: 0.0, z: side * 0.1 })
 	tucked = Vec3.add(shoulder, { x: 0.14 + 0.1 * pose.upright, y: -0.18 - 0.1 * pose.upright + 0.12 * pose.hold, z: 0.0 - side * 0.1 })
-	held = Vec3.lerp(tucked, pose.reach_to, pose.reach)
+	# A boxer's guard, its gloves up before its chin, and a jab thrown
+	# straight out at the other boxer's head.
+	guarded = Vec3.lerp(tucked, Vec3.add(shoulder, { x: 0.2, y: 0.1, z: 0.0 - side * 0.03 }), pose.guard)
+	jab = if (side > 0.0) pose.jab_left else if (side < 0.0) pose.jab_right else 0.0
+	thrown = Vec3.lerp(guarded, Vec3.add(shoulder, { x: 0.5, y: 0.14, z: 0.0 - side * 0.07 }), jab)
+	held = Vec3.lerp(thrown, pose.reach_to, pose.reach)
 	paw = Vec3.add(held, { x: 0.0, y: 0.0, z: side * mix(0.075, 0.042, pose.hold) })
 	elbow = Vec3.add(Vec3.scale(Vec3.add(shoulder, paw), 0.5), { x: -0.05, y: -0.03 - 0.04 * pose.reach, z: side * 0.02 })
 	{ shoulder, elbow, paw }
@@ -368,6 +410,18 @@ nose_material = { ..Material.default, properties: [Roughness(0.6)] }
 ## under the lamp over the barkeep's head caught it as a pin-point glint.
 eye_material : Material.Override
 eye_material = { ..Material.default, properties: [Roughness(0.3)] }
+
+## A boxer's gloves and trunks: leather and satin, a soft sheen but no
+## glint under the ring's lamp, and the trunks' pale waistband.
+glove_material : Material.Override
+glove_material = { ..Material.default, properties: [Roughness(0.55)] }
+
+waistband : Vocabulary.Rgb
+waistband = { r: 0.8, g: 0.78, b: 0.72 }
+
+## The pouch's three parts, which a buck leaves out.
+pouch_ids : List(U64)
+pouch_ids = [232, 233, 235]
 
 eye_brown : Vocabulary.Rgb
 eye_brown = { r: 0.035, g: 0.02, b: 0.012 }

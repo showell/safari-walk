@@ -3,6 +3,7 @@ import Daylight
 import Kangaroo
 import Room
 import Tavern
+import Walk
 import linalg.Quat
 import linalg.Vec3
 import pf.Draw
@@ -53,15 +54,11 @@ Roost := [].{
 	## The room, its cast and its lights, with the doors `doors` radians
 	## open (Walk.doors_open), the sign's misfire on the walk's clock, and
 	## the late model's look at the walker's `eye`,
-	## `since_cut` seconds after the cut to the porch (Walk.since_cut).
-	nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, since_cut : F32 } -> List(Vocabulary.Node)
-	nodes = |ids, { seconds, moment, doors, eye, since_cut }| {
-		draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, since_cut)), smokers, smoking_robot])
-		numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
-		inside_sign = Tavern.neon_line({ first_id: sign_first_id, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
-		front_sign = Tavern.neon_line({ first_id: front_sign_first_id, origin: front_sign_origin, frame: Quat.from_yaw(1.5707964), height: front_sign_height, tube_width: 0.07, seconds })
-		List.join([numbered, barkeep_and_beer(since_cut), inside_sign, front_sign, lights, lamp_lights(Roost.indoors(eye) > 0.0)])
-	}
+	## `since_cut` seconds after the cut to the porch (Walk.since_cut); or,
+	## unless `hall_shown`, once the walker is through the curtain into the
+	## back room (BackRoom.hall_hidden), the building's shell alone.
+	nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, since_cut : F32, hall_shown : Bool } -> List(Vocabulary.Node)
+	nodes = |ids, { seconds, moment, doors, eye, since_cut, hall_shown }| if (hall_shown) hall_nodes(ids, { seconds, moment, doors, eye, since_cut }) else shell(Daylight.dusk_tint(moment), doors).map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 
 	## How far through serving the walker a beer the barkeep is, `since_cut`
 	## seconds after the cut, as the walker comes to the bar: it turns away
@@ -200,7 +197,16 @@ Roost := [].{
 	focus_on = Vec3.add(late_seat, Quat.rotate(Vec3.add(Vec3.scale(late_neck, late_size), { x: 0.0, y: 0.2, z: 0.0 }), late_frame))
 }
 
-## The smoke's first particle source id: the dust devil's are 1 to 4.
+## The room, its cast and its lights, as `Roost.nodes` says.
+hall_nodes : Assets.Ids, { seconds : F32, moment : Daylight.Moment, doors : F32, eye : Vocabulary.Vec3, since_cut : F32 } -> List(Vocabulary.Node)
+hall_nodes = |ids, { seconds, moment, doors, eye, since_cut }| {
+	draws = List.join([shell(Daylight.dusk_tint(moment), doors), hall, bar, booths, tables, back_of_room, cast(ids, Roost.late_look(eye, since_cut)), smokers, smoking_robot])
+	numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
+	inside_sign = Tavern.neon_line({ first_id: sign_first_id, origin: sign_origin, frame: Quat.from_yaw(3.1415927), height: 0.3, tube_width: 0.035, seconds })
+	front_sign = Tavern.neon_line({ first_id: front_sign_first_id, origin: front_sign_origin, frame: Quat.from_yaw(1.5707964), height: front_sign_height, tube_width: 0.07, seconds })
+	List.join([numbered, barkeep_and_beer(since_cut), inside_sign, front_sign, lights, lamp_lights(Roost.indoors(eye) > 0.0)])
+}
+
 smoke_first_id : U64
 smoke_first_id = 11
 
@@ -214,6 +220,14 @@ wall_x = Tavern.front.x
 
 mid_z : F32
 mid_z = Tavern.front.z
+
+## The curtain's doorway in the booths' wall: its sides, in metres in from
+## the front wall.
+doorway_near : F32
+doorway_near = Walk.curtain_dx - 0.8
+
+doorway_far : F32
+doorway_far = Walk.curtain_dx + 0.8
 
 ## The hall's depth from the front wall to the back, and its half width.
 depth : F32
@@ -364,7 +378,11 @@ shell = |light, doors| {
 			Room.block(Room.at(middle, 3.7, 0.0), { x: depth, y: 0.2, z: 2.0 * half_width }, { r: 0.12, g: 0.08, b: 0.05 }),
 			Room.block(Room.at(depth, 1.9, 0.0), { x: 0.2, y: 3.8, z: 2.0 * half_width + 0.2 }, walls),
 			Room.block(Room.at(middle, 1.9, half_width), { x: depth + 0.2, y: 3.8, z: 0.2 }, walls),
-			Room.block(Room.at(middle, 1.9, 0.0 - half_width), { x: depth + 0.2, y: 3.8, z: 0.2 }, walls),
+			# The booths' wall, round the curtain's doorway to the back room
+			# (BackRoom.drape), 1.6 m wide and 2.4 m high.
+			Room.block(Room.at((doorway_near - 0.1) / 2.0, 1.9, 0.0 - half_width), { x: doorway_near + 0.1, y: 3.8, z: 0.2 }, walls),
+			Room.block(Room.at((doorway_far + depth + 0.1) / 2.0, 1.9, 0.0 - half_width), { x: depth + 0.1 - doorway_far, y: 3.8, z: 0.2 }, walls),
+			Room.block(Room.at(Walk.curtain_dx, 3.22, 0.0 - half_width), { x: doorway_far - doorway_near, y: 1.16, z: 0.2 }, walls),
 			# The front wall: above the door and the windows, then the pieces
 			# between them, and under each window.
 			Room.block(Room.at(0.0, 3.05, 0.0), { x: 0.2, y: 1.5, z: 2.0 * half_width }, walls),
@@ -379,7 +397,8 @@ shell = |light, doors| {
 			Room.piece(Cube, Room.at(middle, 3.8 + rise / 2.0, half_width / 2.0), { x: depth + 0.6, y: 0.16, z: half_width / pitch.cos() + 0.4 }, Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, pitch), roof),
 			Room.piece(Cube, Room.at(middle, 3.8 + rise / 2.0, 0.0 - half_width / 2.0), { x: depth + 0.6, y: 0.16, z: half_width / pitch.cos() + 0.4 }, Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, 0.0 - pitch), roof),
 			Room.block(Room.at(depth, 3.8 + rise / 2.0, 0.0), { x: 0.2, y: rise, z: half_width }, walls),
-			Room.block(Room.at(-0.02, 5.2, 0.0), { x: 0.2, y: 2.8, z: 2.0 * half_width + 0.4 }, walls),
+			# The false front, across the hall and the back room's half.
+			Room.block(Room.at(-0.02, 5.2, 0.0 - half_width), { x: 0.2, y: 2.8, z: 4.0 * half_width + 0.4 }, walls),
 			Room.block(Room.at(28.0, 5.9, -4.5), { x: 0.6, y: 2.2, z: 0.6 }, tinted(stone, light)),
 		].map(Room.no_shadow),
 		[
@@ -506,7 +525,7 @@ booths = List.join(
 ## The small round tables that crowd the floor between the bar and the
 ## booths, either side of the walk: (dx, dz).
 table_places : List((F32, F32))
-table_places = [(9.8, 3.0), (10.6, -3.0), (14.5, 2.8), (18.5, -3.2), (21.5, 2.7), (25.0, -3.6), (29.0, -4.8)]
+table_places = [(9.8, 3.0), (10.6, -3.0), (14.5, 2.8), (18.5, -3.2), (21.5, 2.7), (25.0, -3.6), (33.4, -4.2)]
 
 ## Each small table: a round top, a stem and a foot, two stools, a mug and
 ## a candle.
@@ -1059,7 +1078,7 @@ expect Roost.indoors(Room.at(-1.0, 1.9, 0.0)) == 0.0 and Roost.indoors(Room.at(3
 
 # The room's draws fit between its first id and the road's grass.
 expect {
-	nodes = Roost.nodes(Assets.unloaded, { seconds: 0.0, moment: Daylight.moment_at(1.0), doors: 0.0, eye: Room.at(1.3, 1.96, 0.4), since_cut: 0.0 })
+	nodes = Roost.nodes(Assets.unloaded, { seconds: 0.0, moment: Daylight.moment_at(1.0), doors: 0.0, eye: Room.at(1.3, 1.96, 0.4), since_cut: 0.0, hall_shown: Bool.True })
 	ids = nodes.map(
 		|node| match node {
 			Draw(draw) => draw.id

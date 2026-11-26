@@ -103,6 +103,28 @@ Walk := [].{
 	camera : F32, Bool -> Vocabulary.Camera
 	camera = |walked, interior| if (interior and walked > road_length) visit_camera(visit_time(walked)) else road_camera(walked)
 
+	## When the walker leaves the bar for the back room, the beer set down,
+	## in seconds after the cut.
+	leaves_bar : F32
+	leaves_bar = 36.5
+
+	## The middle of the curtain's doorway in the booths' wall, which leads to
+	## the back room: metres in from the front wall.
+	curtain_dx : F32
+	curtain_dx = 29.2
+
+	## How far the back room's curtain is drawn aside, from 0 to 1: as the
+	## walker comes up to it, held while the walker goes through, then
+	## falling closed behind.
+	curtain_open : F32 -> F32
+	curtain_open = |walked| {
+		t = Walk.since_cut(walked)
+		if (t < 47.5) 0.0
+		else if (t < 49.0) smooth((t - 47.5) / 1.5)
+		else if (t < 51.8) 1.0
+		else 1.0 - smooth((t - 51.8) / 1.8)
+	}
+
 	## How far the swinging doors stand open, in radians: pushed open as the
 	## walker reaches them, held while the walker goes through, then
 	## swinging back and forth to rest.
@@ -208,11 +230,12 @@ drive_at = |d|
 cut_at : F32
 cut_at = 1.5625
 
-## The visit's length: the drive into the lot, the moment parked, then 40
+## The visit's length: the drive into the lot, the moment parked, then 70
 ## seconds on foot from the porch: through the doors, down the hall to the
-## bar, and 8 seconds there facing the barkeep, the last 3 fading out.
+## bar, a beer there, then through the curtain to the ring in the back
+## room, and 14 seconds there watching the bout, the last 3 fading out.
 visit_seconds : F32
-visit_seconds = stop_time + cut_at + at_bar + 8.0
+visit_seconds = stop_time + cut_at + at_ring + 14.0
 
 ## One place on the path on foot: when (seconds after the jeep stops), the
 ## eye, and where it looks, as a heading (`yaw`, as Quat.from_yaw turns +z)
@@ -267,11 +290,32 @@ keys = [
 	{ at: cut_at + 23.5, eye: in_room(22.2, 1.3), yaw: -1.05, pitch: -0.075 },
 	{ at: cut_at + 27.5, eye: in_room(24.9, 2.9), yaw: -0.5, pitch: -0.08 },
 	{ at: cut_at + at_bar, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
+	# The beer set down, the walker leaves it and turns slowly away from the
+	# bar toward the back of the hall, then crosses the floor behind the
+	# tables to the red curtain in the booths' wall, near the back, and
+	# goes through it into the back room.
+	{ at: cut_at + Walk.leaves_bar, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
+	{ at: cut_at + 41.0, eye: in_room(26.5, 2.4), yaw: -0.95, pitch: -0.06 },
+	{ at: cut_at + 45.0, eye: in_room(27.8, -1.6), yaw: -2.05, pitch: -0.05 },
+	{ at: cut_at + 48.0, eye: in_room(28.8, -5.4), yaw: -2.75, pitch: -0.04 },
+	{ at: cut_at + 50.5, eye: in_room(29.2, -8.3), yaw: -3.02, pitch: -0.03 },
+	# In the back room, turning a little right as the ring comes into view,
+	# to stand square to its near side, behind the crowd's gap.
+	{ at: cut_at + 53.5, eye: in_room(27.6, -10.0), yaw: -3.2, pitch: -0.02 },
+	{ at: cut_at + at_ring, eye: ringside, yaw: -3.245, pitch: -0.02 },
 ]
 
 ## When the walker comes to rest at the bar, in seconds after the cut.
 at_bar : F32
 at_bar = 32.0
+
+## When the walker comes to rest at the ring in the back room, in seconds
+## after the cut, and where: in front of its near side, facing it.
+at_ring : F32
+at_ring = 57.0
+
+ringside : Vocabulary.Vec3
+ringside = in_room(24.6, -10.7)
 
 ## The eye in the visit, `t` seconds after the road's end: in the jeep down
 ## the road and round the turn into the lot, facing where it goes and over
@@ -330,10 +374,11 @@ segment : F32, U64 -> U64
 segment = |t, i| if (i + 2 >= keys.len() or t < (key(i + 1)).at) i else segment(t, i + 1)
 
 ## How fast each of a key's numbers changes there, a second: none at the
-## first and the last.
+## first and the last, and none at a key where the walker stands still
+## (the next or the one before it is the same place, as at the bar).
 slope : U64 -> Key
 slope = |i| {
-	if i == 0 or i + 1 >= keys.len() {
+	if i == 0 or i + 1 >= keys.len() or same_place(key(i), key(i - 1)) or same_place(key(i), key(i + 1)) {
 		{ at: 0.0, eye: { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, pitch: 0.0 }
 	} else {
 		before = key(i - 1)
@@ -342,6 +387,10 @@ slope = |i| {
 		{ at: 0.0, eye: Vec3.scale(Vec3.sub(after.eye, before.eye), 1.0 / span), yaw: (after.yaw - before.yaw) / span, pitch: (after.pitch - before.pitch) / span }
 	}
 }
+
+## Whether two keys hold the walker in one place, looking one way.
+same_place : Key, Key -> Bool
+same_place = |a, b| near(a.eye, b.eye, 0.001) and (a.yaw - b.yaw).abs() < 0.001
 
 ## The cubic from `a` (slope `da`) to `b` (slope `db`) over `h` seconds, at
 ## `s` from 0 to 1.
@@ -395,8 +444,35 @@ expect {
 # The jeep stands still once stopped, and the road things with it.
 expect Walk.along(Walk.road_length + Walk.pace * (stop_time + 5.0)) == Walk.road_length + stop_distance
 
-# At the end of the visit the eye stands at the bar, where it came to rest.
-expect near(Walk.camera(Walk.ride_end(Bool.True) - 1.0, Bool.True).eye, in_room(26.0, 4.4), 0.01)
+# At the end of the visit the eye stands at the ring, where it came to rest.
+expect near(Walk.camera(Walk.ride_end(Bool.True) - 1.0, Bool.True).eye, ringside, 0.01)
+
+# The walker stands still at the bar from coming to rest until leaving.
+expect {
+	a = Walk.road_length + Walk.pace * (stop_time + cut_at + at_bar)
+	b = Walk.road_length + Walk.pace * (stop_time + cut_at + Walk.leaves_bar)
+	near(Walk.camera(a, Bool.True).eye, in_room(26.0, 4.4), 0.001) and near(Walk.camera((a + b) / 2.0, Bool.True).eye, in_room(26.0, 4.4), 0.001)
+}
+
+# The walker crosses the booths' wall through the curtain's doorway, in
+# the middle of its 1.6 m.
+expect {
+	steps = List.repeat({}, 600).map_with_index(|_, i| Walk.road_length + Walk.pace * (stop_time + cut_at + Walk.leaves_bar + 20.0 * i.to_f32() / 600.0))
+	at_wall = steps.keep_if(|w| (Walk.camera(w, Bool.True).eye.z - (Tavern.front.z - 8.0)).abs() < 0.05)
+	!at_wall.is_empty() and at_wall.all(|w| (Walk.camera(w, Bool.True).eye.x - (Tavern.front.x - Walk.curtain_dx)).abs() < 0.45)
+}
+
+# On the way to the curtain and the ring, the eye never turns faster than
+# 0.3 radians (17 degrees) a second.
+expect {
+	rates = List.repeat({}, 400).map_with_index(
+		|_, i| {
+			t = cut_at + Walk.leaves_bar + i.to_f32() * 0.05
+			(spline(t + 0.05).yaw - spline(t).yaw) / 0.05
+		},
+	)
+	rates.all(|r| r.abs() < 0.3)
+}
 
 # From the doorway the walk goes straight to the bar, never back past it
 # toward the pool table, whose near end stands 30.4 m in.
