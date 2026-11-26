@@ -62,8 +62,8 @@ Kangaroo := [].{
 			glove(241, -1.0),
 			# The trunks round the hips and the tops of the thighs, and their
 			# pale waistband.
-			{ ..blob(242, Vec3.add(hip, Vec3.scale(along, 0.04)), along, { x: 0.52, y: 0.36, z: 0.6 }), tint: trunks, material: glove_material },
-			{ ..blob(243, Vec3.add(hip, Vec3.scale(along, 0.19)), along, { x: 0.49, y: 0.05, z: 0.52 }), tint: waistband, material: fur_material },
+			{ ..blob(242, Vec3.add(hip, Vec3.scale(along, 0.04)), along, { x: 0.6, y: 0.38, z: 0.72 }), tint: trunks, material: glove_material },
+			{ ..blob(243, Vec3.add(hip, Vec3.scale(along, 0.2)), along, { x: 0.53, y: 0.05, z: 0.6 }), tint: waistband, material: fur_material },
 		]
 		turn = Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, Vec3.normalize({ x: facing.x, y: 0.0, z: facing.z }))
 		root = Vec3.add(at, { x: 0.0, y: rise, z: 0.0 })
@@ -235,8 +235,8 @@ parts = |pose, light| {
 	kick = if (pose.bounding) (hop * 3.1415927).sin() else 0.0
 	# A tail kick swings both feet up and out in front, the toes forward.
 	thrust = pose.tail_kick
-	heel = Vec3.lerp({ x: -0.12 - 0.3 * kick + 0.12 * contact, y: 0.09 + 0.1 * kick, z: 0.0 }, { x: 0.4, y: hip.y + 0.02, z: 0.0 }, thrust)
-	toe = Vec3.add(heel, Vec3.lerp({ x: 0.38 - 0.08 * kick, y: -0.04 - 0.1 * kick, z: 0.0 }, { x: 0.34, y: 0.1, z: 0.0 }, thrust))
+	heel = Vec3.lerp({ x: -0.12 - 0.3 * kick + 0.12 * contact, y: 0.09 + 0.1 * kick, z: 0.0 }, { x: 0.46, y: hip.y + 0.12, z: 0.0 }, thrust)
+	toe = Vec3.add(heel, Vec3.lerp({ x: 0.38 - 0.08 * kick, y: -0.04 - 0.1 * kick, z: 0.0 }, { x: 0.36, y: 0.16, z: 0.0 }, thrust))
 	knee = Vec3.lerp({ x: 0.2 - 0.12 * kick, y: hip.y - 0.22 + 0.06 * kick, z: 0.0 }, { x: 0.3, y: hip.y + 0.14, z: 0.0 }, thrust)
 	# The tail counter-swings: up as the body rises, down to the ground on
 	# landing, and flat on the ground as a prop when sitting.

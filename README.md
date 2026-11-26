@@ -21,7 +21,7 @@ runs 1.2 times real time (`Walk.tempo`), so the drive, the walk inside, the
 wind and the cast all run a fifth faster together, and the times given for
 the Roost below are on that clock (the late model's stare, 3.6 s after the
 cut, comes 3 real seconds after it). At its end the jeep pulls up at a roadside tavern, the Roo's Roost, and the walker goes in on foot
-(below); after about 40 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
+(below), and on through a curtain to a boxing ring in the back room; after about 70 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
 
 The code was written by AI agents (Claude), under Steve Howell's supervision.
 
@@ -41,6 +41,7 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | A | Approach tavern: jump to the road 20 m short of its end, the tavern ahead: the drive on, the turn into the lot, parking and the cut to the porch, about 13 seconds before the doorway (with `?interior=0`, as R) |
 | R | Roo's Roost: jump to the Roost's doors, on foot (with `?interior=0`, to the first sight of the tavern's sign) |
 | O | Order drink: jump to the walker coming up to the bar, a second before the barkeep starts to serve, so the order plays from the top (with `?interior=0`, as R) |
+| P | Prize fight: jump to the bar as the walker leaves it, the beer set down, for the curtain and the back room's boxing ring (with `?interior=0`, as R) |
 | C | Hide or show the chapter key (below) |
 | 1, 2, 3 | Jump to the first zebra's crossing, sunset and dusk |
 | 4 | Jump to the near radio mast |
@@ -49,9 +50,9 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 
 **The chapter key** sits at the picture's top-right corner once the walk
 shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, A Approach tavern, R Roo's
-Roost, O Order drink and C hide this, with the chapter the walk is in marked. The chapters
-start at 0, 36, 83, 135, 300, 380 and 569 m down the walk's line (A, R and O all 150 m
-with `?interior=0`): 0, 4.7, 10.8, 17.6, 39.1, 49.5 and 74.1 s into the ride. `game/Chapters.roc` names them; the page keeps a
+Roost, O Order drink, P Prize fight and C hide this, with the chapter the walk is in marked. The chapters
+start at 0, 36, 83, 135, 300, 380, 569 and 613 m down the walk's line (A, R, O and P all 150 m
+with `?interior=0`): 0, 4.7, 10.8, 17.6, 39.1, 49.5, 74.1 and 79.8 s into the ride. `game/Chapters.roc` names them; the page keeps a
 copy, which `scripts/build_web.shale` checks, and marks the last start the
 walk has passed by its own reckoning of the walk's place (the engine's
 clock as the frames and the keys move it, as the console report places its
@@ -99,7 +100,7 @@ to (Rocco passes the URL's query to the game as its `Config.args`):
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
 all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`, `?pond=0`,
 `?kangaroo=0`, `?particles=0` (the dust devil and the Roost's smoke), `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
-short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 636),
+short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 834),
 `?grass=0`, `?shadows=0`, `?bloom=0`, `?towers=0`, `?ground=0` (a plain
 ground in place of the Ground shader), `?skyblend=0` (the afternoon sky
 throughout), and `?scale=0.5` (draw 480 by 300, scaled up the same way).
@@ -228,6 +229,12 @@ room from there, then walks 15 s and posts the interior line.
 `probe=poollamp`, with `query=start=470`, reads 24 frames in a row down the
 hall and sums the light at the foot of the pool table's lamp in each, so a
 lamp that comes and goes from frame to frame shows as a jump.
+`probe=backroom`, with `query=start=` in the back room's stretch (690 comes
+through the curtain, 745 stands at the ring, 765 sees the red's tail kick),
+pauses and saves a frame, then reads 32 frames in a row as the walk goes on,
+saves five of them, and measures the brightness of a grid of 4 by 3 regions
+in each, with each region's jump (its second difference in time), so a light
+or a sliver that comes and goes between frames shows.
 `probe=snout`, with `query=start=545`, reads 24 frames in a row as the walker
 comes down the bar to the barkeep and she turns to serve, and sums the hot
 light (warm pixels past 200 of 255) round her head in each, with maps of
@@ -399,7 +406,8 @@ then lets go and straightens up. The beer, amber under a white head of
 foam, stands on the counter to the fade. It is shot on rails (`Walk.roc`'s visit: a
 cubic through a few keys, each slope the slope between its neighbours, so
 the eye never jerks) but for the one cut; about 6.5 s from the road's end
-to parking and 40 inside, the last 8 at the bar; then it fades. A neon ROO'S ROOST hangs over the
+to parking and 70 inside: 32 to the bar, 4.5 there for the beer, then on to the
+back room and its ring (below), the last 14 watching the bout; then it fades. A neon ROO'S ROOST hangs over the
 porch as well as by the road, since the road's sign faces back up the
 road. The hall is 36 m deep and 16 m wide, under a low beamed ceiling with
 posts down either side of the walk: the bar down the left wall, 26 m long,
@@ -495,12 +503,59 @@ camera and the fog, with no new pipeline. Both are worked out in Roc each
 frame from the walk's place (`Walk.since_cut`), so Space freezes them and R
 replays them.
 
+**The back room** (`game/BackRoom.roc`). The tavern's front is twice as
+wide as it was: the hall stands behind the left door, the one the walker
+uses, and the right half, under a second pitched roof beside the hall's,
+has a door of its own, shut, a little light at its edges, and two
+shuttered windows. Once the barkeep has set the beer down, the walker
+stands at the bar a few seconds more, then turns slowly away (never faster
+than 17 degrees a second) and crosses the floor behind the tables to a red
+velvet curtain in the booths' wall near the back, by the jukebox
+(`Walk.curtain_open`: it parts as the walker comes up, 47.5 s after the
+cut, and falls closed behind). The table that stood in the way moved
+toward the jukebox. Through the curtain, the back room: darker, smokier,
+and shadier than the hall. A low boxing ring stands in its middle under one
+square lamp on chains, its underside a glowing panel: a platform with a dark
+skirt, a pale canvas, four posts padded red, white, blue and white, and three
+ropes a side, red over white over blue. The walker comes to rest 4.6 m from
+its near side, 57 s after the cut, and watches 14 s before the fade. In the
+ring two kangaroo bucks spar (`Kangaroo.boxer`): the road's red kangaroo in
+red gloves and trunks, and an eastern grey (the same build, its coat tinted
+grey) in blue. They stand tall on their tails, gloves up before their chins,
+bouncing a few centimetres on their toes, swaying round each other but kept
+side on to the walker so neither hides the other, closing in and backing
+off, each jabbing now and then out of step with the other. Every 11 s,
+first 3 s after the walker stops, the red rocks back onto its tail and
+thrusts both feet out at the grey, which hops back out of reach. A robot
+referee in a shirt of black and white stripes and a black bow tie, its head
+a steel ball with one pale green visor, keeps to the side of the boxers away
+from the walker and raises a hand at the kick. The crowd stands round the
+ring: eight humans in dark coats, most in hats, three smoking, three
+punching the air now and then and all of them at the kick, two framing the
+ring from its near corners with their backs to the walker; an old olive
+robot with two round yellow eyes on the far side; and the road's zebra in a
+green waistcoat on the left. The light is the ring lamp's Spot, which casts
+the boxers' and the referee's shadows on the canvas once the walker is past
+the curtain (the hall's two Spot lamps then turn to point lights, and the
+hall's draws and lights are left out but for its walls, since the walker
+never looks back), a dim warm spill that just reaches the crowd's faces, a
+red bulb inside the curtain and a small bulb over a slate; the corners stay
+dark. Smoke is everywhere: each smoker's trickle and puffs, two layers of
+large faint haze over the ring and the crowd, and a fog that thickens as the
+walker comes through the curtain, from 2.5 m off (`Daylight.environment`).
+Two touches are not in the brief: the zebra keeps the book, beside a slate
+on an easel chalked with the two corners' colours and a tally under each
+(three for the red, five for the grey); and a ceiling fan over the far side
+of the crowd turns slowly, on the walk's clock, through the haze. Everything
+is the walk's own primitives, materials and zebra, and the smoke Rocco's
+particles, so the room makes no new pipeline; its sources are 31 to 51.
+
 ## Layout
 
 | Module | What it holds |
 | --- | --- |
 | `game/main.roc` | the Model, the keys, and the Scene each step |
-| `game/Chapters.roc` | where each chapter starts, for the keys B, Z, K, D, A, R and O and the page's chapter key |
+| `game/Chapters.roc` | where each chapter starts, for the keys B, Z, K, D, A, R, O and P and the page's chapter key |
 | `game/Walk.roc` | the walker: pace, the bobbing eye, the fade at each end of the road, and the visit to the Roost: the jeep's stop, the path on foot and the swinging doors |
 | `game/Daylight.roc` | the sun's height over the walk, the lights, sky blend, fog, bloom and the sun's disc |
 | `game/Roadside.roc` | the ground and road, the conifers (repeating every 200 m of road, so a longer road costs no more draws), the grass (repeating every 100 m, out to 90 m ahead, listed nearest first), and the towers |
@@ -512,6 +567,8 @@ replays them.
 | `game/DustDevil.roc` | the dust devil: its path across the road, its strength over its life, and its three particle sources |
 | `game/Kangaroo.roc` | the kangaroo: its crossing, its hops, its sit and look, worked out each frame from the walk's clock, and the primitives it is built of |
 | `game/Tavern.roc` | the tavern, its neon sign ROO'S ROOST and its buzz, and the light they spill |
+| `game/Room.roc` | the Roost's building blocks, shared by the hall and the back room: where a place in the building lies, primitives set down and turned, figures in their own frame, easing, and a smoker's smoke |
+| `game/BackRoom.roc` | the tavern's right half and its back room behind the curtain: the ring and its lamp, the bout, the referee, the crowd, the zebra's slate, the fan, the smoke and haze, and the room's lights |
 | `game/Roost.roc` | the tavern's hall: the hollow building and its doors, the bar, the booths, the tables, the pool table and the jukebox, the cast and the late model's look, the smokers' smoke, and the room's lights |
 | `game/Water.roc` | the Water shader's helper (as Rocco's shader tools write them) |
 | `game/Antialias.roc` | the post anti-alias pass's helper (as Rocco's shader tools write them) |
