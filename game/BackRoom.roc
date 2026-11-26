@@ -100,7 +100,7 @@ BackRoom := [].{
 	}
 
 	## The bout at `since_cut`: where each boxer stands and what it throws.
-	## They circle the ring's middle slowly, closing in and backing off,
+	## They sway round the ring's middle, closing in and backing off,
 	## bouncing on their toes, gloves up; each jabs now and then, out of step
 	## with the other; and every `kick_every` seconds the red rocks back on
 	## its tail and kicks with both feet (`tail_kick`), and the grey hops
@@ -109,8 +109,10 @@ BackRoom := [].{
 	corners = |t| {
 		kick = tail_kick(t)
 		calm = 1.0 - Room.smooth(kick / 0.3)
-		angle = 0.6 + 0.11 * t + 0.35 * (0.19 * t).sin()
-		apart = 0.92 + 0.16 * (0.8 * t + 1.0).sin()
+		# They sway round each other, a little each way, but stay side on to
+		# the walker at the ring's near side, so neither hides the other.
+		angle = 0.15 + 0.55 * (0.12 * t).sin() + 0.2 * (0.31 * t).sin()
+		apart = 1.06 + 0.14 * (0.8 * t + 1.0).sin()
 		middle = Vec3.add(ring_middle, { x: 0.35 * (0.17 * t).sin(), y: 0.0, z: 0.25 * (0.23 * t).cos() })
 		axis = { x: angle.cos(), y: 0.0, z: angle.sin() }
 		{
@@ -159,7 +161,7 @@ haze_first_id = 50
 ## The ring: its middle on the canvas, its posts' half spacing, and the
 ## canvas's height over the floor.
 ring_middle : Vocabulary.Vec3
-ring_middle = Room.at(24.0, canvas_top, -16.5)
+ring_middle = Room.at(24.0, canvas_top, -17.2)
 
 canvas_top : F32
 canvas_top = Room.floor + 0.64
@@ -306,11 +308,11 @@ ring = {
 ## chains, its underside a glowing panel, the room's one bright light.
 ring_lamp : List(Vocabulary.Draw)
 ring_lamp = {
-	over = Room.at(24.0, 0.0, -16.5)
+	over = { ..ring_middle, y: 0.0 }
 	chain = |sx, sz| Room.no_shadow(Room.rod(Cube, { x: over.x + 0.85 * sx, y: 3.22, z: over.z + 0.85 * sz }, { x: over.x + 0.3 * sx, y: 3.6, z: over.z + 0.3 * sz }, 0.02, { r: 0.05, g: 0.05, b: 0.05 }))
 	[
 		Room.no_shadow({ ..Room.block({ ..over, y: 3.2 }, { x: 1.9, y: 0.22, z: 1.9 }, { r: 0.05, g: 0.07, b: 0.05 }), material: matte }),
-		Room.lamp_glow(Cube, { ..over, y: 3.04 }, { x: 1.7, y: 0.1, z: 1.7 }, Quat.identity, { r: 1.7, g: 1.55, b: 1.2 }),
+		Room.lamp_glow(Cube, { ..over, y: 3.04 }, { x: 1.7, y: 0.1, z: 1.7 }, Quat.identity, { r: 1.35, g: 1.22, b: 0.95 }),
 		chain(1.0, 1.0),
 		chain(-1.0, 1.0),
 		chain(-1.0, -1.0),
@@ -360,7 +362,7 @@ tail_kick = |t| {
 
 ## Where the walker watches from, on the floor (Walk.roc's last key).
 ringside : Vocabulary.Vec3
-ringside = Room.at(24.6, 0.0, -10.7)
+ringside = Room.at(24.6, 0.0, -10.0)
 
 ## The referee at `since_cut`: off to the side of the boxers, the side away
 ## from the walker (the part of the walker's line to the ring that crosses
@@ -428,14 +430,14 @@ Habit : [Smoking, Cheering, Watching]
 ## the left, at its slate.
 crowd_places : List({ at : Vocabulary.Vec3, habit : Habit, coat : Vocabulary.Rgb, hat : Bool })
 crowd_places = [
-	{ at: Room.at(20.7, 0.0, -12.7), habit: Watching, coat: { r: 0.14, g: 0.14, b: 0.16 }, hat: Bool.True },
-	{ at: Room.at(28.2, 0.0, -12.4), habit: Smoking, coat: { r: 0.25, g: 0.18, b: 0.11 }, hat: Bool.False },
-	{ at: Room.at(21.4, 0.0, -20.7), habit: Watching, coat: { r: 0.2, g: 0.2, b: 0.24 }, hat: Bool.True },
-	{ at: Room.at(23.0, 0.0, -21.0), habit: Cheering, coat: { r: 0.3, g: 0.12, b: 0.08 }, hat: Bool.False },
-	{ at: Room.at(25.0, 0.0, -20.6), habit: Smoking, coat: { r: 0.12, g: 0.13, b: 0.12 }, hat: Bool.True },
-	{ at: Room.at(28.3, 0.0, -15.4), habit: Cheering, coat: { r: 0.18, g: 0.16, b: 0.2 }, hat: Bool.True },
-	{ at: Room.at(19.8, 0.0, -15.2), habit: Smoking, coat: { r: 0.22, g: 0.2, b: 0.16 }, hat: Bool.True },
-	{ at: Room.at(19.6, 0.0, -18.1), habit: Cheering, coat: { r: 0.1, g: 0.1, b: 0.11 }, hat: Bool.False },
+	{ at: Room.at(21.2, 0.0, -14.2), habit: Watching, coat: { r: 0.14, g: 0.14, b: 0.16 }, hat: Bool.True },
+	{ at: Room.at(27.3, 0.0, -14.4), habit: Smoking, coat: { r: 0.25, g: 0.18, b: 0.11 }, hat: Bool.False },
+	{ at: Room.at(21.4, 0.0, -21.4), habit: Watching, coat: { r: 0.2, g: 0.2, b: 0.24 }, hat: Bool.True },
+	{ at: Room.at(23.0, 0.0, -21.7), habit: Cheering, coat: { r: 0.3, g: 0.12, b: 0.08 }, hat: Bool.False },
+	{ at: Room.at(25.0, 0.0, -21.3), habit: Smoking, coat: { r: 0.12, g: 0.13, b: 0.12 }, hat: Bool.True },
+	{ at: Room.at(28.3, 0.0, -16.1), habit: Cheering, coat: { r: 0.18, g: 0.16, b: 0.2 }, hat: Bool.True },
+	{ at: Room.at(19.8, 0.0, -15.9), habit: Smoking, coat: { r: 0.22, g: 0.2, b: 0.16 }, hat: Bool.True },
+	{ at: Room.at(19.6, 0.0, -18.8), habit: Cheering, coat: { r: 0.1, g: 0.1, b: 0.11 }, hat: Bool.False },
 ]
 
 is_smoking : Habit -> Bool
@@ -466,7 +468,7 @@ crowd = |ids, since_cut| {
 			},
 		),
 	)
-	List.join([people, old_robot(Room.at(26.9, 0.0, -21.1)), bookie(ids)])
+	List.join([people, old_robot(Room.at(26.9, 0.0, -21.8)), bookie(ids)])
 }
 
 ## A spectator's cigarette tip and mouth in its own frame, its feet at
@@ -552,7 +554,7 @@ old_robot = |at| {
 ## slate on an easel that chalks up the odds.
 bookie : Assets.Ids -> List(Vocabulary.Draw)
 bookie = |ids| {
-	stands = Room.at(28.6, Room.floor, -18.2)
+	stands = Room.at(28.7, Room.floor, -18.9)
 	facing = facing_ring(stands)
 	List.join([
 		[{ ..Draw.default, mesh: ids.zebra, pos: stands, rot: Room.facing_turn(facing), scale: { x: 0.22, y: 0.22, z: 0.22 }, pose: Pose.still(ids.zebra_idle, 1.3) }],
@@ -565,7 +567,7 @@ bookie = |ids| {
 ## top and a tally under each, three for the red and five for the grey.
 slate : List(Vocabulary.Draw)
 slate = {
-	stands = Room.at(29.6, Room.floor, -19.7)
+	stands = Room.at(29.7, Room.floor, -20.4)
 	chalk = { r: 0.72, g: 0.72, b: 0.68 }
 	stroke = |x, y, tilt| Room.piece(Cube, { x, y, z: 0.03 }, { x: 0.03, y: 0.13, z: 0.01 }, Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, tilt), chalk)
 	tallies = List.join([
@@ -596,7 +598,7 @@ slate = {
 ## four tilted wooden blades.
 fan : F32 -> List(Vocabulary.Draw)
 fan = |seconds| {
-	hub = Room.at(21.2, 3.38, -19.8)
+	hub = Room.at(21.2, 3.38, -20.5)
 	turn = 0.8 * seconds
 	blades = List.repeat({}, 4).map_with_index(
 		|_, i| {
@@ -622,14 +624,14 @@ fan = |seconds| {
 ## over the slate.
 lights : Bool -> List(Vocabulary.Node)
 lights = |casting| {
-	from = Room.at(24.0, 3.0, -16.5)
+	from = { ..ring_middle, y: 3.0 }
 	down = { x: 0.0, y: -1.0, z: 0.0 }
-	colour = { r: 13.0, g: 11.0, b: 8.2 }
+	colour = { r: 7.5, g: 6.4, b: 4.8 }
 	[
 		Light(if (casting) Light.shadowed_spot(from, down, colour, 5.5, 0.95) else Light.spot(from, down, colour, 5.5, 0.95)),
-		Light(Light.point(Room.at(24.0, 2.6, -16.5), { r: 1.3, g: 1.05, b: 0.75 }, 7.5)),
+		Light(Light.point({ ..ring_middle, y: 2.6 }, { r: 1.8, g: 1.45, b: 1.05 }, 8.0)),
 		Light(Light.point(Room.at(Walk.curtain_dx, 2.8, -8.5), { r: 1.2, g: 0.1, b: 0.06 }, 3.0)),
-		Light(Light.point(Room.at(29.4, 2.3, -19.3), Room.scale(warm, 0.28), 2.4)),
+		Light(Light.point(Room.at(29.5, 2.3, -20.0), Room.scale(warm, 0.28), 2.4)),
 	]
 }
 

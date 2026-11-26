@@ -62,8 +62,8 @@ Kangaroo := [].{
 			glove(241, -1.0),
 			# The trunks round the hips and the tops of the thighs, and their
 			# pale waistband.
-			{ ..blob(242, Vec3.add(hip, Vec3.scale(along, 0.12)), along, { x: 0.5, y: 0.3, z: 0.58 }), tint: trunks, material: glove_material },
-			{ ..blob(243, Vec3.add(hip, Vec3.scale(along, 0.25)), along, { x: 0.47, y: 0.05, z: 0.5 }), tint: waistband, material: fur_material },
+			{ ..blob(242, Vec3.add(hip, Vec3.scale(along, 0.04)), along, { x: 0.52, y: 0.36, z: 0.6 }), tint: trunks, material: glove_material },
+			{ ..blob(243, Vec3.add(hip, Vec3.scale(along, 0.19)), along, { x: 0.49, y: 0.05, z: 0.52 }), tint: waistband, material: fur_material },
 		]
 		turn = Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, Vec3.normalize({ x: facing.x, y: 0.0, z: facing.z }))
 		root = Vec3.add(at, { x: 0.0, y: rise, z: 0.0 })
@@ -73,7 +73,7 @@ Kangaroo := [].{
 
 	## The tint that turns the red kangaroo's coat an eastern grey's.
 	grey_coat : Vocabulary.Rgb
-	grey_coat = { r: 0.82, g: 1.25, b: 1.75 }
+	grey_coat = { r: 0.85, g: 1.55, b: 2.6 }
 
 	## Where the barkeep's paws meet, in the room: what it holds is held
 	## there.

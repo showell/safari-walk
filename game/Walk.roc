@@ -301,7 +301,7 @@ keys = [
 	{ at: cut_at + 50.5, eye: in_room(29.2, -8.3), yaw: -3.02, pitch: -0.03 },
 	# In the back room, turning a little right as the ring comes into view,
 	# to stand square to its near side, behind the crowd's gap.
-	{ at: cut_at + 53.5, eye: in_room(27.6, -10.0), yaw: -3.2, pitch: -0.02 },
+	{ at: cut_at + 53.5, eye: in_room(27.4, -9.6), yaw: -3.2, pitch: -0.02 },
 	{ at: cut_at + at_ring, eye: ringside, yaw: -3.245, pitch: -0.02 },
 ]
 
@@ -315,7 +315,7 @@ at_ring : F32
 at_ring = 57.0
 
 ringside : Vocabulary.Vec3
-ringside = in_room(24.6, -10.7)
+ringside = in_room(24.6, -10.0)
 
 ## The eye in the visit, `t` seconds after the road's end: in the jeep down
 ## the road and round the turn into the lot, facing where it goes and over
