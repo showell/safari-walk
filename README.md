@@ -456,8 +456,9 @@ shadow-casting light, a directional one, so the bar lamp's shadow light
 shines down across the whole room, faintly; the room's 22 other lights,
 and the porch sign's blue spill, are point lights. The cast: the kangaroo
 from the road as the barkeep, she with her pouch (below); Rivet, a barrel-bodied robot on
-a bar stool, his one orange eye lit; the road's zebra in a red waistcoat,
-standing at the bar with a mug; at the card table, three friendly
+a bar stool, his one orange eye lit; a zebra standing upright at the bar
+in a red waistcoat and shirt sleeves, a hoof on its mug, its head
+following the walker in (below, "The animals inside"); at the card table, three friendly
 early-model robots of different builds and a later model, the room's
 jaded, suspicious one (below); a prospector asleep in the first booth, his
 hat tipped forward; a hooded stranger in the far booth; the two smokers;
@@ -465,7 +466,8 @@ a second robot of the late model's make, nine tenths its size, smoking on
 a bar stool under its own bar lamp with its back to the hall;
 and two humans at the pool table, one bent low over a shot down the table,
 his bridge hand on the cloth, the other waiting at the far corner in a hat
-with his cue upright. Only the late model, the barkeep and the smoke move.
+with his cue upright. Only the late model, the barkeep, the zebra's head
+and the smoke move.
 All of it is the walk's own primitives and materials, and the smoke Rocco's
 particles, so it makes no new pipeline or shader module. Half a metre past the doors the walker never
 looks back out, so the road's things (trees, grass, towers, animals, the
@@ -533,8 +535,8 @@ from the walker and raises a hand at the kick. The crowd stands round the
 ring: eight humans in dark coats, most in hats, three smoking, three
 punching the air now and then and all of them at the kick, two framing the
 ring from its near corners with their backs to the walker; an old olive
-robot with two round yellow eyes on the far side; and the road's zebra in a
-green waistcoat on the left. The light is the ring lamp's Spot, which casts
+robot with two round yellow eyes on the far side; and the bookie, an
+upright zebra in a green waistcoat and a bowler, on the left. The light is the ring lamp's Spot, which casts
 the boxers' and the referee's shadows on the canvas once the walker is past
 the curtain (the hall's two Spot lamps then turn to point lights, and the
 hall's draws and lights are left out but for its walls, since the walker
@@ -545,10 +547,39 @@ large faint haze over the ring and the crowd, and a fog that thickens as the
 walker comes through the curtain, from 2.5 m off (`Daylight.environment`).
 Two touches are not in the brief: the zebra keeps the book, beside a slate
 on an easel chalked with the two corners' colours and a tally under each
-(three for the red, five for the grey); and a ceiling fan over the far side
-of the crowd turns slowly, on the walk's clock, through the haze. Everything
-is the walk's own primitives, materials and zebra, and the smoke Rocco's
-particles, so the room makes no new pipeline; its sources are 31 to 51.
+(three for the red, five for the grey; 2.5 s after the red's first kick
+the bookie turns to it and chalks the red a fourth); and a ceiling fan
+over the far side of the crowd turns slowly, on the walk's clock, through
+the haze. Everything is the walk's own primitives and materials, and the
+smoke Rocco's particles, so the room makes no new pipeline; its sources
+are 31 to 51.
+
+**The animals inside** (`game/Patron.roc`). Outside, the animals are
+animals: the zebras cross the road on four legs, in their skinned mesh.
+In the Roost they live among the human crowd as patrons, in the spirit of
+Orwell's pigs in their suits, though not corrupt: they stand on two legs,
+tend bar, drink and gamble. The barkeep and the boxers are kangaroos up
+on their tails (`game/Kangaroo.roc`); the zebras inside are an upright
+zebra built from primitives as the kangaroo is: hind legs in dark
+trousers down to a striped cannon and a black hoof; a shirt and a
+waistcoat with brass buttons, a watch chain and a cravat; sleeves rolled
+to the elbow over striped forearms, with hooves for hands; a long banded
+neck and a dark mane; and a long face tipped down to a dark nose, banded
+across, with dark eyes, tall ears with dark tips and, for the bookie, a
+bowler the ears come up through and a cigar. The stripes are thin dark
+rings a touch wider than the limb they ring, so they need no texture, and
+they and the other small parts cast no shadow. The head turns toward a
+gaze point, within the neck's reach. The zebra at the bar, in red, its
+hoof on its mug, watches the walker come in through the doors. The
+bookie stands on the ring's left, half turned to ringside, and looks a
+little to the ring's side of the walker, so its long face shows three
+quarters on; it holds its ledger in its right hoof and a stick of chalk
+in its left. Every 8 s it glances at the fight; 2.5 s after the red's
+first kick it turns to the slate and chalks the red's fourth stroke, and
+its cigar smokes as the crowd's cigarettes do (sources 34 and 44). At
+ringside a frame sends 97 draws (93 with the old zebra) and about 1.16
+million triangles (1.0 million), since the primitive sphere is finely
+tessellated; in the hall, 118 draws (116) as the walker comes down it.
 
 ## Layout
 
@@ -560,6 +591,7 @@ particles, so the room makes no new pipeline; its sources are 31 to 51.
 | `game/Daylight.roc` | the sun's height over the walk, the lights, sky blend, fog, bloom and the sun's disc |
 | `game/Roadside.roc` | the ground and road, the conifers (repeating every 200 m of road, so a longer road costs no more draws), the grass (repeating every 100 m, out to 90 m ahead, listed nearest first), and the towers |
 | `game/Zebra.roc` | the two zebras' crossings |
+| `game/Patron.roc` | the Roost's animal patrons, upright on two legs: the zebra at the bar and the back room's bookie, built of primitives, its head turning to a gaze point |
 | `game/Assets.roc` | the Pack and the ids `loaded` finds |
 | `game/Switches.roc` | what the URL's switches turn off |
 | `game/Warm.roc` | one of everything, drawn while the page holds the walk at its start |
@@ -568,7 +600,7 @@ particles, so the room makes no new pipeline; its sources are 31 to 51.
 | `game/Kangaroo.roc` | the kangaroo: its crossing, its hops, its sit and look, worked out each frame from the walk's clock, and the primitives it is built of |
 | `game/Tavern.roc` | the tavern, its neon sign ROO'S ROOST and its buzz, and the light they spill |
 | `game/Room.roc` | the Roost's building blocks, shared by the hall and the back room: where a place in the building lies, primitives set down and turned, figures in their own frame, easing, and a smoker's smoke |
-| `game/BackRoom.roc` | the tavern's right half and its back room behind the curtain: the ring and its lamp, the bout, the referee, the crowd, the zebra's slate, the fan, the smoke and haze, and the room's lights |
+| `game/BackRoom.roc` | the tavern's right half and its back room behind the curtain: the ring and its lamp, the bout, the referee, the crowd, the bookie and its slate, the fan, the smoke and haze, and the room's lights |
 | `game/Roost.roc` | the tavern's hall: the hollow building and its doors, the bar, the booths, the tables, the pool table and the jukebox, the cast and the late model's look, the smokers' smoke, and the room's lights |
 | `game/Water.roc` | the Water shader's helper (as Rocco's shader tools write them) |
 | `game/Antialias.roc` | the post anti-alias pass's helper (as Rocco's shader tools write them) |

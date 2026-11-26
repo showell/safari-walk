@@ -131,15 +131,15 @@ torso = |waistcoat| {
 		t = (y - vest_at.y) / (vest.y / 2.0)
 		vest_at.z + vest.z / 2.0 * F32.max(0.0, 1.0 - t * t).sqrt()
 	}
-	buttons = [1.08, 1.16, 1.24, 1.32].map(|y| brass(Room.piece(Sphere, { x: 0.0, y, z: front(y) }, { x: 0.028, y: 0.028, z: 0.02 }, Quat.identity, gold)))
+	buttons = [1.08, 1.16, 1.24, 1.32].map(|y| small(brass(Room.piece(Cylinder, { x: 0.0, y, z: front(y) }, { x: 0.028, y: 0.012, z: 0.028 }, Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, 1.5707964), gold))))
 	[
 		cloth(Room.piece(Sphere, { x: 0.0, y: 0.98, z: -0.01 }, { x: 0.4, y: 0.28, z: 0.28 }, Quat.identity, trousers)),
 		cloth(Room.piece(Sphere, { x: 0.0, y: 1.24, z: 0.0 }, { x: 0.42, y: 0.58, z: 0.3 }, Quat.identity, shirt)),
 		cloth(Room.piece(Sphere, vest_at, vest, Quat.identity, waistcoat)),
-		cloth(Room.piece(Sphere, { x: 0.0, y: 1.45, z: 0.115 }, { x: 0.11, y: 0.06, z: 0.04 }, Quat.identity, cravat)),
-		cloth(Room.piece(Sphere, { x: 0.2, y: 1.42, z: -0.01 }, { x: 0.15, y: 0.15, z: 0.15 }, Quat.identity, shirt)),
-		cloth(Room.piece(Sphere, { x: -0.2, y: 1.42, z: -0.01 }, { x: 0.15, y: 0.15, z: 0.15 }, Quat.identity, shirt)),
-		brass(Room.rod(Cylinder, { x: 0.0, y: 1.15, z: front(1.15) }, { x: 0.12, y: 1.1, z: front(1.1) - 0.02 }, 0.012, gold)),
+		small(cloth(Room.piece(Sphere, { x: 0.0, y: 1.45, z: 0.115 }, { x: 0.11, y: 0.06, z: 0.04 }, Quat.identity, cravat))),
+		small(cloth(Room.piece(Sphere, { x: 0.2, y: 1.42, z: -0.01 }, { x: 0.15, y: 0.15, z: 0.15 }, Quat.identity, shirt))),
+		small(cloth(Room.piece(Sphere, { x: -0.2, y: 1.42, z: -0.01 }, { x: 0.15, y: 0.15, z: 0.15 }, Quat.identity, shirt))),
+		small(brass(Room.rod(Cylinder, { x: 0.0, y: 1.15, z: front(1.15) }, { x: 0.12, y: 1.1, z: front(1.1) - 0.02 }, 0.012, gold))),
 	].concat(buttons)
 }
 
@@ -191,10 +191,10 @@ arm = |shoulder, elbow, wrist, chalk| {
 			cloth(Room.rod(Cylinder, shoulder, elbow, 0.11, shirt)),
 			cloth(Room.rod(Cylinder, elbow, Vec3.add(elbow, Vec3.scale(down, 0.06)), 0.13, shirt)),
 			fur(Room.rod(Cylinder, elbow, wrist, 0.08, coat)),
-			horn(Room.rod(Cylinder, wrist, Vec3.add(wrist, Vec3.scale(down, 0.085)), 0.085, hoof)),
+			small(horn(Room.rod(Cylinder, wrist, Vec3.add(wrist, Vec3.scale(down, 0.085)), 0.085, hoof))),
 		],
 		rod_bands(elbow, wrist, 0.08, [0.45, 0.78]),
-		if (chalk) [fur(Room.rod(Cylinder, Vec3.add(wrist, Vec3.scale(down, 0.08)), Vec3.add(wrist, Vec3.scale(down, 0.13)), 0.02, chalk_white))] else [],
+		if (chalk) [small(fur(Room.rod(Cylinder, Vec3.add(wrist, Vec3.scale(down, 0.08)), Vec3.add(wrist, Vec3.scale(down, 0.13)), 0.02, chalk_white)))] else [],
 	])
 }
 
@@ -211,7 +211,7 @@ neck = {
 	List.join([
 		[
 			fur(oval(centre, axis, size, coat)),
-			fur(Room.piece(Cube, Vec3.scale(Vec3.add(mane_from, mane_to), 0.5), { x: 0.035, y: Vec3.length(Vec3.sub(mane_to, mane_from)), z: 0.07 }, Quat.between(up, Vec3.normalize(Vec3.sub(mane_to, mane_from))), stripe)),
+			small(fur(Room.piece(Cube, Vec3.scale(Vec3.add(mane_from, mane_to), 0.5), { x: 0.035, y: Vec3.length(Vec3.sub(mane_to, mane_from)), z: 0.07 }, Quat.between(up, Vec3.normalize(Vec3.sub(mane_to, mane_from))), stripe))),
 		],
 		bands(centre, axis, size, [-0.55, -0.2, 0.15, 0.5], 0.035),
 	])
@@ -233,16 +233,16 @@ zebra_head = |z| {
 		axis = Vec3.normalize({ x: s * 0.3, y: 1.0, z: -0.15 })
 		[
 			fur(oval(Vec3.add(base, Vec3.scale(axis, 0.09)), axis, { x: 0.08, y: 0.23, z: 0.05 }, coat)),
-			fur(oval(Vec3.add(base, Vec3.scale(axis, 0.17)), axis, { x: 0.052, y: 0.07, z: 0.04 }, stripe)),
+			small(fur(oval(Vec3.add(base, Vec3.scale(axis, 0.17)), axis, { x: 0.052, y: 0.07, z: 0.04 }, stripe))),
 		]
 	}
-	eye = |s| { ..Room.piece(Sphere, { x: s * 0.088, y: 0.11, z: 0.07 }, { x: 0.058, y: 0.052, z: 0.05 }, Quat.identity, eye_dark), material: eye_material }
+	eye = |s| { ..Room.no_shadow(Room.piece(Sphere, { x: s * 0.088, y: 0.11, z: 0.07 }, { x: 0.058, y: 0.052, z: 0.05 }, Quat.identity, eye_dark)), material: eye_material }
 	hat_tilt = Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, -0.15)
 	List.join([
 		[
 			fur(Room.piece(Sphere, skull_at, skull, Quat.identity, coat)),
 			fur(oval(muzzle_at, muzzle_axis, muzzle, coat)),
-			horn(oval({ x: 0.0, y: -0.225, z: 0.285 }, muzzle_axis, { x: 0.15, y: 0.1, z: 0.13 }, nose)),
+			small(horn(oval({ x: 0.0, y: -0.225, z: 0.285 }, muzzle_axis, { x: 0.15, y: 0.1, z: 0.13 }, nose))),
 			eye(1.0),
 			eye(-1.0),
 		],
@@ -256,7 +256,7 @@ zebra_head = |z| {
 			cloth(Room.piece(Cylinder, { x: 0.0, y: 0.215, z: -0.01 }, { x: 0.215, y: 0.03, z: 0.235 }, hat_tilt, hat_band)),
 		] else [],
 		if (z.cigar) [
-			cloth(Room.rod(Cylinder, cigar_from, cigar_end, 0.03, leaf)),
+			small(cloth(Room.rod(Cylinder, cigar_from, cigar_end, 0.03, leaf))),
 			Room.lamp_glow(Sphere, cigar_end, { x: 0.032, y: 0.032, z: 0.032 }, Quat.identity, { r: 5.0, g: 1.2, b: 0.2 }),
 		] else [],
 	])
@@ -277,7 +277,7 @@ mouth_at = { x: 0.0, y: -0.25, z: 0.28 }
 tail : List(Vocabulary.Draw)
 tail = [
 	fur(Room.rod(Cylinder, { x: 0.0, y: 0.98, z: -0.13 }, { x: 0.0, y: 0.62, z: -0.22 }, 0.04, coat)),
-	fur(Room.piece(Sphere, { x: 0.0, y: 0.57, z: -0.23 }, { x: 0.07, y: 0.15, z: 0.07 }, Quat.identity, stripe)),
+	small(fur(Room.piece(Sphere, { x: 0.0, y: 0.57, z: -0.23 }, { x: 0.07, y: 0.15, z: 0.07 }, Quat.identity, stripe))),
 ]
 
 ## An ellipsoid whose long axis (its y) lies along `axis`.
@@ -293,7 +293,7 @@ bands = |centre, axis, size, ts, width| {
 	ts.map(
 		|t| {
 			round = 1.04 * F32.max(0.0, 1.0 - t * t).sqrt()
-			fur(Room.piece(Cylinder, Vec3.add(centre, Quat.rotate({ x: 0.0, y: t * size.y / 2.0, z: 0.0 }, rot)), { x: size.x * round, y: width, z: size.z * round }, rot, stripe))
+			small(fur(Room.piece(Cylinder, Vec3.add(centre, Quat.rotate({ x: 0.0, y: t * size.y / 2.0, z: 0.0 }, rot)), { x: size.x * round, y: width, z: size.z * round }, rot, stripe)))
 		},
 	)
 }
@@ -305,12 +305,18 @@ rod_bands = |a, b, width, ss| ss.map(
 	|s| {
 		at = Vec3.lerp(a, b, s)
 		along = Vec3.scale(Vec3.normalize(Vec3.sub(b, a)), 0.014)
-		fur(Room.rod(Cylinder, Vec3.sub(at, along), Vec3.add(at, along), width * 1.12, stripe))
+		small(fur(Room.rod(Cylinder, Vec3.sub(at, along), Vec3.add(at, along), width * 1.12, stripe)))
 	},
 )
 
 up : Vocabulary.Vec3
 up = { x: 0.0, y: 1.0, z: 0.0 }
+
+## A part too small, or too hidden, to cast a shadow worth its triangles:
+## the stripes, buttons, eyes, nose, ear tips, hooves for hands, chalk and
+## cigar (the primitive sphere is finely tessellated).
+small : Vocabulary.Draw -> Vocabulary.Draw
+small = Room.no_shadow
 
 clamp : F32, F32, F32 -> F32
 clamp = |v, low, high| F32.max(low, F32.min(high, v))
@@ -413,6 +419,6 @@ expect {
 
 # The figure grows about its feet.
 expect {
-	small = Patron.zebra({ ..example, size: 0.5 })
-	small.all(|draw| draw.pos.y < 1.2)
+	half = Patron.zebra({ ..example, size: 0.5 })
+	half.all(|draw| draw.pos.y < 1.2)
 }
