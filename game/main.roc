@@ -23,9 +23,12 @@ import Warm
 import Zebra
 import linalg.Vec3
 import pf.Config
+import pf.Emitter
+import pf.Input
 import pf.Key
 import pf.Launch
 import pf.Post
+import pf.QueryResults
 import pf.Scene
 import pf.Shadow
 import pf.Vocabulary exposing [Command, Manifest]
@@ -38,7 +41,11 @@ import pf.Vocabulary exposing [Command, Manifest]
 ## at its start while the loading screen is up (the 0 key, which the page
 ## presses when the first frame is drawn and again when the frames come
 ## steadily); while held, nothing moves, and Warm draws one of everything.
-Model : { ids : Assets.Ids, walked : F32, seconds : F32, walking : [Walking, Standing], held : Bool, switches : Switches.Choices }
+## `clock` is how fast the particles run this step (the walk's clock while
+## it walks or steps a frame on, 0 while it stands), and `fresh` says the
+## walk has just jumped to a chapter or a moment, so the particles left
+## from where it was are cleared (`cleared_sources`).
+Model : { ids : Assets.Ids, walked : F32, seconds : F32, walking : [Walking, Standing], held : Bool, switches : Switches.Choices, clock : F32, fresh : Bool }
 
 ## The page draws to a 960 by 600 surface, as the canvas Safari does, and
 ## scales it to the window (game/web/index.html): `high_dpi` lets the page
@@ -62,7 +69,7 @@ launch = |config| {
 
 init : Vocabulary.Config -> { model : Model, commands : List(Command) }
 init = |config| {
-	model: { ids: Assets.unloaded, walked: start_at(Switches.from_args(config.args)), seconds: 0.0, walking: Walking, held: Bool.False, switches: Switches.from_args(config.args) },
+	model: { ids: Assets.unloaded, walked: start_at(Switches.from_args(config.args)), seconds: 0.0, walking: Walking, held: Bool.False, switches: Switches.from_args(config.args), clock: Walk.tempo / Switches.from_args(config.args).slow, fresh: Bool.False },
 	commands: [Load({ pack: Assets.pack, assets: Assets.names_for(Switches.from_args(config.args)) })],
 }
 
@@ -88,43 +95,79 @@ loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manif
 ## grass, the zebras and the aviation lamps stand still until it walks on.
 ## A jump while paused shows the new place and stays paused.
 ##
-## Each time Space stops or starts the walk, the step logs it (`walk_said`),
+## A jump starts its chapter fresh, the same every time: the walk's clock
+## is set to what it reads there on the walk from its start
+## (Walk.clock_at), so the camp's round, its fire, the grass and the lamps
+## are where they are on that walk, and every particle left from where the
+## walk was is cleared, so the fire's flames, sparks and smoke rise anew.
+##
+## Right and Left step one frame on or back (a sixtieth of a second of real
+## time, Walk.tempo of that on the walk's clock), pausing the walk first if
+## it is walking. All of the picture but the particles is worked out from
+## the walk's place and clock, so a step back shows exactly the frame
+## before; the particles cannot run backward, so a step back holds them
+## where they are, and a step on runs them one frame as walking does.
+##
+## Each time Space or an arrow stops or starts the walk, the step logs it (`walk_said`),
 ## and the page reads that line to show or take down its paused notice: the
 ## game owns the paused state, and the page never guesses it from the keys.
 step : Model, Vocabulary.Input, Vocabulary.QueryResults, F32 -> { model : Model, commands : List(Command) }
 step = |model, input, _results, dt| {
-	walking = if (Key.pressed(input, Space)) toggle(model.walking) else model.walking
+	interior = model.switches.interior
+	frame = if (Key.pressed(input, Right)) On else if (Key.pressed(input, Left)) Back else Still
+	walking =
+		if (Key.pressed(input, Space)) toggle(model.walking)
+		else if (frame != Still) Standing
+		else model.walking
 	held = if (Key.pressed(input, Num0)) !model.held else model.held
 	moving = if (held) Standing else walking
 	# The walk's clock runs at Walk.tempo, a fifth faster than real time
 	# (`?slow=` slows it for a probe).
 	walk_dt = dt * Walk.tempo / model.switches.slow
-	walked =
-		if (Key.pressed(input, Num1)) 44.0
-		else if (Key.pressed(input, Num2)) 170.0
-		else if (Key.pressed(input, Num3)) 215.0
-		else if (Key.pressed(input, Num4)) 95.0
-		else if (Key.pressed(input, B)) Chapters.begin
-		else if (Key.pressed(input, Z)) Chapters.zebra_and_ducks
-		else if (Key.pressed(input, K)) Chapters.kangaroo
-		else if (Key.pressed(input, D)) Chapters.dust_devil
-		else if (Key.pressed(input, W)) Chapters.campfire
-		else if (Key.pressed(input, A)) Chapters.approach(model.switches.interior)
-		else if (Key.pressed(input, R)) Chapters.roost(model.switches.interior)
-		else if (Key.pressed(input, O)) Chapters.order(model.switches.interior)
-		else if (Key.pressed(input, P)) Chapters.back_room(model.switches.interior)
-		else match moving {
-			Walking => Walk.walked_after(model.walked, walk_dt, model.switches.interior)
-			Standing => model.walked
-		}
-	seconds = match moving {
-		Walking => model.seconds + walk_dt
-		Standing => model.seconds
+	running = Walk.tempo / model.switches.slow
+	stepped_on = { walked: Walk.walked_after(model.walked, walk_dt, interior), seconds: model.seconds + walk_dt, clock: running }
+	now = match jump(input, interior) {
+		To(place) => { walked: place, seconds: Walk.clock_at(place), clock: running }
+		Stay =>
+			if (moving == Walking or frame == On) stepped_on
+			else if (frame == Back) { walked: Walk.walked_before(model.walked, walk_dt, interior), seconds: model.seconds - walk_dt, clock: 0.0 }
+			else { walked: model.walked, seconds: model.seconds, clock: if (walking == Walking) running else 0.0 }
 	}
+	fresh = jump(input, interior) != Stay
 	said = if (walking == model.walking) [] else [Log(walk_said(walking))]
-	commands = if (model.switches.trace) List.append(said, Log("at ${walked.to_str()} ${seconds.to_str()}")) else said
-	{ model: { ..model, walked, walking, held, seconds }, commands }
+	commands = if (model.switches.trace) List.append(said, Log("at ${now.walked.to_str()} ${now.seconds.to_str()}")) else said
+	{ model: { ..model, walked: now.walked, walking, held, seconds: now.seconds, clock: now.clock, fresh }, commands }
 }
+
+## Where a key pressed this step jumps the walk to (B, Z, K, D, W, A, R, O
+## and P a chapter's start, 1 to 4 a moment), or nowhere.
+jump : Vocabulary.Input, Bool -> [To(F32), Stay]
+jump = |input, interior|
+	if (Key.pressed(input, Num1)) To(44.0)
+	else if (Key.pressed(input, Num2)) To(170.0)
+	else if (Key.pressed(input, Num3)) To(215.0)
+	else if (Key.pressed(input, Num4)) To(95.0)
+	else if (Key.pressed(input, B)) To(Chapters.begin)
+	else if (Key.pressed(input, Z)) To(Chapters.zebra_and_ducks)
+	else if (Key.pressed(input, K)) To(Chapters.kangaroo)
+	else if (Key.pressed(input, D)) To(Chapters.dust_devil)
+	else if (Key.pressed(input, W)) To(Chapters.campfire)
+	else if (Key.pressed(input, A)) To(Chapters.approach(interior))
+	else if (Key.pressed(input, R)) To(Chapters.roost(interior))
+	else if (Key.pressed(input, O)) To(Chapters.order(interior))
+	else if (Key.pressed(input, P)) To(Chapters.back_room(interior))
+	else Stay
+
+## What the step after a jump sends in place of the particle sources: every
+## id the walk's sources use (DustDevil's, the Roost's, the back room's and
+## the campfire's are all under 80), each emitting nothing, with a lifetime
+## shorter than the step and a seed none of them has. Rocco ages each
+## source's particles by its config of that step, so every particle left
+## from where the walk was dies at once, wherever it was; and on the next
+## step each real source starts its random sequence again from its own
+## seed. The particles are gone for that one frame, then rise anew.
+cleared_sources : List(Vocabulary.Emitter)
+cleared_sources = List.repeat({}, 80).map_with_index(|_, i| { ..Emitter.default, id: i.to_u64() + 1, rate: 0.0, lifetime: 0.001, time_scale: 1.0, seed: 0 })
 
 ## The line the page reads for the walk's state, which the engine writes to
 ## the console as `game: walk paused` or `game: walk walking`
@@ -177,7 +220,7 @@ view = |model| {
 	# The pond stays while the walk warms up at a start inside (Warm), since
 	# Warm draws no water and its pipelines are made at the first draw.
 	outside = indoors < 0.5
-	smoke_clock = if (model.walking == Walking) Walk.tempo / model.switches.slow else 0.0
+	smoke_clock = model.clock
 	{
 		..Scene.empty,
 		camera,
@@ -205,8 +248,9 @@ view = |model| {
 		# the loading screen's hold) shows it already risen; it starts as the
 		# jeep turns into the lot, so it has risen by the doors.
 		emitters: if (!model.switches.particles) []
+		else if (model.fresh) cleared_sources
 		else List.join([
-			if (outside) DustDevil.emitters({ walked: along, walking: model.walking == Walking and !model.held, eye: camera.eye, moment }) else [],
+			if (outside) DustDevil.emitters({ walked: along, walking: model.clock > 0.0 and !model.held, eye: camera.eye, moment }) else [],
 			if (outside and model.switches.campfire) Campfire.emitters({ seconds: model.seconds, clock: smoke_clock, eye: camera.eye, puff: model.ids.puff }) else [],
 			if (interior and hall_shown and since_cut > smoke_lead) Roost.emitters({ smoke: model.ids.smoke, puff: model.ids.puff, clock: smoke_clock, seconds: model.seconds }) else [],
 			if (interior and since_cut > smoke_lead) BackRoom.emitters({ smoke: model.ids.smoke, puff: model.ids.puff, clock: smoke_clock, seconds: model.seconds, since_cut, eye: camera.eye }) else [],
@@ -236,3 +280,51 @@ expect {
 
 # The walker turns from the bar just as he has finished his beer.
 expect (Roost.landing.at + Drink.lasts - Walk.leaves_bar).abs() < 0.01
+
+# The key steps the tests below take: one step of the game at 60 a second
+# with `keys` pressed.
+pressing : Model, List(Key) -> Model
+pressing = |model, keys| (step(model, { ..Input.empty, pressed: keys.map(Key.code) }, QueryResults.empty, 1.0 / 60.0)).model
+
+walking_model : Model
+walking_model = (init(Config.empty)).model
+
+# W starts the Worker Campfire chapter the same way from anywhere, at any
+# time, walking or paused: the same place and the same clock, the
+# particles cleared.
+expect {
+	from_start = pressing(walking_model, [W])
+	later = pressing({ ..walking_model, walked: 290.0, seconds: 123.4 }, [W])
+	inside = pressing({ ..walking_model, walked: 700.0, seconds: 300.0, walking: Standing }, [W])
+	same = |a, b| a.walked == b.walked and a.seconds == b.seconds
+	same(from_start, later) and same(from_start, inside) and from_start.walked == Chapters.campfire and from_start.fresh and !(pressing(from_start, [])).fresh
+}
+
+# The clock W sets is the one the walk reads there on its way from the
+# start.
+expect {
+	there = pressing(walking_model, [W])
+	(there.seconds - Walk.clock_at(Chapters.campfire)).abs() < 0.0001 and there.seconds > Chapters.campfire / Walk.pace
+}
+
+# The step after a jump clears the particles, and the next brings them
+# back.
+expect {
+	jumped = pressing(walking_model, [W])
+	view(jumped).emitters == cleared_sources and view(pressing(jumped, [])).emitters != cleared_sources
+}
+
+# Right pauses the walk and steps one frame on; Left steps back to where
+# it was, its clock with it; the particles run for the step on and hold for
+# the step back.
+expect {
+	start = { ..walking_model, walked: 270.0, seconds: 80.0 }
+	paused = pressing(start, [Space])
+	on = pressing(paused, [Right])
+	back = pressing(on, [Left])
+	on_from_walking = pressing(start, [Right])
+	stepped = on.walked > paused.walked and on.seconds > paused.seconds and on.clock > 0.0
+	undone = (back.walked - paused.walked).abs() < 0.0005 and (back.seconds - paused.seconds).abs() < 0.0001 and back.clock == 0.0
+	still = pressing(back, []).walked == back.walked and pressing(back, []).clock == 0.0
+	stepped and undone and still and on_from_walking.walking == Standing
+}

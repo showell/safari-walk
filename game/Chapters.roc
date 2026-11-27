@@ -5,10 +5,10 @@ import Walk
 ## the page's chapter key names. Each starts at a place on the walk's line, in
 ## metres walked (Walk.roc), so its time is those metres over the pace and
 ## the tempo, 7.68 m a second, but for the slow stretch by the campfire
-## (Camp.pace_share), which adds about 17 s: Begin at 0 s, Zebra and ducks
-## at 4.7 s, Kangaroo at 10.8 s, Dust devil at 17.6 s, Campfire at 31.3 s,
-## Approach tavern at 56.5 s, Roo's Roost at 66.9 s, Order drink at 90.1 s
-## and Prize fight at 99.8 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
+## (Camp.pace_share), which adds about 20 s: Begin at 0 s, Zebra and ducks
+## at 4.7 s, Kangaroo at 10.8 s, Dust devil at 17.6 s, Worker Campfire at
+## 31.3 s, Approach tavern at 58.2 s, Roo's Roost at 69.5 s, Order drink at
+## 92.7 s and Prize fight at 102.4 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
 ## the same names, to mark the chapter the walk is in, and
 ## scripts/build_web.shale stops when the copy differs.
 Chapters := [].{
@@ -31,14 +31,15 @@ Chapters := [].{
 	dust_devil : F32
 	dust_devil = 135.0
 
-	## The robots' campfire coming up on the left verge, 46 m ahead, the
-	## radio crew round it and their truck behind, then passing it.
+	## Worker Campfire: the robots' campfire coming up on the left verge,
+	## 46 m ahead, the radio crew round it and their truck behind, then
+	## passing it.
 	campfire : F32
 	campfire = 240.0
 
 	## In the jeep near the road's end, the tavern and its signs ahead: the
 	## drive on, the turn into the lot and the parking, then the cut to the
-	## porch, about 13 seconds before the walker passes through the doors;
+	## porch, about 14 seconds before the walker passes through the doors;
 	## with `?interior=0`, as R, the first sight of the sign.
 	approach : Bool -> F32
 	approach = |interior| if (interior) approach_tavern else roost_sign
@@ -98,8 +99,16 @@ expect {
 }
 
 # Approach tavern starts on the road, short of its end, and reaches the
-# doorway in under 13.5 real seconds.
+# doorway in under 14 real seconds, at the pace the walk keeps there (the
+# end of the ramp up from the camp, then the jeep's own).
 expect {
-	before = (Walk.through_doors - Chapters.approach(Bool.True)) / (Walk.pace * Walk.tempo)
-	Chapters.approach(Bool.True) < Walk.road_length and before <= 13.5
+	from = Chapters.approach(Bool.True)
+	steps = List.repeat({}, 400).map_with_index(|_, i| from + (Walk.through_doors - from) * (i.to_f32() + 0.5) / 400.0)
+	metres = (Walk.through_doors - from) / 400.0
+	before = steps.fold(0.0, |sum, w| sum + metres / (Walk.pace * Camp.pace_share(w) * Walk.tempo))
+	from < Walk.road_length and before > 13.0 and before <= 14.0
 }
+
+# The ramp up from the camp is back to the full pace at the road's end, so
+# the jeep cruises into the tavern's lot at it.
+expect Camp.pace_share(Walk.road_length) == 1.0 and Camp.pace_share(Walk.road_length - 10.0) < 0.95

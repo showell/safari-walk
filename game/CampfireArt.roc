@@ -8,17 +8,20 @@ import pf.Vocabulary
 
 ## How the campfire looks (Campfire.roc works out its heat and when it is
 ## drawn): the hearth, a ring of sooty stones round a bed of embers with
-## five logs leaned together over it and a pile of firewood, and the four
-## particle sources Rocco draws its flames, core, sparks and smoke with,
-## each turned from the fire's state at one moment.
+## five logs leaned together over it and a pile of firewood, and the five
+## particle sources Rocco draws its flames, core, sparks, the stoke's
+## shower of sparks and smoke with, each turned from the fire's state at
+## one moment.
 CampfireArt := [].{
 
 	## The hearth at `heat`: a ring of dark ash and trodden dirt, nine sooty
 	## stones round the fire, a bed of embers glowing with the heat, five logs
 	## leaned together with their feet glowing, and a pile of firewood on the
-	## fire's near side.
-	hearth : F32 -> List(Vocabulary.Draw)
-	hearth = |heat| {
+	## fire's near side. `shifted` (0 to 1) is how far the stoker's stick has
+	## levered the logs up: their tops lift and lurch toward the road, each
+	## log a little differently, while their feet stay in the embers.
+	hearth : F32, F32 -> List(Vocabulary.Draw)
+	hearth = |heat, shifted| {
 		at = |{ x, y, z }| Vec3.add(Camp.hearth, { x, y, z })
 		soot = {
 			r: 0.27,
@@ -58,6 +61,7 @@ CampfireArt := [].{
 		logs = List.repeat({}, 5).map_with_index(
 			|_, index| {
 				turn = 6.2831853 * index.to_f32() / 5.0 + 0.3
+				lurch = shifted * (0.6 + 0.8 * hash(index.to_f32() + 7.0))
 				Room.rod(
 					Cylinder,
 					at({
@@ -66,9 +70,9 @@ CampfireArt := [].{
 						z: 0.36 * turn.sin(),
 					}),
 					at({
-						x: 0.04 * turn.cos(),
-						y: 0.46,
-						z: 0.04 * turn.sin(),
+						x: 0.04 * turn.cos() + 0.04 * lurch,
+						y: 0.46 + 0.16 * lurch,
+						z: 0.04 * turn.sin() + 0.12 * lurch,
 					}),
 					0.09,
 					bark,
@@ -203,7 +207,7 @@ CampfireArt := [].{
 	## drawing in to points as they rise and fade, blended by adding their
 	## light, more and brighter as the fire burns hotter.
 	flames : Fire -> Vocabulary.Emitter
-	flames = |{ heat, clock, .. }| {
+	flames = |{ heat, flare, clock, .. }| {
 		..Emitter.default,
 		id: flames_id,
 		seed: 61,
@@ -217,8 +221,8 @@ CampfireArt := [].{
 			},
 		),
 		rate: 80.0 * heat,
-		lifetime: 0.85,
-		start_size: 0.42,
+		lifetime: 0.85 + 0.25 * flare,
+		start_size: 0.42 + 0.3 * flare,
 		end_size: 0.06,
 		start_colour: {
 			r: 2.0 * heat,
@@ -234,7 +238,7 @@ CampfireArt := [].{
 		},
 		velocity: {
 			x: 0.0,
-			y: 0.75,
+			y: 0.75 + 0.9 * flare,
 			z: 0.0,
 		},
 		velocity_spread: {
@@ -304,11 +308,11 @@ CampfireArt := [].{
 	sparks_id : U64
 	sparks_id = 62
 
-	## The sparks: a few hot specks always drifting up and out of the fire, and
-	## a shower of them each time the stoker pokes it, floating up on the heat,
+	## The sparks: a few hot specks always drifting up and out of the fire,
+	## more while the stoker levers the logs up, floating up on the heat,
 	## whirled a little, cooling to red as they fall away.
 	sparks : Fire -> Vocabulary.Emitter
-	sparks = |{ poke, clock, .. }| {
+	sparks = |{ shifted, clock, .. }| {
 		..Emitter.default,
 		id: sparks_id,
 		seed: 71,
@@ -321,7 +325,7 @@ CampfireArt := [].{
 				z: 0.0,
 			},
 		),
-		rate: 3.0 + 45.0 * poke,
+		rate: 3.0 + 30.0 * F32.max(0.0, shifted),
 		lifetime: 1.8,
 		start_size: 0.035,
 		end_size: 0.02,
@@ -356,6 +360,65 @@ CampfireArt := [].{
 		spawn_radius: 0.18,
 		swirl: 1.2,
 		outward: 0.15,
+		time_scale: clock,
+	}
+
+	shower_id : U64
+	shower_id = 65
+
+	## The shower: the answer to each stoke, a burst of big, bright sparks
+	## flung up out of the fire at the blow and again, fewer, as the levered
+	## logs drop, rising high and spreading as they cool and fall. Between
+	## stokes it throws none.
+	shower : Fire -> Vocabulary.Emitter
+	shower = |{ burst, clock, .. }| {
+		..Emitter.default,
+		id: shower_id,
+		seed: 79,
+		blend: Add,
+		position: Vec3.add(
+			Camp.hearth,
+			{
+				x: 0.0,
+				y: 0.25,
+				z: 0.0,
+			},
+		),
+		rate: 650.0 * burst,
+		lifetime: 1.5,
+		start_size: 0.07,
+		end_size: 0.03,
+		start_colour: {
+			r: 7.0,
+			g: 3.0,
+			b: 0.6,
+			a: 1.0,
+		},
+		end_colour: {
+			r: 2.2,
+			g: 0.4,
+			b: 0.05,
+			a: 0.0,
+		},
+		velocity: {
+			x: 0.0,
+			y: 3.0,
+			z: 0.0,
+		},
+		velocity_spread: {
+			x: 1.0,
+			y: 1.1,
+			z: 1.0,
+		},
+		acceleration: {
+			x: 0.0,
+			y: -1.4,
+			z: 0.0,
+		},
+		drag: 0.6,
+		spawn_radius: 0.25,
+		swirl: 0.6,
+		outward: 0.3,
 		time_scale: clock,
 	}
 
@@ -418,12 +481,15 @@ CampfireArt := [].{
 	}
 }
 
-## The fire at one moment, as Fire gives it: its `heat`, how
-## far the stoker's stick is in (`poke`), and the `clock` its particles run
+## The fire at one moment, as Campfire.state gives it: its `heat`, its
+## `flare` at the stoker's blow, the `burst` of sparks the stoke throws
+## up, how far the logs are `shifted`, and the `clock` its particles run
 ## on.
 Fire : {
 	heat : F32,
-	poke : F32,
+	flare : F32,
+	burst : F32,
+	shifted : F32,
 	clock : F32,
 }
 

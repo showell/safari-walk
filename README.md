@@ -16,7 +16,7 @@ paddle and the low sun glints, another zebra crosses at sunset, and three broadc
 way: a guyed mast beside the road, a self-supporting tower with microwave
 dishes farther on, and a tall mast far ahead against the sunset. Each is a
 red and white steel lattice whose aviation lamps blink and bloom at the top
-and down its legs. The viewer rides down the road at 7.68 metres a second, easing off to a quarter of that as the robots' campfire comes into view and picking up again gently past it (`Camp.pace_share`, below), so one ride down the 320 m road takes about 59 seconds: the walk's own clock
+and down its legs. The viewer rides down the road at 7.68 metres a second, easing off to a quarter of that as the robots' campfire comes into view and picking up again gently past it (`Camp.pace_share`, below), so one ride down the 320 m road takes about 62 seconds: the walk's own clock
 runs 1.2 times real time (`Walk.tempo`), so the drive, the walk inside, the
 wind and the cast all run a fifth faster together, and the times given for
 the Roost below are on that clock (the late model's stare, 3.6 s after the
@@ -38,8 +38,8 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | Z | Zebra and ducks: jump to the first zebra crossing in front of the duck pond |
 | K | Kangaroo: jump to the kangaroo bounding toward the road |
 | D | Dust devil: jump to the dust devil rising on the right, before it crosses the road |
-| W | Campfire: jump to the road 46 m short of the robots' campfire on the left verge |
-| A | Approach tavern: jump to the road 20 m short of its end, the tavern ahead: the drive on, the turn into the lot, parking and the cut to the porch, about 13 seconds before the doorway (with `?interior=0`, as R) |
+| W | Worker Campfire: jump to the road 46 m short of the robots' campfire on the left verge |
+| A | Approach tavern: jump to the road 20 m short of its end, the tavern ahead: the drive on, the turn into the lot, parking and the cut to the porch, about 14 seconds before the doorway (with `?interior=0`, as R) |
 | R | Roo's Roost: jump to the Roost's doors, on foot (with `?interior=0`, to the first sight of the tavern's sign) |
 | O | Order drink: jump to the walker coming up to the bar, a second before the barkeep starts to serve, so the order plays from the top (with `?interior=0`, as R) |
 | P | Prize fight: jump to the bar as the walker leaves it, his beer drunk, for the curtain and the back room's boxing ring (with `?interior=0`, as R) |
@@ -48,12 +48,15 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | 4 | Jump to the near radio mast |
 | Space | Pause, or walk on: the walk's own clock stops, so the grass, the zebras and the aviation lamps stand still too, and a notice over the picture says "Paused. Press Space to continue." until the walk walks on |
 | F | Show or hide the frame readout (below) |
+| Right, Left | Step one frame on or back: a sixtieth of a second of real time, on the walk's clock and at its pace there; if the walk is walking, the arrow pauses it first. A step back shows exactly the frame before, but for the particles (the fire, the dust devil, the smoke), which cannot run backward and hold where they are; a step on runs them one frame, as walking does |
+
+Every jump key (B to P and 1 to 4) starts its place fresh, the same way every time: the walk's clock is set to what it reads there on the walk from the start (`Walk.clock_at`), so the camp's round of the evening, the stoker's stokes, the fire's flicker, the grass and the lamps are where that walk has them, and every particle left from where the walk was is cleared for one frame (`cleared_sources` in main.roc), so the fire's flames, sparks and smoke rise anew (its smoke takes about 7 s to stand at full height again).
 
 **The chapter key** sits at the picture's top-right corner once the walk
-shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, W Campfire, A Approach tavern, R Roo's
-Roost, O Order drink, P Prize fight and C hide this, with the chapter the walk is in marked. The chapters
+shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, W Worker Campfire, A Approach tavern, R Roo's
+Roost, O Order drink, P Prize fight, ←→ step a frame back or on, and C hide this, with the chapter the walk is in marked. The chapters
 start at 0, 36, 83, 135, 240, 300, 380, 558 and 633 m down the walk's line (A, R, O and P all 150 m
-with `?interior=0`): 0, 4.7, 10.8, 17.6, 31.3, 56.5, 66.9, 90.1 and 99.8 s into the ride. `game/Chapters.roc` names them; the page keeps a
+with `?interior=0`): 0, 4.7, 10.8, 17.6, 31.3, 58.2, 69.5, 92.7 and 102.4 s into the ride. `game/Chapters.roc` names them; the page keeps a
 copy, and of the campfire's slow stretch (WALK_SLOW), which
 `scripts/build_web.shale` checks, and marks the last start the
 walk has passed by its own reckoning of the walk's place (the engine's
@@ -66,8 +69,8 @@ animates.
 "Paused. Press Space to continue." sits over the middle of the picture, and
 it goes when the walk walks on. A chapter key pressed while paused shows
 that chapter's first frame and stays paused, the notice still up. The page
-knows the state from the game, not from the keys: each time Space stops or
-starts the walk, main.roc logs `walk paused` or `walk walking`, and the page
+knows the state from the game, not from the keys: each time Space or an
+arrow stops or starts the walk, main.roc logs `walk paused` or `walk walking`, and the page
 takes those two lines out of the console. The notice is HTML, takes no
 clicks or keys and never animates.
 
@@ -418,23 +421,32 @@ by 12 m; the laugher, in worn safety yellow, sits on an empty cable reel,
 and at the punch line chuckles, leaning back a little with a hand to its
 belly, its shoulders shaking and its grille glowing; the stoker, steel blue
 in a lime vest, kneels just behind the fire, between the other two, and
-pushes a long stick into the coals every 6.3 s, and looks up at the laugher
-when it chuckles. The walk slows for the camp (`Camp.pace_share`): from 238
+stokes the fire every 7.2 s with a long stick, slow and big so it reads
+from the road: it sits up and draws the stick back and up, lunges to drive
+it down into the middle of the fire, presses its end down to lever the logs
+up on the tip, lets them drop and draws the stick back out, its tip glowing
+from the coals. The fire answers the blow with a flare of flame and light
+to nearly twice its heat and a shower of big sparks, and the logs' drop with
+a smaller one; the logs' tops lift and lurch as they are levered and bounce
+a little as they settle. Between stokes it looks up at the laugher when it
+chuckles. The walk slows for the camp (`Camp.pace_share`): from 238
 m, as the camp comes into view, the jeep eases to a quarter of its pace by
-252 m, holds it past the fire, and picks up gently from 288 m to its full
-pace at 300 m, the Approach tavern chapter's start. All three keep to the fire's far side from the walker, spread so
+252 m, holds it past the fire, and from 288 m picks up again in a long,
+gentle ramp (a smoothstep over 32 m), back to its full pace at the road's
+end, 320 m, so it cruises into the tavern's lot. All three keep to the fire's far side from the walker, spread so
 none hides another or the fire. A red cooler with a bottle on it
 stands by the drinker, and an empty bottle lies by the reel.
 
 The fire is a ring of sooty stones round a glowing bed of embers, five logs
-leaned together with their feet aglow, a little pile of firewood, and four
+leaned together with their feet aglow, a little pile of firewood, and five
 of Rocco's particle sources, built as the dust devil's are (a state of
 ours, then one builder per source from `Emitter.default`): tongues of flame
 and the hot core at their foot, both added light; sparks, a few always and
-a shower at each poke of the stick; and wood smoke in round puffs drifting
+more while the logs are levered up; a shower of bigger sparks at each
+stoke's blow and the logs' drop; and wood smoke in round puffs drifting
 away from the road. They run on the walk's clock, so Space holds the flames,
 the sparks in the air and the crew mid-laugh. One warm point light
-flickers with the fire (a sum of three waves, and a flare at each poke),
+flickers with the fire (a sum of three waves, and a flare at each stoke),
 11 m in reach, 0.9 m over the hearth. The camp, its light and its
 particles are in the Scene only while the eye is from 160 m before the fire
 to 12 m past it (`Camp.is_in_view`), so the light comes into the Scene once
@@ -709,8 +721,8 @@ story module calls on.
 | `game/DustDevil.roc` | the dust devil: its path across the road, its strength over its life, and its three particle sources |
 | `game/Camp.roc` | where the radio crew camps: the fire's place, the truck's, when the camp is in view, the ground kept clear of trees and tufts, and the company's colours and emblem |
 | `game/Campfire.roc` | the campfire: its heat over the walk's clock, when the camp is drawn, its light, and the camp's draws |
-| `game/CampfireArt.roc` | how the campfire looks: the hearth and its four particle sources |
-| `game/CampCrew.roc` | the three robots round the fire, where each sits or stands, and their round of the evening: the drink, the chuckle and the poke, and the drinker's look at the walker |
+| `game/CampfireArt.roc` | how the campfire looks: the hearth, its logs as the stoke shifts them, and its five particle sources |
+| `game/CampCrew.roc` | the three robots round the fire, where each sits or stands, and their round of the evening: the drink, the chuckle and the stoke, and the drinker's look at the walker |
 | `game/CampCrewArt.roc` | how the crew's things look: each robot's paint, vest and eyes, the beer bottles, the reel, the cooler and the stick |
 | `game/WorkRobot.roc` | the worker robot's pose and skeleton: its elbows and knees bent to reach the hands and feet |
 | `game/WorkRobotArt.roc` | how the worker robot looks, drawn from a pose |

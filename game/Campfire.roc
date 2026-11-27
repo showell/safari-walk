@@ -16,19 +16,20 @@ import pf.Vocabulary
 ##
 ## The fire is a ring of sooty stones round a bed of glowing embers, five
 ## logs leaned together over it, a little pile of firewood on the near side,
-## and four of Rocco's particle sources: tongues of flame, the hot core at
-## their foot, sparks, and a column of wood smoke drifting away from the
-## road. A warm point light flickers with it and lights the crew, the
+## and five of Rocco's particle sources: tongues of flame, the hot core at
+## their foot, sparks, a shower of bigger sparks at each stoke, and a column
+## of wood smoke drifting away from the road. A warm point light flickers with it and lights the crew, the
 ## truck's side and the ground round it.
 ##
 ## As DustDevil.roc, the fire has two halves, and the seam between our
 ## game and Rocco runs between them:
 ##
 ## - **Ours:** `state` works out the fire from the walk's clock: how hot it
-##   burns this moment (its flicker, and the flare when the stoker pokes it),
-##   how far the stick is in, and the clock its particles run on.
-## - **What crosses to Rocco:** CampfireArt's `flames`, `core`, `sparks`
-##   and `smoke` each
+##   burns this moment (its flicker, and the flare when the stoker stokes
+##   it), the burst of sparks the stoke throws up, how far the logs are
+##   shifted, and the clock its particles run on.
+## - **What crosses to Rocco:** CampfireArt's `flames`, `core`, `sparks`,
+##   `shower` and `smoke` each
 ##   turn that state into one of Rocco's particle sources, starting from
 ##   `Emitter.default` and setting only what that source needs.
 ##
@@ -38,26 +39,32 @@ import pf.Vocabulary
 Campfire := [].{
 
 	## The fire at one moment, all of it ours: its `heat`, 1 on average,
-	## flickering and flaring as the stoker pokes it; the stick's `poke`, 0
-	## to 1 (CampCrew.poke); and the `clock` its particles run on (the walk's
-	## tempo, or 0 while paused).
+	## flickering, and nearly doubling as it flares at the stoker's blow;
+	## that `flare`, 0 to 1; the `burst` of sparks the blow and the logs'
+	## drop throw up, 0 to 1; how far the logs are `shifted` up off their
+	## bed, 0 to 1 (CampCrew.stoke); and the `clock` its particles run on
+	## (the walk's tempo, or 0 while paused).
 	State : {
 		heat : F32,
-		poke : F32,
+		flare : F32,
+		burst : F32,
+		shifted : F32,
 		clock : F32,
 	}
 
 	## The fire at `seconds` on the walk's clock, its particles on `clock`.
 	state : { seconds : F32, clock : F32 } -> State
 	state = |{ seconds, clock }| {
-		poke = CampCrew.poke(seconds)
+		stoke = CampCrew.stoke(seconds)
 		slow = 0.12 * (7.3 * seconds).sin()
 		quick = 0.08 * (13.1 * seconds + 1.3).sin()
 		quicker = 0.05 * (23.9 * seconds + 0.4).sin()
 		flicker = slow + quick + quicker
 		{
-			heat: 1.0 + flicker + 0.3 * poke,
-			poke,
+			heat: 1.0 + flicker + 0.85 * stoke.flare,
+			flare: stoke.flare,
+			burst: stoke.burst,
+			shifted: stoke.shifted,
 			clock,
 		}
 	}
@@ -78,7 +85,7 @@ Campfire := [].{
 			fire = Campfire.state({ seconds, clock: 0.0 })
 			light = Daylight.dusk_tint(moment)
 			draws = List.join([
-				CampfireArt.hearth(fire.heat),
+				CampfireArt.hearth(fire.heat, fire.shifted),
 				CampCrew.figures(seconds, eye),
 				Room.figure(Camp.truck_at, Camp.truck_facing, WorkTruckArt.parts),
 			])
@@ -112,6 +119,7 @@ Campfire := [].{
 				CampfireArt.flames(fire),
 				CampfireArt.core(fire),
 				CampfireArt.sparks(fire),
+				CampfireArt.shower(fire),
 				CampfireArt.smoke(fire, puff),
 			]
 		}
@@ -212,7 +220,7 @@ expect {
 	near.len() > 100 and far.is_empty() and lot.is_empty()
 }
 
-# One light, and four particle sources, while it is in view.
+# One light, and five particle sources, while it is in view.
 expect {
 	nodes = Campfire.nodes({
 		seconds: 30.0,
@@ -230,7 +238,7 @@ expect {
 		clock: 1.2,
 		eye: road_eye(270.0),
 		puff: 0,
-	}).len() == 4
+	}).len() == 5
 }
 
 # Paused, the fire's particles stand still.
@@ -241,12 +249,13 @@ expect Campfire.emitters({
 	puff: 0,
 }).all(|source| source.time_scale == 0.0)
 
-# The fire flickers about its mean and flares when poked.
+# The fire flickers about its mean and flares at each stoke to about
+# twice its heat.
 expect {
-	heats = List.repeat({}, 600).map_with_index(
+	heats = List.repeat({}, 720).map_with_index(
 		|_, i| (Campfire.state({ seconds: i.to_f32() * 0.01, clock: 1.0 })).heat,
 	)
-	heats.all(|h| h > 0.7 and h < 1.6) and heats.any(|h| h < 0.95) and heats.any(|h| h > 1.2)
+	heats.all(|h| h > 0.7 and h < 2.3) and heats.any(|h| h < 0.95) and heats.any(|h| h > 1.7)
 }
 
 # The camp's draw ids are its own: none below 60000, none repeated.
