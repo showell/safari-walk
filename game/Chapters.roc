@@ -8,7 +8,7 @@ import Walk
 ## (Camp.pace_share), which adds about 20 s: Begin at 0 s, Zebra and ducks
 ## at 4.7 s, Kangaroo at 10.8 s, Dust devil at 17.6 s, Worker Campfire at
 ## 31.3 s, Approach tavern at 58.2 s, Roo's Roost at 69.5 s, Order drink at
-## 94.1 s and Prize fight at 99.8 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
+## 94.1 s and Prize fight at 104.0 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
 ## the same names, to mark the chapter the walk is in, and
 ## scripts/build_web.shale stops when the copy differs.
 Chapters := [].{
@@ -56,7 +56,7 @@ Chapters := [].{
 	order : Bool -> F32
 	order = |interior| if (interior) order_drink else roost_sign
 
-	## At the bar, the beer set down, a moment before the walker leaves it for
+	## At the bar, the beer drunk, a moment before the walker leaves it for
 	## the back room: across the floor, through the red curtain, to the ring
 	## and its bout; with `?interior=0`, as R, the first sight of the sign.
 	back_room : Bool -> F32
@@ -76,7 +76,7 @@ order_drink : F32
 order_drink = 569.0
 
 prize_fight : F32
-prize_fight = 613.0
+prize_fight = 645.0
 
 expect (Chapters.roost(Bool.True) - Walk.doors_walked).abs() < 0.01
 

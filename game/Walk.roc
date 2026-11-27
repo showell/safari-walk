@@ -105,10 +105,11 @@ Walk := [].{
 	camera : F32, Bool -> Vocabulary.Camera
 	camera = |walked, interior| if (interior and walked > road_length) visit_camera(visit_time(walked)) else road_camera(walked)
 
-	## When the walker leaves the bar for the back room, the beer set down,
-	## in seconds after the cut.
+	## When the walker leaves the bar for the back room, his beer drunk
+	## (Drink.roc), in seconds after the cut. The walk on to the curtain and
+	## the ring is timed from here.
 	leaves_bar : F32
-	leaves_bar = 36.5
+	leaves_bar = 41.5
 
 	## The middle of the curtain's doorway in the booths' wall, which leads to
 	## the back room: metres in from the front wall.
@@ -120,11 +121,11 @@ Walk := [].{
 	## falling closed behind.
 	curtain_open : F32 -> F32
 	curtain_open = |walked| {
-		t = Walk.since_cut(walked)
-		if (t < 47.5) 0.0
-		else if (t < 49.0) smooth((t - 47.5) / 1.5)
-		else if (t < 51.8) 1.0
-		else 1.0 - smooth((t - 51.8) / 1.8)
+		t = Walk.since_cut(walked) - Walk.leaves_bar
+		if (t < 11.0) 0.0
+		else if (t < 12.5) smooth((t - 11.0) / 1.5)
+		else if (t < 15.3) 1.0
+		else 1.0 - smooth((t - 15.3) / 1.8)
 	}
 
 	## How far the swinging doors stand open, in radians: pushed open as the
@@ -232,9 +233,9 @@ drive_at = |d|
 cut_at : F32
 cut_at = 1.5625
 
-## The visit's length: the drive into the lot, the moment parked, then 70
+## The visit's length: the drive into the lot, the moment parked, then 76
 ## seconds on foot from the porch: through the doors, down the hall to the
-## bar, a beer there, then through the curtain to the ring in the back
+## bar, a beer there, drunk, then through the curtain to the ring in the back
 ## room, and 14 seconds there watching the bout, the last 3 fading out.
 visit_seconds : F32
 visit_seconds = stop_time + cut_at + at_ring + 14.0
@@ -297,13 +298,13 @@ keys = [
 	# tables to the red curtain in the booths' wall, near the back, and
 	# goes through it into the back room.
 	{ at: cut_at + Walk.leaves_bar, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
-	{ at: cut_at + 41.0, eye: in_room(26.5, 2.4), yaw: -0.95, pitch: -0.06 },
-	{ at: cut_at + 45.0, eye: in_room(27.8, -1.6), yaw: -2.05, pitch: -0.05 },
-	{ at: cut_at + 48.0, eye: in_room(28.8, -5.4), yaw: -2.75, pitch: -0.04 },
-	{ at: cut_at + 50.5, eye: in_room(29.2, -8.3), yaw: -3.02, pitch: -0.03 },
+	{ at: cut_at + Walk.leaves_bar + 4.5, eye: in_room(26.5, 2.4), yaw: -0.95, pitch: -0.06 },
+	{ at: cut_at + Walk.leaves_bar + 8.5, eye: in_room(27.8, -1.6), yaw: -2.05, pitch: -0.05 },
+	{ at: cut_at + Walk.leaves_bar + 11.5, eye: in_room(28.8, -5.4), yaw: -2.75, pitch: -0.04 },
+	{ at: cut_at + Walk.leaves_bar + 14.0, eye: in_room(29.2, -8.3), yaw: -3.02, pitch: -0.03 },
 	# In the back room, turning a little right as the ring comes into view,
 	# to stand square to its near side, behind the crowd's gap.
-	{ at: cut_at + 53.5, eye: in_room(27.4, -9.6), yaw: -3.2, pitch: -0.02 },
+	{ at: cut_at + Walk.leaves_bar + 17.0, eye: in_room(27.4, -9.6), yaw: -3.2, pitch: -0.02 },
 	{ at: cut_at + at_ring, eye: ringside, yaw: -3.245, pitch: -0.02 },
 ]
 
@@ -314,7 +315,7 @@ at_bar = 32.0
 ## When the walker comes to rest at the ring in the back room, in seconds
 ## after the cut, and where: in front of its near side, facing it.
 at_ring : F32
-at_ring = 57.0
+at_ring = Walk.leaves_bar + 20.5
 
 ringside : Vocabulary.Vec3
 ringside = in_room(24.6, -10.0)

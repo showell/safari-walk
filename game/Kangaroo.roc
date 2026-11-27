@@ -1,4 +1,5 @@
 import Daylight
+import PouchArt
 import Walk
 import linalg.Quat
 import linalg.Vec3
@@ -20,8 +21,8 @@ import pf.Vocabulary
 ## and the arms; boxes for the feet and shins; narrow upright spheres for
 ## the tall ears; spheres for the muzzle and its tip, the nose, the chin,
 ## the eyes, the paws and the pale throat and belly; and she is a female, so
-## a pouch on her lower belly: a bulge, the lip of its opening (two short
-## cylinders) and the dark crescent inside it.
+## a pouch on her lower belly, which PouchArt.roc draws: a soft bulge, a lip
+## of fur rolling over into the opening, and the opening's shadow.
 Kangaroo := [].{
 
 	## Whether a tree at `z` stands clear of the kangaroo's path across.
@@ -38,7 +39,7 @@ Kangaroo := [].{
 	## it does on the road, its feet at `at`, facing `facing`, and serving
 	## by `serve` (Roost.serve): turned away to the back bar, its paws
 	## closed on a glass, and leaning to reach its paws to `reach_to` on the
-	## counter. Its draw ids are 500 to 535.
+	## counter. Its draw ids are 500 to 550.
 	barkeep : { at : Vocabulary.Vec3, facing : Vocabulary.Vec3, light : Vocabulary.Rgb, serve : Serve, reach_to : Vocabulary.Vec3 } -> List(Vocabulary.Node)
 	barkeep = |{ at, facing, light, serve, reach_to }| {
 		{ pose, turn } = behind_bar({ at, facing, serve, reach_to })
@@ -67,7 +68,7 @@ Kangaroo := [].{
 		]
 		turn = Quat.between({ x: 1.0, y: 0.0, z: 0.0 }, Vec3.normalize({ x: facing.x, y: 0.0, z: facing.z }))
 		root = Vec3.add(at, { x: 0.0, y: rise, z: 0.0 })
-		buck = parts(pose, coat).drop_if(|draw| pouch_ids.contains(draw.id))
+		buck = parts(pose, coat).drop_if(|draw| PouchArt.ids.contains(draw.id))
 		List.join([buck, kit]).map(|draw| { ..draw, pos: Vec3.add(root, Quat.rotate(Vec3.scale(draw.pos, drawn_size), turn)), rot: Quat.mul(turn, draw.rot), scale: Vec3.scale(draw.scale, drawn_size) })
 	}
 
@@ -307,19 +308,11 @@ parts = |pose, light| {
 			# pale front, from the throat down to the pouch.
 			{ ..blob(224, Vec3.add(neck, Vec3.scale(front, 0.045)), Vec3.sub(head, chest), { x: 0.09, y: 0.27, z: 0.1 }), tint: scale_rgb(throat, light), material: fur_material },
 			{ ..blob(225, on_torso(0.4, 0.12, 0.0), along, { x: 0.2, y: 0.62, z: 0.26 }), tint: scale_rgb(pale_fur, light), material: fur_material },
-			# The pouch on the lower belly: a soft bulge; its lip, a band of
-			# darker, pinker skin round the bulge's top (a flatter copy of the
-			# bulge, which shows only where it pokes out of it); and the dark
-			# crescent of the opening over the lip, a flat dark ellipsoid
-			# whose lower half the bulge hides, so its edge follows the lip's
-			# curve.
-			{ ..blob(232, on_torso(pouch_at, 0.17, 0.0), along, { x: 0.18, y: 0.26, z: 0.28 }), tint: scale_rgb(pale_fur, light), material: fur_material },
-			{ ..blob(233, on_torso(pouch_at + 0.085, 0.174, 0.0), along, { x: 0.186, y: 0.1, z: 0.272 }), tint: scale_rgb(pouch_skin, light), material: fur_material },
-			{ ..blob(235, on_torso(pouch_at + 0.125, 0.19, 0.0), along, { x: 0.11, y: 0.045, z: 0.22 }), tint: scale_rgb(pouch_shadow, light), material: fur_material },
 			# The paws, dark, their claws curled.
 			{ ..turned(228, Sphere, left.paw, Quat.identity, { x: 0.06, y: 0.045, z: 0.045 }), tint: scale_rgb(paw_dark, light), material: fur_material },
 			{ ..turned(229, Sphere, right.paw, Quat.identity, { x: 0.06, y: 0.045, z: 0.045 }), tint: scale_rgb(paw_dark, light), material: fur_material },
 		])
+		.concat(PouchArt.draws({ on_torso, along, fur: scale_rgb(pale_fur, light), skin: scale_rgb(pouch_skin, light), shadow: scale_rgb(pouch_shadow, light), material: fur_material }))
 }
 
 ## The body's line from the hips to the chest, its front, and the hips:
@@ -387,12 +380,6 @@ haunch_size = { x: 0.54, y: 0.6, z: 0.32 }
 thigh_apart : F32
 thigh_apart = 0.11
 
-## The pouch on the lower belly, in the torso's own terms (along its line,
-## out in front of it, across): the bulge, its soft lip and the dark
-## crescent of its opening just above the lip.
-pouch_at : F32
-pouch_at = 0.26
-
 ## The pouch's skin, a little darker and pinker than the cream belly, and
 ## the shadow inside its opening.
 pouch_skin : Vocabulary.Rgb
@@ -422,10 +409,6 @@ glove_material = { ..Material.default, properties: [Roughness(0.55)] }
 
 waistband : Vocabulary.Rgb
 waistband = { r: 0.8, g: 0.78, b: 0.72 }
-
-## The pouch's three parts, which a buck leaves out.
-pouch_ids : List(U64)
-pouch_ids = [232, 233, 235]
 
 eye_brown : Vocabulary.Rgb
 eye_brown = { r: 0.035, g: 0.02, b: 0.012 }
@@ -517,9 +500,9 @@ expect {
 	pose.bounding and pose.rise > 0.0
 }
 
-expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 34
+expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 42
 
-expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 }, serve: { turn: 0.0, reach: 0.0, hold: 0.0 }, reach_to: { x: 0.0, y: 1.0, z: -0.7 } }).len() == 34
+expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 }, serve: { turn: 0.0, reach: 0.0, hold: 0.0 }, reach_to: { x: 0.0, y: 1.0, z: -0.7 } }).len() == 42
 
 # Reaching all the way, the barkeep's paws meet where it reaches to.
 expect {

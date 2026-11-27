@@ -51,9 +51,12 @@
 --     barkeep's head in each, with maps of the hot pixels, so a glint off
 --     her snout or a halo behind her shows (scripts/capture/snout.js);
 --   probe=backroom, with a `start=` query in the back room's stretch
---     (start=690 through the curtain, start=745 at the ring), pauses and saves
+--     (start=722 through the curtain, start=777 at the ring), pauses and saves
 --     a frame, then reads 32 frames in a row and measures a 4 by 3 grid's
 --     brightness in each, with each region's jump (scripts/capture/backroom.js);
+--   probe=drink, with `query=start=591` (a moment before the beer lands at
+--     the bar) and `until=` metres, saves every frame it draws through the
+--     walker's drink (scripts/capture/drink.js);
 --   probe=closeup, with a `start=` query and `crop=X,Y,W,H` (a part of the
 --     960 by 600 picture), pauses and saves the frame and that part enlarged
 --     four times, for a close look at a small figure

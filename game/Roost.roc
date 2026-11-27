@@ -1,3 +1,4 @@
+import BeerGlassArt
 import Daylight
 import Kangaroo
 import Patron
@@ -80,6 +81,11 @@ Roost := [].{
 			else 1.0 - Room.smooth((t - sets_down) / 0.2)
 		{ serve: { turn, reach, hold }, holding: t >= 0.85 and t < sets_down, landed: t >= sets_down }
 	}
+
+	## Where the beer lands on the counter in front of the walker, and when,
+	## in seconds after the cut: from then the drink has it (Drink.roc).
+	landing : { spot : Vocabulary.Vec3, at : F32 }
+	landing = { spot: beer_spot, at: serve_starts + sets_down }
 
 	## When the barkeep starts to serve, in seconds after the cut: as the
 	## walker comes round to the bar (Walk.roc's path stops there 32 s after
@@ -277,31 +283,17 @@ beer_spot = Room.at(26.0, Room.floor + 1.16, 6.42)
 grip : F32
 grip = 0.075
 
-## The barkeep, serving, and the beer: in its paws while it holds the
-## glass, on the counter once set down. The beer's draws are numbered from
-## 19600.
+## The barkeep, serving, and the beer in its paws while it holds the
+## glass; once it is set down, the drink draws it (Drink.roc). The beer's
+## draws are numbered from 19600.
 barkeep_and_beer : F32 -> List(Vocabulary.Node)
 barkeep_and_beer = |since_cut| {
 	{ serve, holding, landed } = Roost.serving(since_cut)
 	keep = { at: barkeep_at, facing: Vec3.sub(stand_at_bar, barkeep_at), serve, reach_to: Vec3.add(beer_spot, { x: 0.0, y: grip, z: 0.0 }) }
 	glass =
-		if (landed) beer(beer_spot)
-		else if (holding) beer(Vec3.sub(Kangaroo.paws_at(keep), { x: 0.0, y: grip, z: 0.0 }))
-		else []
+		if (holding and !landed) BeerGlassArt.draws({ base: Vec3.sub(Kangaroo.paws_at(keep), { x: 0.0, y: grip, z: 0.0 }), turn: Quat.identity, level: 1.0, first_id: 0 }) else []
 	List.join([Kangaroo.barkeep({ at: keep.at, facing: keep.facing, light: white, serve, reach_to: keep.reach_to }), glass.map_with_index(|draw, i| Draw({ ..draw, id: 19600 + i }))])
 }
-
-## A glass of beer standing on `base`: the amber beer, a touch aglow as the
-## lamp shines through it, under a white head of foam, domed a little.
-beer : Vocabulary.Vec3 -> List(Vocabulary.Draw)
-beer = |base| [
-	{ ..Room.piece(Cylinder, Vec3.add(base, { x: 0.0, y: 0.065, z: 0.0 }), { x: 0.08, y: 0.13, z: 0.08 }, Quat.identity, { r: 0.62, g: 0.32, b: 0.04 }), material: glossy, glow: { r: 0.09, g: 0.035, b: 0.0 } },
-	Room.piece(Cylinder, Vec3.add(base, { x: 0.0, y: 0.143, z: 0.0 }), { x: 0.084, y: 0.028, z: 0.084 }, Quat.identity, foam),
-	Room.piece(Sphere, Vec3.add(base, { x: 0.0, y: 0.157, z: 0.0 }), { x: 0.082, y: 0.026, z: 0.082 }, Quat.identity, foam),
-]
-
-foam : Vocabulary.Rgb
-foam = { r: 0.93, g: 0.9, b: 0.82 }
 
 ## The small neon sign over the back bar, behind the barkeep: the line's
 ## left end as the walker reads it, facing the bar's wall, so the line runs
@@ -1101,7 +1093,7 @@ expect Roost.point_lights == 26
 
 # Before the serve the barkeep faces the walker with nothing in its paws;
 # then it holds the glass, and from the set-down the beer stands on the
-# counter to the visit's end.
+# counter, the drink's from then (Drink.roc).
 expect {
 	before = Roost.serving(Roost.serve_starts - 0.5)
 	turned = Roost.serving(Roost.serve_starts + 1.0)

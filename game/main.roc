@@ -6,6 +6,7 @@ import BackRoom
 import Campfire
 import Chapters
 import Daylight
+import Drink
 import DustDevil
 import Grass
 import Kangaroo
@@ -160,7 +161,9 @@ view = |model| {
 	since_cut = Walk.since_cut(model.walked)
 	# Inside, the late model's stare draws the view in on it (Roost.focus).
 	focus = if (interior) Roost.focus(since_cut) else 0.0
-	camera = Roost.focused(Walk.camera(model.walked, interior), focus)
+	# At the bar, the walker drinks his beer, seen from his eyes (Drink).
+	walk_camera = Roost.focused(Walk.camera(model.walked, interior), focus)
+	camera = if (interior) Drink.view(walk_camera, { since_cut, landing: Roost.landing }) else walk_camera
 	indoors = if (interior) Roost.indoors(camera.eye) else 0.0
 	# Through the curtain, the back room's thicker smoke comes in, and the
 	# hall behind, never seen again, is left out but for its walls.
@@ -192,6 +195,7 @@ view = |model| {
 			if (outside and model.switches.campfire) Campfire.nodes({ seconds: model.seconds, moment, eye: camera.eye }) else [],
 			if (outside and model.switches.tavern) Tavern.nodes({ seconds: model.seconds, moment, hollow: interior }) else [],
 			if (interior) Roost.nodes({ seconds: model.seconds, moment, doors: Walk.doors_open(model.walked), eye: camera.eye, since_cut, hall_shown }) else [],
+			if (interior and hall_shown) Drink.nodes({ camera, since_cut, landing: Roost.landing }) else [],
 			if (interior) BackRoom.nodes({ moment, since_cut, seconds: model.seconds, curtain: Walk.curtain_open(model.walked), eye: camera.eye }) else [],
 		]),
 		# The dust devil's dust runs on the walk's clock: still while paused or
@@ -227,3 +231,6 @@ expect {
 	since = Walk.since_cut(Chapters.order(Bool.True))
 	since < Roost.serve_starts and since > Roost.serve_starts - 1.5
 }
+
+# The walker turns from the bar just as he has finished his beer.
+expect (Roost.landing.at + Drink.lasts - Walk.leaves_bar).abs() < 0.01

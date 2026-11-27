@@ -1,7 +1,7 @@
 // Loaded before rocco.js by scripts/capture_frames.shale with probe=backroom,
 // with a `?start=` in the query in the back room's stretch of the walk (P is
-// 613 m; start=700 comes through the curtain, start=745 stands at the ring,
-// start=760 sees the red's tail kick). Once the walk shows, it pauses and
+// 645 m; start=732 comes through the curtain, start=777 stands at the ring,
+// start=792 sees the red's tail kick). Once the walk shows, it pauses and
 // saves a frame from where the walk stands (still-<metres>.png), then walks
 // on and reads 32 frames in a row, each up to a quarter second of the walk
 // on a slow box. It saves frames 1, 8, 16, 24 and 32 (frame-<n>-<metres>.png)
