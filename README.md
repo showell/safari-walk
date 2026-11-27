@@ -101,7 +101,7 @@ to (Rocco passes the URL's query to the game as its `Config.args`):
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
 all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`, `?pond=0`,
 `?kangaroo=0`, `?campfire=0` (the robots' campfire, their truck and the fire's light), `?particles=0` (the dust devil, the campfire's flames, sparks and smoke, and the Roost's smoke), `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
-short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 834),
+short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 866),
 `?grass=0`, `?shadows=0`, `?bloom=0`, `?towers=0`, `?ground=0` (a plain
 ground in place of the Ground shader), `?skyblend=0` (the afternoon sky
 throughout), and `?scale=0.5` (draw 480 by 300, scaled up the same way).
