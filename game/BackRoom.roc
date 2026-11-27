@@ -1,6 +1,7 @@
+import BoxingKangaroos
 import Daylight
-import Kangaroo
 import Patron
+import Ring
 import Room
 import Tavern
 import Walk
@@ -18,11 +19,10 @@ import pf.Vocabulary
 ## the beer left on the bar (Walk.roc's visit).
 ##
 ## A boxing ring stands in the middle, low on its platform, under one
-## square lamp, with posts, padded corners and three ropes a side. Two
-## kangaroo boxers spar in it, a red and an eastern grey, gloves up,
-## bouncing on their toes, circling, jabbing, and now and then the red rocks
-## back on its tail and kicks with both feet; a robot referee in a striped
-## shirt keeps to the far side of them. The crowd stands round the ring,
+## square lamp, with posts, padded corners and three ropes a side (its
+## measures are Ring.roc's). Two kangaroo boxers spar in it, a red and an
+## eastern grey (BoxingKangaroos.roc); a robot referee in a striped shirt
+## keeps to the far side of them and raises a hand at the red's tail kick. The crowd stands round the ring,
 ## mostly humans in hats and dark coats, some smoking, some cheering, with
 ## one old robot among them, and a zebra keeping the book at a chalk slate
 ## of the odds, upright on two legs as the animals inside are (Patron.roc). Smoke hangs everywhere: the smokers' own,
@@ -64,7 +64,7 @@ BackRoom := [].{
 	nodes = |{ moment, since_cut, seconds, curtain, eye }| {
 		on = BackRoom.shown(since_cut)
 		building = List.join([wing(Daylight.dusk_tint(moment)), drape(curtain)])
-		room = if (on) List.join([ring, ring_lamp, bout(since_cut), referee(since_cut), crowd(since_cut, eye), slate((bookie_moves(since_cut)).stroke), fan(seconds)]) else []
+		room = if (on) List.join([ring, ring_lamp, BoxingKangaroos.boxers(since_cut), referee(since_cut), crowd(since_cut, eye), slate((bookie_moves(since_cut)).stroke), fan(seconds)]) else []
 		numbered = List.join([building, room]).map_with_index(|draw, i| Draw({ ..draw, id: first_id + i }))
 		List.join([numbered, if (on) lights(BackRoom.hall_hidden(eye)) else []])
 	}
@@ -99,46 +99,12 @@ BackRoom := [].{
 			breaths,
 			cigar,
 			[
-				haze({ id: haze_first_id, centre: Vec3.add(ring_middle, { x: 0.0, y: 2.0, z: 0.0 }), radius: 3.0, image: puff, rate: 1.6, seed: 503, clock }),
-				haze({ id: haze_first_id + 1, centre: Vec3.add(ring_middle, { x: 0.0, y: 1.4, z: 0.0 }), radius: 5.5, image: smoke, rate: 2.2, seed: 509, clock }),
+				haze({ id: haze_first_id, centre: Vec3.add(Ring.middle, { x: 0.0, y: 2.0, z: 0.0 }), radius: 3.0, image: puff, rate: 1.6, seed: 503, clock }),
+				haze({ id: haze_first_id + 1, centre: Vec3.add(Ring.middle, { x: 0.0, y: 1.4, z: 0.0 }), radius: 5.5, image: smoke, rate: 2.2, seed: 509, clock }),
 			],
 		])
 	}
-
-	## The bout at `since_cut`: where each boxer stands and what it throws.
-	## They sway round the ring's middle, closing in and backing off,
-	## bouncing on their toes, gloves up; each jabs now and then, out of step
-	## with the other; and every `kick_every` seconds the red rocks back on
-	## its tail and kicks with both feet (`tail_kick`), and the grey hops
-	## back out of reach.
-	corners : F32 -> { red : Corner, grey : Corner }
-	corners = |t| {
-		kick = tail_kick(t)
-		calm = 1.0 - Room.smooth(kick / 0.3)
-		# They sway round each other, a little each way, but stay side on to
-		# the walker at the ring's near side, so neither hides the other.
-		angle = 0.15 + 0.55 * (0.12 * t).sin() + 0.2 * (0.31 * t).sin()
-		apart = 1.06 + 0.14 * (0.8 * t + 1.0).sin()
-		middle = Vec3.add(ring_middle, { x: 0.35 * (0.17 * t).sin(), y: 0.0, z: 0.25 * (0.23 * t).cos() })
-		axis = { x: angle.cos(), y: 0.0, z: angle.sin() }
-		{
-			red: { at: Vec3.add(middle, Vec3.scale(axis, 0.0 - apart)), rise: calm * bounce(t, 0.0), jab_left: calm * jab(t, 2.3, 0.0), jab_right: calm * jab(t, 3.1, 1.2), kick },
-			grey: { at: Vec3.add(middle, Vec3.scale(axis, apart + 0.5 * Room.smooth(kick / 0.6))), rise: bounce(t, 0.31), jab_left: calm * jab(t, 2.7, 0.6), jab_right: calm * jab(t, 3.7, 2.0), kick: 0.0 },
-		}
-	}
-
-	## How often the red kicks, and when, in seconds after the cut: the
-	## first the walker sees comes 3 s after it stops at the ring.
-	kick_every : F32
-	kick_every = 11.0
-
-	kick_first : F32
-	kick_first = 60.0
 }
-
-## One boxer at a moment of the bout: its feet, how high it has bounced,
-## its jabs and its tail kick.
-Corner : { at : Vocabulary.Vec3, rise : F32, jab_left : F32, jab_right : F32, kick : F32 }
 
 ## The booths' wall, between the hall and the back room, on z.
 wall_z : F32
@@ -164,17 +130,6 @@ breath_first_id = 41
 haze_first_id : U64
 haze_first_id = 50
 
-## The ring: its middle on the canvas, its posts' half spacing, and the
-## canvas's height over the floor.
-ring_middle : Vocabulary.Vec3
-ring_middle = Room.at(24.0, canvas_top, -17.2)
-
-canvas_top : F32
-canvas_top = Room.floor + 0.64
-
-post_half : F32
-post_half = 2.6
-
 white : Vocabulary.Rgb
 white = { r: 1.0, g: 1.0, b: 1.0 }
 
@@ -189,12 +144,6 @@ warm = { r: 3.2, g: 1.7, b: 0.55 }
 
 skin : Vocabulary.Rgb
 skin = { r: 0.55, g: 0.38, b: 0.28 }
-
-red_corner : Vocabulary.Rgb
-red_corner = { r: 0.55, g: 0.04, b: 0.04 }
-
-blue_corner : Vocabulary.Rgb
-blue_corner = { r: 0.05, g: 0.1, b: 0.5 }
 
 matte : Material.Override
 matte = { ..Material.default, properties: [Roughness(0.8)] }
@@ -273,10 +222,10 @@ ring : List(Vocabulary.Draw)
 ring = {
 	skirt = { r: 0.08, g: 0.03, b: 0.03 }
 	canvas = { r: 0.5, g: 0.47, b: 0.4 }
-	base = { ..ring_middle, y: Room.floor }
-	corner = |sx, sz| Vec3.add(ring_middle, { x: sx * post_half, y: 0.0, z: sz * post_half })
+	base = { ..Ring.middle, y: Room.floor }
+	corner = |sx, sz| Vec3.add(Ring.middle, { x: sx * Ring.post_half, y: 0.0, z: sz * Ring.post_half })
 	corners_round = [(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)]
-	pad_colours = [red_corner, white, blue_corner, white]
+	pad_colours = [Ring.red_corner, white, Ring.blue_corner, white]
 	posts = List.join(
 		corners_round.map_with_index(
 			|(sx, sz), i| [
@@ -303,7 +252,7 @@ ring = {
 	List.join([
 		[
 			Room.block(Vec3.add(base, { x: 0.0, y: 0.31, z: 0.0 }), { x: 5.8, y: 0.62, z: 5.8 }, skirt),
-			{ ..Room.block({ ..ring_middle, y: canvas_top - 0.02 }, { x: 5.6, y: 0.04, z: 5.6 }, canvas), material: { ..Material.default, properties: [Roughness(0.95)] } },
+			{ ..Room.block({ ..Ring.middle, y: Ring.canvas_top - 0.02 }, { x: 5.6, y: 0.04, z: 5.6 }, canvas), material: { ..Material.default, properties: [Roughness(0.95)] } },
 		],
 		posts,
 		ropes,
@@ -314,7 +263,7 @@ ring = {
 ## chains, its underside a glowing panel, the room's one bright light.
 ring_lamp : List(Vocabulary.Draw)
 ring_lamp = {
-	over = { ..ring_middle, y: 0.0 }
+	over = { ..Ring.middle, y: 0.0 }
 	chain = |sx, sz| Room.no_shadow(Room.rod(Cube, { x: over.x + 0.85 * sx, y: 3.22, z: over.z + 0.85 * sz }, { x: over.x + 0.3 * sx, y: 3.6, z: over.z + 0.3 * sz }, 0.02, { r: 0.05, g: 0.05, b: 0.05 }))
 	[
 		Room.no_shadow({ ..Room.block({ ..over, y: 3.2 }, { x: 1.9, y: 0.22, z: 1.9 }, { r: 0.05, g: 0.07, b: 0.05 }), material: matte }),
@@ -324,46 +273,6 @@ ring_lamp = {
 		chain(-1.0, -1.0),
 		chain(1.0, -1.0),
 	]
-}
-
-## The two boxers at `since_cut`: the red kangaroo in the red corner's
-## gloves and trunks, the eastern grey in the blue's, each facing the other.
-bout : F32 -> List(Vocabulary.Draw)
-bout = |since_cut| {
-	{ red, grey } = BackRoom.corners(since_cut)
-	List.join([
-		Kangaroo.boxer({ at: red.at, facing: Vec3.sub(grey.at, red.at), rise: red.rise, guard: 1.0, jab_left: red.jab_left, jab_right: red.jab_right, tail_kick: red.kick, coat: white, gloves: red_corner, trunks: red_corner }),
-		Kangaroo.boxer({ at: grey.at, facing: Vec3.sub(red.at, grey.at), rise: grey.rise, guard: 1.0, jab_left: grey.jab_left, jab_right: grey.jab_right, tail_kick: grey.kick, coat: Kangaroo.grey_coat, gloves: blue_corner, trunks: blue_corner }),
-	])
-}
-
-## A boxer's bounce on its toes, a few centimetres, `phase` apart.
-bounce : F32, F32 -> F32
-bounce = |t, phase| 0.05 * (3.1415927 * (1.5 * t + phase)).sin().abs()
-
-## A jab every `every` seconds, `offset` into the cycle: the glove thrown out
-## and back over 0.3 s.
-jab : F32, F32, F32 -> F32
-jab = |t, every, offset| {
-	into = cycle(t + offset, every)
-	if (into < 0.3) (3.1415927 * into / 0.3).sin() else 0.0
-}
-
-## Seconds into a cycle of `every` seconds at `t`, from 0.
-cycle : F32, F32 -> F32
-cycle = |t, every| t - every * (t / every).div_floor_by(1.0)
-
-## How far into its tail kick the red is at `t`: it rocks back onto its
-## tail (0.5 s), thrusts both feet out (0.35 s), holds a moment, and comes
-## back down onto its feet (0.8 s).
-tail_kick : F32 -> F32
-tail_kick = |t| {
-	into = cycle(t - BackRoom.kick_first, BackRoom.kick_every)
-	if (into < 0.5) 0.55 * Room.ease(into / 0.5)
-	else if (into < 0.85) 0.55 + 0.45 * Room.ease((into - 0.5) / 0.35)
-	else if (into < 1.2) 1.0
-	else if (into < 2.0) 1.0 - Room.ease((into - 1.2) / 0.8)
-	else 0.0
 }
 
 ## Where the walker watches from, on the floor (Walk.roc's last key).
@@ -376,17 +285,17 @@ ringside = Room.at(24.6, 0.0, -10.0)
 ## and the fight, facing their middle; it raises a hand as the red kicks.
 referee : F32 -> List(Vocabulary.Draw)
 referee = |since_cut| {
-	{ red, grey } = BackRoom.corners(since_cut)
+	{ red, grey } = BoxingKangaroos.corners(since_cut)
 	middle = Vec3.scale(Vec3.add(red.at, grey.at), 0.5)
 	axis = Vec3.normalize(Vec3.sub(grey.at, red.at))
 	across = { x: 0.0 - axis.z, y: 0.0, z: axis.x }
-	away = Vec3.normalize({ ..Vec3.sub(ring_middle, ringside), y: 0.0 })
+	away = Vec3.normalize({ ..Vec3.sub(Ring.middle, ringside), y: 0.0 })
 	side = Vec3.normalize(Vec3.add(Vec3.scale(across, 1.5 * Vec3.dot(across, away)), Vec3.scale(away, 0.5)))
 	stands = Vec3.add(middle, Vec3.scale(side, 1.6))
-	from_middle = Vec3.sub(stands, ring_middle)
+	from_middle = Vec3.sub(stands, Ring.middle)
 	reach = Vec3.length(from_middle)
-	kept = if (reach > 2.1) Vec3.add(ring_middle, Vec3.scale(from_middle, 2.1 / reach)) else stands
-	referee_robot(kept, Vec3.sub(middle, kept), tail_kick(since_cut))
+	kept = if (reach > 2.1) Vec3.add(Ring.middle, Vec3.scale(from_middle, 2.1 / reach)) else stands
+	referee_robot(kept, Vec3.sub(middle, kept), BoxingKangaroos.tail_kick(since_cut))
 }
 
 ## The referee, a slim robot in a referee's shirt of black and white
@@ -454,14 +363,14 @@ is_smoking = |habit| match habit {
 
 ## Which way a spectator at `at` faces: toward the ring's middle.
 facing_ring : Vocabulary.Vec3 -> Vocabulary.Vec3
-facing_ring = |at| { ..Vec3.sub(ring_middle, at), y: 0.0 }
+facing_ring = |at| { ..Vec3.sub(Ring.middle, at), y: 0.0 }
 
 ## The crowd at `since_cut`: the humans, the old robot and the zebra at its
 ## slate, watching the walker's `eye`. The cheering raise a fist, now and
 ## then, and all of them as the red kicks.
 crowd : F32, Vocabulary.Vec3 -> List(Vocabulary.Draw)
 crowd = |since_cut, eye| {
-	roar = Room.smooth(tail_kick(since_cut) / 0.5)
+	roar = Room.smooth(BoxingKangaroos.tail_kick(since_cut) / 0.5)
 	people = List.join(
 		crowd_places.map_with_index(
 			|p, i| {
@@ -566,11 +475,11 @@ old_robot = |at| {
 bookie : F32, Vocabulary.Vec3 -> Patron.Zebra
 bookie = |since_cut, eye| {
 	moves = bookie_moves(since_cut)
-	at_ring = Vec3.add(ring_middle, { x: 0.0, y: 1.0, z: 0.0 })
+	at_ring = Vec3.add(Ring.middle, { x: 0.0, y: 1.0, z: 0.0 })
 	at_slate = slate_place(slate_mark, 0.0)
 	# It looks a little to the ring's side of the walker's eye, so its long
 	# face shows three quarters on.
-	watching = Vec3.add(eye, Vec3.scale(Vec3.normalize({ ..Vec3.sub(ring_middle, ringside), y: 0.0 }), 2.6))
+	watching = Vec3.add(eye, Vec3.scale(Vec3.normalize({ ..Vec3.sub(Ring.middle, ringside), y: 0.0 }), 2.6))
 	gaze = Vec3.lerp(Vec3.lerp(watching, at_ring, moves.glance), at_slate, moves.at_slate)
 	{
 		at: bookie_stands,
@@ -601,11 +510,11 @@ bookie_facing = Vec3.lerp(Vec3.normalize({ ..Vec3.sub(ringside, bookie_stands), 
 ## about three seconds, and no glance comes during it.
 bookie_moves : F32 -> { glance : F32, at_slate : F32, reach : F32, stroke : F32 }
 bookie_moves = |since_cut| {
-	mark = since_cut - (BackRoom.kick_first + 2.5)
+	mark = since_cut - (BoxingKangaroos.kick_first + 2.5)
 	at_slate = Room.ease((mark + 0.9) / 0.6) * (1.0 - Room.ease((mark - 1.6) / 0.7))
 	reach = Room.ease((mark + 0.6) / 0.8) * (1.0 - Room.ease((mark - 1.0) / 0.8))
 	stroke = Room.ease((mark - 0.2) / 0.6)
-	into = cycle(since_cut, glance_every)
+	into = Room.cycle(since_cut, { every: glance_every })
 	glance = Room.ease((into - 4.0) / 0.7) * (1.0 - Room.ease((into - 6.2) / 0.7)) * (1.0 - at_slate)
 	{ glance, at_slate, reach, stroke }
 }
@@ -659,8 +568,8 @@ slate = |drawn| {
 				Room.rod(Cube, { x: 0.3, y: 0.0, z: -0.1 }, { x: 0.25, y: 1.7, z: 0.0 }, 0.04, dark_wood),
 				Room.rod(Cube, { x: 0.0, y: 0.0, z: -0.5 }, { x: 0.0, y: 1.65, z: -0.03 }, 0.04, dark_wood),
 				{ ..Room.block({ x: 0.0, y: 1.36, z: 0.0 }, { x: 0.82, y: 0.6, z: 0.04 }, { r: 0.07, g: 0.08, b: 0.08 }), material: matte },
-				Room.block({ x: -0.19, y: 1.55, z: 0.03 }, { x: 0.1, y: 0.07, z: 0.01 }, red_corner),
-				Room.block({ x: 0.18, y: 1.55, z: 0.03 }, { x: 0.1, y: 0.07, z: 0.01 }, blue_corner),
+				Room.block({ x: -0.19, y: 1.55, z: 0.03 }, { x: 0.1, y: 0.07, z: 0.01 }, Ring.red_corner),
+				Room.block({ x: 0.18, y: 1.55, z: 0.03 }, { x: 0.1, y: 0.07, z: 0.01 }, Ring.blue_corner),
 			],
 			tallies,
 			[Room.lamp_glow(Sphere, { x: 0.0, y: 2.55, z: 0.25 }, { x: 0.09, y: 0.09, z: 0.09 }, Quat.identity, Room.scale(warm, 0.8))],
@@ -699,12 +608,12 @@ fan = |seconds| {
 ## over the slate.
 lights : Bool -> List(Vocabulary.Node)
 lights = |casting| {
-	from = { ..ring_middle, y: 3.0 }
+	from = { ..Ring.middle, y: 3.0 }
 	down = { x: 0.0, y: -1.0, z: 0.0 }
 	colour = { r: 7.5, g: 6.4, b: 4.8 }
 	[
 		Light(if (casting) Light.shadowed_spot(from, down, colour, 5.5, 0.95) else Light.spot(from, down, colour, 5.5, 0.95)),
-		Light(Light.point({ ..ring_middle, y: 2.6 }, { r: 1.8, g: 1.45, b: 1.05 }, 8.0)),
+		Light(Light.point({ ..Ring.middle, y: 2.6 }, { r: 1.8, g: 1.45, b: 1.05 }, 8.0)),
 		Light(Light.point(Room.at(Walk.curtain_dx, 2.8, -8.5), { r: 1.2, g: 0.1, b: 0.06 }, 3.0)),
 		Light(Light.point(Vec3.add(slate_stands, { x: 0.0, y: 2.3, z: 0.0 }), Room.scale(warm, 0.28), 2.4)),
 	]
@@ -740,36 +649,20 @@ tinted = |colour, light| { r: colour.r * light.r, g: colour.g * light.g, b: colo
 # The walker is in the back room past the curtain, and in the hall before it.
 expect BackRoom.inside(Room.at(29.2, 1.96, -10.0)) == 1.0 and BackRoom.inside(Room.at(29.2, 1.96, -6.0)) == 0.0
 
-# The boxers stay inside the ropes, and never closer than a metre apart.
-expect {
-	moments = List.repeat({}, 600).map_with_index(|_, i| 30.0 + 0.1 * i.to_f32())
-	moments.all(
-		|t| {
-			{ red, grey } = BackRoom.corners(t)
-			inside_ropes = |p| (p.x - ring_middle.x).abs() < post_half - 0.6 and (p.z - ring_middle.z).abs() < post_half - 0.6
-			inside_ropes(red.at) and inside_ropes(grey.at) and Vec3.length(Vec3.sub(red.at, grey.at)) > 1.4
-		},
-	)
-}
-
-# The red's first kick the walker sees comes after the walker stops at the
-# ring, and it is over in two seconds.
-expect tail_kick(BackRoom.kick_first - 0.1) == 0.0 and tail_kick(BackRoom.kick_first + 1.0) == 1.0 and tail_kick(BackRoom.kick_first + 2.1) == 0.0
-
 # The referee keeps inside the ropes and off the walker's side of the
 # boxers, wherever they have circled to.
 expect {
 	moments = List.repeat({}, 300).map_with_index(|_, i| 30.0 + 0.2 * i.to_f32())
 	moments.all(
 		|t| {
-			{ red, grey } = BackRoom.corners(t)
+			{ red, grey } = BoxingKangaroos.corners(t)
 			ref_at = match referee(t).first() {
 				Ok(draw) => draw.pos
 				Err(_) => ringside
 			}
 			middle = Vec3.scale(Vec3.add(red.at, grey.at), 0.5)
 			toward_walker = Vec3.sub(ringside, middle)
-			Vec3.length({ ..Vec3.sub(ref_at, ring_middle), y: 0.0 }) < post_half and Vec3.dot({ ..Vec3.sub(ref_at, middle), y: 0.0 }, { ..toward_walker, y: 0.0 }) < 0.0
+			Vec3.length({ ..Vec3.sub(ref_at, Ring.middle), y: 0.0 }) < Ring.post_half and Vec3.dot({ ..Vec3.sub(ref_at, middle), y: 0.0 }, { ..toward_walker, y: 0.0 }) < 0.0
 		},
 	)
 }
@@ -787,9 +680,9 @@ expect {
 # chalks the red's new stroke once, after the red's first kick, not
 # glancing while it does; the stroke is whole once drawn.
 expect {
-	before = bookie_moves(BackRoom.kick_first)
-	chalking = bookie_moves(BackRoom.kick_first + 3.0)
-	after = bookie_moves(BackRoom.kick_first + 6.0)
+	before = bookie_moves(BoxingKangaroos.kick_first)
+	chalking = bookie_moves(BoxingKangaroos.kick_first + 3.0)
+	after = bookie_moves(BoxingKangaroos.kick_first + 6.0)
 	before.stroke == 0.0 and before.reach == 0.0 and chalking.reach > 0.9 and chalking.at_slate > 0.9 and chalking.glance == 0.0 and after.stroke == 1.0 and after.reach == 0.0
 }
 
@@ -797,7 +690,7 @@ expect {
 # degrees of the walker (three quarters on), and the slate's mark is within
 # the reach of its chalk hoof.
 expect {
-	zebra = bookie(BackRoom.kick_first - 3.0, Vec3.add(ringside, { x: 0.0, y: 1.96, z: 0.0 }))
+	zebra = bookie(BoxingKangaroos.kick_first - 3.0, Vec3.add(ringside, { x: 0.0, y: 1.96, z: 0.0 }))
 	to_eye = Vec3.normalize({ ..Vec3.sub(ringside, bookie_stands), y: 0.0 })
 	facing = Patron.mouth(zebra).toward
 	Vec3.dot(Vec3.normalize(facing), to_eye) > 0.9 and Vec3.length(Vec3.sub(slate_place(slate_mark, 0.0), Vec3.add(bookie_stands, { x: 0.0, y: 1.3, z: 0.0 }))) < 0.75

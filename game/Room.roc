@@ -10,7 +10,7 @@ import pf.Vocabulary
 ## The building blocks the Roo's Roost is drawn with, shared by its hall
 ## (Roost.roc) and its back room (BackRoom.roc): where a place in the
 ## building lies, Rocco's primitives set down and turned, figures built in
-## their own frame, the easing curves the cast moves by, and a smoker's
+## their own frame, the easing curves and cycles the cast moves by, and a smoker's
 ## smoke, the trickle off the cigarette and the puffs breathed out.
 Room := [].{
 
@@ -76,6 +76,10 @@ Room := [].{
 		c = F32.max(0.0, F32.min(1.0, t))
 		c * c * (3.0 - 2.0 * c)
 	}
+
+	## Seconds into a cycle of `every` seconds at `t`, from 0.
+	cycle : F32, { every : F32 } -> F32
+	cycle = |t, { every }| t - every * (t / every).div_floor_by(1.0)
 
 	## An ease for a deliberate turn: slow to start, slow to stop, from 0 to 1.
 	ease : F32 -> F32
@@ -153,7 +157,7 @@ Room := [].{
 	## the cigarette's trickle rises.
 	puff_rate : F32 -> F32
 	puff_rate = |seconds| {
-		into = seconds - breath_every * (seconds / breath_every).div_floor_by(1.0)
+		into = Room.cycle(seconds, { every: breath_every })
 		if (into >= Room.breath_length) 0.0
 		else {
 			s = (3.1415927 * into / Room.breath_length).sin()

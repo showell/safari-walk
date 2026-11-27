@@ -71,7 +71,11 @@ Kangaroo := [].{
 		List.join([buck, kit]).map(|draw| { ..draw, pos: Vec3.add(root, Quat.rotate(Vec3.scale(draw.pos, drawn_size), turn)), rot: Quat.mul(turn, draw.rot), scale: Vec3.scale(draw.scale, drawn_size) })
 	}
 
-	## The tint that turns the red kangaroo's coat an eastern grey's.
+	## The tints a boxer's `coat` takes: none for the red kangaroo's own red
+	## coat, and the tint that turns it an eastern grey's.
+	red_coat : Vocabulary.Rgb
+	red_coat = { r: 1.0, g: 1.0, b: 1.0 }
+
 	grey_coat : Vocabulary.Rgb
 	grey_coat = { r: 0.85, g: 1.55, b: 2.6 }
 
