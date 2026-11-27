@@ -1,0 +1,93 @@
+import Room
+import linalg.Quat
+import pf.Vocabulary
+
+## Where the radio company's crew camps for the evening: a fire on the left
+## verge a little before the tavern, 9.5 m off the road, their work truck
+## parked behind it. The company's colours are the towers' red and white,
+## and its emblem, a red lattice tower on a white disc, is on the truck's
+## doors and the crew's vests. Shared by the fire (Campfire.roc), the crew
+## (CampCrew.roc), the robots (WorkRobot.roc) and the truck (WorkTruck.roc).
+Camp := [].{
+
+	## The middle of the fire, on the ground: 286 m down the road, 14 m
+	## before the Approach tavern chapter starts.
+	hearth : Vocabulary.Vec3
+	hearth = { x: -9.5, y: 0.0, z: -286.0 }
+
+	## Where the work truck stands, and which way its front faces: parked
+	## behind the fire, side on to the road, as if it came off the tower's
+	## track and pulled over.
+	truck_at : Vocabulary.Vec3
+	truck_at = { x: hearth.x - 4.6, y: 0.0, z: hearth.z + 0.3 }
+
+	truck_facing : Vocabulary.Vec3
+	truck_facing = { x: 0.12, y: 0.0, z: -1.0 }
+
+	## Whether the camp is drawn for an eye at `eye`: from 160 m up the road,
+	## where the fire is a spark in the dusk, until the walker is 12 m past
+	## it and it is behind the view for good.
+	is_in_view : Vocabulary.Vec3 -> Bool
+	is_in_view = |eye| eye.z < hearth.z + 160.0 and eye.z > hearth.z - 12.0
+
+	## Whether a grass tuft at `place` stands clear of the camp and of the
+	## strip between it and the road, so the fire's foot shows from the road.
+	is_clear_for_tuft : Vocabulary.Vec3 -> Bool
+	is_clear_for_tuft = |place| !(place.x > hearth.x - 8.0 and place.x < -1.5 and place.z > hearth.z - 7.0 and place.z < hearth.z + 6.0)
+
+	## Whether a tree at `place` stands clear of the camp, and of the verge
+	## up the road from it, through which the walker sees it coming.
+	is_clear_for_tree : Vocabulary.Vec3 -> Bool
+	is_clear_for_tree = |place| Camp.is_clear_for_tuft(place) and !(place.x > hearth.x - 8.0 and place.x < -4.0 and place.z > hearth.z - 7.0 and place.z < hearth.z + 26.0)
+
+	## The company's red and white, the towers' colours.
+	company_red : Vocabulary.Rgb
+	company_red = { r: 0.62, g: 0.05, b: 0.04 }
+
+	company_white : Vocabulary.Rgb
+	company_white = { r: 0.84, g: 0.84, b: 0.8 }
+
+	## The company's emblem, `across` metres wide, its face toward +z and its
+	## middle at the origin: a white disc and on it a red lattice tower, two
+	## legs leaning together under two cross braces, a red lamp at the top
+	## and two short red waves either side of it.
+	emblem : F32 -> List(Vocabulary.Draw)
+	emblem = |across| {
+		face = 0.03 * across
+		leg = |side| Room.piece(Cube, { x: side * 0.055 * across, y: -0.04 * across, z: face }, { x: 0.06 * across, y: 0.6 * across, z: 0.01 }, Quat.from_axis_angle(z_axis, side * 0.17), Camp.company_red)
+		brace = |{ height, width }| Room.block({ x: 0.0, y: height * across, z: face }, { x: width * across, y: 0.035 * across, z: 0.01 }, Camp.company_red)
+		wave = |{ side, out }| Room.piece(Cube, { x: side * out * across, y: 0.25 * across, z: face }, { x: 0.025 * across, y: 0.13 * across, z: 0.01 }, Quat.from_axis_angle(z_axis, side * 0.35), Camp.company_red)
+		[
+			Room.piece(Cylinder, { x: 0.0, y: 0.0, z: 0.0 }, { x: across, y: 0.05 * across, z: across }, Quat.from_axis_angle(x_axis, 1.5707964), Camp.company_white),
+			leg(1.0),
+			leg(-1.0),
+			brace({ height: -0.18, width: 0.2 }),
+			brace({ height: 0.05, width: 0.12 }),
+			Room.lamp_glow(Cube, { x: 0.0, y: 0.29 * across, z: face }, { x: 0.05 * across, y: 0.05 * across, z: 0.01 }, Quat.identity, { r: 2.0, g: 0.1, b: 0.05 }),
+			wave({ side: 1.0, out: 0.14 }),
+			wave({ side: -1.0, out: 0.14 }),
+			wave({ side: 1.0, out: 0.22 }),
+			wave({ side: -1.0, out: 0.22 }),
+		]
+	}
+}
+
+x_axis : Vocabulary.Vec3
+x_axis = { x: 1.0, y: 0.0, z: 0.0 }
+
+z_axis : Vocabulary.Vec3
+z_axis = { x: 0.0, y: 0.0, z: 1.0 }
+
+# The camp is in view on the way to it and just past it, and never from the
+# tavern's lot or the start of the road.
+expect Camp.is_in_view({ x: 0.0, y: 1.65, z: -240.0 }) and Camp.is_in_view({ x: 0.0, y: 1.65, z: -295.0 })
+
+expect !Camp.is_in_view({ x: -5.0, y: 1.65, z: -358.0 }) and !Camp.is_in_view({ x: 0.0, y: 1.65, z: -100.0 })
+
+# No tuft grows in the fire or between it and the road; the road's far
+# verge and the verge well up the road keep theirs.
+expect !Camp.is_clear_for_tuft(Camp.hearth) and !Camp.is_clear_for_tuft({ x: -2.0, y: 0.0, z: Camp.hearth.z }) and Camp.is_clear_for_tuft({ x: 3.0, y: 0.0, z: Camp.hearth.z }) and Camp.is_clear_for_tuft({ x: -8.0, y: 0.0, z: Camp.hearth.z + 20.0 })
+
+# A tree up the road from the camp on its side is cleared too, so the fire
+# shows from the road; one across the road stays.
+expect !Camp.is_clear_for_tree({ x: -8.0, y: 0.0, z: Camp.hearth.z + 20.0 }) and Camp.is_clear_for_tree({ x: 8.0, y: 0.0, z: Camp.hearth.z + 20.0 }) and Camp.is_clear_for_tree({ x: -8.0, y: 0.0, z: Camp.hearth.z + 30.0 })

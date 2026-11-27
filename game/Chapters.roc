@@ -1,10 +1,12 @@
+import Camp
 import Walk
 
-## The walk's chapters, which the keys B, Z, K, D, A, R, O and P jump to and
+## The walk's chapters, which the keys B, Z, K, D, W, A, R, O and P jump to and
 ## the page's chapter key names. Each starts at a place on the walk's line, in
 ## metres walked (Walk.roc), so its time is those metres over the pace and
 ## the tempo, 7.68 m a second: Begin at 0 s, Zebra and ducks at 4.7 s,
-## Kangaroo at 10.8 s, Dust devil at 17.6 s, Approach tavern at 39.1 s,
+## Kangaroo at 10.8 s, Dust devil at 17.6 s, Campfire at 31.3 s, Approach
+## tavern at 39.1 s,
 ## Roo's Roost at 49.5 s, Order drink at 74.1 s and Prize fight at 79.8 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
 ## the same names, to mark the chapter the walk is in, and
 ## scripts/build_web.shale stops when the copy differs.
@@ -27,6 +29,11 @@ Chapters := [].{
 	## then crossing the road just ahead against the setting sun.
 	dust_devil : F32
 	dust_devil = 135.0
+
+	## The robots' campfire coming up on the left verge, 46 m ahead, the
+	## radio crew round it and their truck behind, then passing it.
+	campfire : F32
+	campfire = 240.0
 
 	## In the jeep near the road's end, the tavern and its signs ahead: the
 	## drive on, the turn into the lot and the parking, then the cut to the
@@ -71,7 +78,14 @@ prize_fight = 613.0
 
 expect (Chapters.roost(Bool.True) - Walk.doors_walked).abs() < 0.01
 
-expect Chapters.begin < Chapters.zebra_and_ducks and Chapters.zebra_and_ducks < Chapters.kangaroo and Chapters.kangaroo < Chapters.dust_devil and Chapters.dust_devil < Chapters.approach(Bool.True) and Chapters.approach(Bool.True) < Chapters.roost(Bool.True) and Chapters.roost(Bool.True) < Chapters.order(Bool.True) and Chapters.order(Bool.True) < Chapters.back_room(Bool.True) and Chapters.back_room(Bool.True) < Walk.ride_end(Bool.True)
+expect Chapters.begin < Chapters.zebra_and_ducks and Chapters.zebra_and_ducks < Chapters.kangaroo and Chapters.kangaroo < Chapters.dust_devil and Chapters.dust_devil < Chapters.campfire and Chapters.campfire < Chapters.approach(Bool.True) and Chapters.approach(Bool.True) < Chapters.roost(Bool.True) and Chapters.roost(Bool.True) < Chapters.order(Bool.True) and Chapters.order(Bool.True) < Chapters.back_room(Bool.True) and Chapters.back_room(Bool.True) < Walk.ride_end(Bool.True)
+
+# Campfire starts with the camp in view ahead, 30 to 60 m off.
+expect {
+	eye = Walk.camera(Chapters.campfire, Bool.True).eye
+	ahead = eye.z - Camp.hearth.z
+	Camp.is_in_view(eye) and ahead > 30.0 and ahead < 60.0
+}
 
 # Prize fight starts a moment before the walker leaves the bar.
 expect {

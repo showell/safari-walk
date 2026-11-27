@@ -8,7 +8,8 @@ import pf.Vocabulary
 ## and `?fxaa=0` leaves the edges rough; `?lattice=0` draws the towers'
 ## thin members as they are, without the Lattice shader's widening;
 ## `?zebras=0` leaves out the zebras; `?pond=0` the duck pond and its ducks;
-## `?kangaroo=0` the kangaroo; `?tavern=0` the tavern and its sign (and so
+## `?kangaroo=0` the kangaroo; `?campfire=0` the robots' campfire by the road,
+## their truck and the fire's light; `?tavern=0` the tavern and its sign (and so
 ## the interior); `?interior=0` the ride on into the tavern, so the walk
 ## fades out short of it as it did before the Roost; `?start=300` starts the
 ## walk 300 metres down the road (0 to 319, or with the interior on to the
@@ -39,6 +40,7 @@ Switches := [].{
 		zebras : Bool,
 		pond : Bool,
 		kangaroo : Bool,
+		campfire : Bool,
 		tavern : Bool,
 		interior : Bool,
 		start : F32,
@@ -55,7 +57,7 @@ Switches := [].{
 
 	## Everything on: no MSAA, and the post pass.
 	all_on : Choices
-	all_on = { samples: Off, antialias: Bool.True, lattice: Bool.True, zebras: Bool.True, pond: Bool.True, kangaroo: Bool.True, tavern: Bool.True, interior: Bool.True, start: 0.0, grass: Bool.True, shadows: Bool.True, bloom: Bool.True, towers: Bool.True, ground: Bool.True, skyblend: Bool.True, particles: Bool.True, slow: 1.0, trace: Bool.False }
+	all_on = { samples: Off, antialias: Bool.True, lattice: Bool.True, zebras: Bool.True, pond: Bool.True, kangaroo: Bool.True, campfire: Bool.True, tavern: Bool.True, interior: Bool.True, start: 0.0, grass: Bool.True, shadows: Bool.True, bloom: Bool.True, towers: Bool.True, ground: Bool.True, skyblend: Bool.True, particles: Bool.True, slow: 1.0, trace: Bool.False }
 
 	from_args : List(Str) -> Choices
 	from_args = |args| {
@@ -68,6 +70,7 @@ Switches := [].{
 			zebras: on("zebras=0") and !args.contains("skinned=0"),
 			pond: on("pond=0"),
 			kangaroo: on("kangaroo=0"),
+			campfire: on("campfire=0"),
 			tavern: on("tavern=0"),
 			interior: on("tavern=0") and on("interior=0"),
 			start: number(args, "start", 0.0, 0.0),
@@ -111,6 +114,8 @@ expect Switches.from_args(["skinned=0"]) == { ..Switches.all_on, zebras: Bool.Fa
 
 expect Switches.from_args(["interior=0"]) == { ..Switches.all_on, interior: Bool.False }
 
+expect Switches.from_args(["campfire=0"]) == { ..Switches.all_on, campfire: Bool.False }
+
 expect Switches.from_args(["tavern=0"]).interior == Bool.False
 
-expect Switches.from_args(["pipelines=min", "start=100"]) == { samples: Off, antialias: Bool.False, lattice: Bool.False, zebras: Bool.False, pond: Bool.False, kangaroo: Bool.False, tavern: Bool.False, interior: Bool.False, start: 100.0, grass: Bool.False, shadows: Bool.False, bloom: Bool.False, towers: Bool.False, ground: Bool.False, skyblend: Bool.False, particles: Bool.False, slow: 1.0, trace: Bool.False }
+expect Switches.from_args(["pipelines=min", "start=100"]) == { samples: Off, antialias: Bool.False, lattice: Bool.False, zebras: Bool.False, pond: Bool.False, kangaroo: Bool.False, campfire: Bool.False, tavern: Bool.False, interior: Bool.False, start: 100.0, grass: Bool.False, shadows: Bool.False, bloom: Bool.False, towers: Bool.False, ground: Bool.False, skyblend: Bool.False, particles: Bool.False, slow: 1.0, trace: Bool.False }
