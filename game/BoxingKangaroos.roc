@@ -76,7 +76,7 @@ BoxingKangaroos := [].{
 	## When the red first kicks, in seconds after the cut: the first kick the
 	## walker sees comes 3 s after it stops at the ring.
 	kick_first : F32
-	kick_first = 60.0
+	kick_first = 65.0
 }
 
 ## One boxer at a moment of the bout: its feet, how high it has bounced,

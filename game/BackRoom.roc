@@ -113,7 +113,7 @@ wall_z = Tavern.front.z - 8.0
 ## When the room behind the curtain starts to be drawn: just before the
 ## curtain parts (Walk.curtain_open), in seconds after the cut.
 curtain_parts : F32
-curtain_parts = 47.0
+curtain_parts = Walk.leaves_bar + 10.5
 
 ## The room's draws are numbered from here, clear of the hall's (from
 ## 20000) and the road's grass (from 100000).
@@ -514,7 +514,7 @@ bookie_moves = |since_cut| {
 	at_slate = Room.ease((mark + 0.9) / 0.6) * (1.0 - Room.ease((mark - 1.6) / 0.7))
 	reach = Room.ease((mark + 0.6) / 0.8) * (1.0 - Room.ease((mark - 1.0) / 0.8))
 	stroke = Room.ease((mark - 0.2) / 0.6)
-	into = Room.cycle(since_cut, { every: glance_every })
+	into = Room.cycle(since_cut - BoxingKangaroos.kick_first + 4.0, { every: glance_every })
 	glance = Room.ease((into - 4.0) / 0.7) * (1.0 - Room.ease((into - 6.2) / 0.7)) * (1.0 - at_slate)
 	{ glance, at_slate, reach, stroke }
 }
