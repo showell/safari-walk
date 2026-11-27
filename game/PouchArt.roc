@@ -30,7 +30,7 @@ PouchArt := [].{
 				size = 0.97 + 0.06 * ((i * 3) % 4).to_f32() / 3.0
 				# Each clump lies along the lip, long and low, half again as wide
 				# as the gap to the next, so the roll reads as one soft fold.
-				{ ..blob(244 + i.to_u64(), lip_at(on_torso, across), along, { x: 0.042 * size, y: 0.03 * size, z: 0.095 * size }), tint: shaded(fur, shade) }
+				{ ..blob(244 + i.to_u64(), lip_at(on_torso, across), along, { x: 0.042 * size, y: 0.03 * size, z: (0.09 - 0.02 * across * across) * size }), tint: shaded(fur, shade) }
 			},
 		)
 		List.join([
@@ -67,7 +67,7 @@ lip_places = [-1.0, -0.67, -0.33, 0.0, 0.33, 0.67, 1.0]
 ## curving down at the sides as the bulge does, on its surface.
 lip_at : (F32, F32, F32 -> Vocabulary.Vec3), F32 -> Vocabulary.Vec3
 lip_at = |on_torso, across| {
-	z = 0.115 * across
+	z = 0.092 * across
 	round = (F32.max(0.0, 1.0 - (z / 0.14) * (z / 0.14))).sqrt()
 	on_torso(bulge_at + 0.1 - 0.035 * across * across, 0.17 + 0.07 * round, z)
 }
