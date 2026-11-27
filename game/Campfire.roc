@@ -39,7 +39,7 @@ import pf.Vocabulary
 Campfire := [].{
 
 	## The fire at one moment, all of it ours: its `heat`, 1 on average,
-	## flickering, and more than doubling as it flares at the stoker's blow;
+	## flickering, and nearly doubling as it flares at the stoker's blow;
 	## that `flare`, 0 to 1; the `burst` of sparks the blow and the logs'
 	## drop throw up, 0 to 1; how far the logs are `shifted` up off their
 	## bed, 0 to 1 (CampCrew.stoke); and the `clock` its particles run on
@@ -61,7 +61,7 @@ Campfire := [].{
 		quicker = 0.05 * (23.9 * seconds + 0.4).sin()
 		flicker = slow + quick + quicker
 		{
-			heat: 1.0 + flicker + 1.1 * stoke.flare,
+			heat: 1.0 + flicker + 0.85 * stoke.flare,
 			flare: stoke.flare,
 			burst: stoke.burst,
 			shifted: stoke.shifted,
@@ -255,7 +255,7 @@ expect {
 	heats = List.repeat({}, 720).map_with_index(
 		|_, i| (Campfire.state({ seconds: i.to_f32() * 0.01, clock: 1.0 })).heat,
 	)
-	heats.all(|h| h > 0.7 and h < 2.6) and heats.any(|h| h < 0.95) and heats.any(|h| h > 1.9)
+	heats.all(|h| h > 0.7 and h < 2.3) and heats.any(|h| h < 0.95) and heats.any(|h| h > 1.7)
 }
 
 # The camp's draw ids are its own: none below 60000, none repeated.

@@ -426,7 +426,7 @@ from the road: it sits up and draws the stick back and up, lunges to drive
 it down into the middle of the fire, presses its end down to lever the logs
 up on the tip, lets them drop and draws the stick back out, its tip glowing
 from the coals. The fire answers the blow with a flare of flame and light
-to about twice its heat and a shower of big sparks, and the logs' drop with
+to nearly twice its heat and a shower of big sparks, and the logs' drop with
 a smaller one; the logs' tops lift and lurch as they are levered and bounce
 a little as they settle. Between stokes it looks up at the laugher when it
 chuckles. The walk slows for the camp (`Camp.pace_share`): from 238

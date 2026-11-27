@@ -95,7 +95,8 @@ CampCrewArt := [].{
 	empty_bottle = |at|
 		CampCrewArt.beer({ grip: { ..at, y: 0.046 }, axis: Vec3.normalize({ x: 1.0, y: 0.0, z: 0.35 }), size: 1.4 })
 
-	## The stoker's stick: a long dry branch from a little behind its `grip`
+	## The stoker's stick: a long, stout dry branch, pale enough to read
+	## against the dusk from the road, from a little behind its `grip`
 	## to its charred `tip`, which glows `hot` times its resting glow.
 	stick : { grip : Vocabulary.Vec3, tip : Vocabulary.Vec3, hot : F32 } -> List(Vocabulary.Draw)
 	stick = |{ grip, tip, hot }| {
@@ -103,9 +104,9 @@ CampCrewArt := [].{
 		back = Vec3.sub(grip, Vec3.scale(along, 0.3))
 		charred = Vec3.lerp(grip, tip, 0.85)
 		[
-			Room.rod(Cylinder, back, charred, 0.03, { r: 0.33, g: 0.22, b: 0.12 }),
-			Room.rod(Cylinder, charred, tip, 0.025, { r: 0.04, g: 0.03, b: 0.03 }),
-			Room.lamp_glow(Sphere, tip, { x: 0.035, y: 0.035, z: 0.035 }, Quat.identity, Room.scale({ r: 3.0, g: 0.8, b: 0.1 }, hot)),
+			Room.rod(Cylinder, back, charred, 0.045, { r: 0.42, g: 0.29, b: 0.16 }),
+			Room.rod(Cylinder, charred, tip, 0.038, { r: 0.04, g: 0.03, b: 0.03 }),
+			Room.lamp_glow(Sphere, tip, { x: 0.05, y: 0.05, z: 0.05 }, Quat.identity, Room.scale({ r: 3.0, g: 0.8, b: 0.1 }, hot)),
 		]
 	}
 }
