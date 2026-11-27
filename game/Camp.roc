@@ -46,8 +46,8 @@ Camp := [].{
 	## How much of the jeep's pace (Walk.pace) it keeps at `walked` metres:
 	## all of it on most of the road, but as the camp comes into view it
 	## eases off to a quarter, so the camp goes by slowly, and past the fire
-	## it picks up again, gently, to its full pace before the Approach
-	## tavern chapter. The page reckons the walk's place by the same numbers
+	## it picks up again in a long, gentle ramp, back to its full pace at the
+	## road's end, so the jeep cruises into the tavern's lot. The page reckons the walk's place by the same numbers
 	## (game/web/index.html, WALK_SLOW, which scripts/build_web.shale checks).
 	pace_share : F32 -> F32
 	pace_share = |walked| {
@@ -193,8 +193,9 @@ Camp := [].{
 
 ## The slow stretch by the camp: it eases in from `slow_from` to `slow_low`
 ## metres walked, holds at `slow_low_share` of the pace, and eases out from
-## `slow_high` to `slow_to`. The camp is 48 m ahead at its start, and the
-## walker 14 m past the fire at its end.
+## `slow_high` to `slow_to`. The camp is 48 m ahead at its start; the ramp
+## back up starts 2 m past the fire and ends at the road's end (Walk.roc),
+## 34 m on, so it is long and smooth, its speed easing in and out.
 slow_from : F32
 slow_from = 238.0
 
@@ -205,7 +206,7 @@ slow_high : F32
 slow_high = 288.0
 
 slow_to : F32
-slow_to = 300.0
+slow_to = 320.0
 
 slow_low_share : F32
 slow_low_share = 0.25
