@@ -21,8 +21,16 @@ Ring := [].{
 	## The red corner's colour and the blue's, on the posts' pads, the
 	## boxers' gloves and trunks, and the slate.
 	red_corner : Vocabulary.Rgb
-	red_corner = { r: 0.55, g: 0.04, b: 0.04 }
+	red_corner = {
+		r: 0.55,
+		g: 0.04,
+		b: 0.04,
+	}
 
 	blue_corner : Vocabulary.Rgb
-	blue_corner = { r: 0.05, g: 0.1, b: 0.5 }
+	blue_corner = {
+		r: 0.05,
+		g: 0.1,
+		b: 0.5,
+	}
 }

@@ -36,7 +36,8 @@ Room := [].{
 	rod : Mesh.Primitive, Vocabulary.Vec3, Vocabulary.Vec3, F32, Vocabulary.Rgb -> Vocabulary.Draw
 	rod = |shape, a, b, width, colour| {
 		span = Vec3.sub(b, a)
-		Room.piece(shape, Vec3.scale(Vec3.add(a, b), 0.5), { x: width, y: Vec3.length(span), z: width }, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, Vec3.normalize(span)), colour)
+		middle = Vec3.scale(Vec3.add(a, b), 0.5)
+		Room.piece(shape, middle, { x: width, y: Vec3.length(span), z: width }, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, Vec3.normalize(span)), colour)
 	}
 
 	## A primitive that glows `glow`, takes no light and casts no shadow.
