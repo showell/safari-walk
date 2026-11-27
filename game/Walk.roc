@@ -1,4 +1,5 @@
 import Camp
+import MenacingRobot
 import Tavern
 import linalg.Vec3
 import pf.Vocabulary
@@ -59,7 +60,7 @@ Walk := [].{
 	on_foot = |walked| visit_time(walked) - stop_time
 
 	## Seconds since the cut to the porch at `walked` (negative before): the
-	## clock of the walk-in and of the late model's stare (Roost.late_look).
+	## clock of the walk-in and of the late model's stare (MenacingRobot.look).
 	since_cut : F32 -> F32
 	since_cut = |walked| Walk.on_foot(walked) - cut_at
 
@@ -109,7 +110,13 @@ Walk := [].{
 	## (Drink.roc), in seconds after the cut. The walk on to the curtain and
 	## the ring is timed from here.
 	leaves_bar : F32
-	leaves_bar = 41.5
+	leaves_bar = Walk.at_bar + 9.5
+
+	## When the walker comes to rest at the bar, in seconds after the cut:
+	## the walk down the hall is timed from the end of the late model's stare
+	## (MenacingRobot.lasts), so a longer stare moves it and all that follows.
+	at_bar : F32
+	at_bar = stared + 23.8
 
 	## The middle of the curtain's doorway in the booths' wall, which leads to
 	## the back room: metres in from the front wall.
@@ -233,7 +240,7 @@ drive_at = |d|
 cut_at : F32
 cut_at = 1.5625
 
-## The visit's length: the drive into the lot, the moment parked, then 76
+## The visit's length: the drive into the lot, the moment parked, then 77
 ## seconds on foot from the porch: through the doors, down the hall to the
 ## bar, a beer there, drunk, then through the curtain to the ring in the back
 ## room, and 14 seconds there watching the bout, the last 3 fading out.
@@ -278,21 +285,22 @@ keys = [
 	# On the porch, just short of the doors as they swing open.
 	{ at: cut_at, eye: by_door(2.4, 1.96, 0.3), yaw: -1.62, pitch: -0.03 },
 	# Through the swinging doors, toward the card table on the right, where
-	# the late model turns to stare (Roost.late_look).
+	# the late model turns to stare (MenacingRobot.look), lingering there until the
+	# view lets go of it.
 	{ at: cut_at + 2.0, eye: by_door(0.7, 1.96, 0.0), yaw: -1.6, pitch: -0.05 },
 	{ at: cut_at + 4.5, eye: in_room(1.3, 0.4), yaw: -2.25, pitch: -0.06 },
-	{ at: cut_at + 7.5, eye: in_room(2.3, 0.5), yaw: -2.1, pitch: -0.07 },
+	{ at: cut_at + stared - 0.7, eye: in_room(2.3, 0.5), yaw: -2.1, pitch: -0.07 },
 	# Once the stare is over, straight down the hall between the tables at a
 	# brisk walk, the bar on the left and the booths on the right, the pool
 	# table at the back just off the path.
-	{ at: cut_at + 13.0, eye: in_room(9.0, 0.3), yaw: -1.8, pitch: -0.08 },
-	{ at: cut_at + 19.0, eye: in_room(17.0, 0.7), yaw: -1.55, pitch: -0.07 },
+	{ at: cut_at + stared + 4.8, eye: in_room(9.0, 0.3), yaw: -1.8, pitch: -0.08 },
+	{ at: cut_at + stared + 10.8, eye: in_room(17.0, 0.7), yaw: -1.55, pitch: -0.07 },
 	# Bearing left to the bar and the barkeep: a slow, even turn over the
 	# last 13 seconds, the walk easing as it comes round, so the eye swings
 	# onto the barkeep gently and comes to rest facing her.
-	{ at: cut_at + 23.5, eye: in_room(22.2, 1.3), yaw: -1.05, pitch: -0.075 },
-	{ at: cut_at + 27.5, eye: in_room(24.9, 2.9), yaw: -0.5, pitch: -0.08 },
-	{ at: cut_at + at_bar, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
+	{ at: cut_at + stared + 15.3, eye: in_room(22.2, 1.3), yaw: -1.05, pitch: -0.075 },
+	{ at: cut_at + stared + 19.3, eye: in_room(24.9, 2.9), yaw: -0.5, pitch: -0.08 },
+	{ at: cut_at + Walk.at_bar, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
 	# The beer set down, the walker leaves it and turns slowly away from the
 	# bar toward the back of the hall, then crosses the floor behind the
 	# tables to the red curtain in the booths' wall, near the back, and
@@ -308,9 +316,10 @@ keys = [
 	{ at: cut_at + at_ring, eye: ringside, yaw: -3.245, pitch: -0.02 },
 ]
 
-## When the walker comes to rest at the bar, in seconds after the cut.
-at_bar : F32
-at_bar = 32.0
+## When the late model's stare is over and the view has let go of it, in
+## seconds after the cut: the walker sets off down the hall from here.
+stared : F32
+stared = MenacingRobot.starts + MenacingRobot.lasts
 
 ## When the walker comes to rest at the ring in the back room, in seconds
 ## after the cut, and where: in front of its near side, facing it.
@@ -452,7 +461,7 @@ expect near(Walk.camera(Walk.ride_end(Bool.True) - 1.0, Bool.True).eye, ringside
 
 # The walker stands still at the bar from coming to rest until leaving.
 expect {
-	a = Walk.road_length + Walk.pace * (stop_time + cut_at + at_bar)
+	a = Walk.road_length + Walk.pace * (stop_time + cut_at + Walk.at_bar)
 	b = Walk.road_length + Walk.pace * (stop_time + cut_at + Walk.leaves_bar)
 	near(Walk.camera(a, Bool.True).eye, in_room(26.0, 4.4), 0.001) and near(Walk.camera((a + b) / 2.0, Bool.True).eye, in_room(26.0, 4.4), 0.001)
 }
@@ -480,7 +489,7 @@ expect {
 # From the doorway the walk goes straight to the bar, never back past it
 # toward the pool table, whose near end stands 30.4 m in.
 expect {
-	steps = List.repeat({}, 400).map_with_index(|_, i| Walk.through_doors + Walk.pace * at_bar * i.to_f32() / 400.0)
+	steps = List.repeat({}, 400).map_with_index(|_, i| Walk.through_doors + Walk.pace * Walk.at_bar * i.to_f32() / 400.0)
 	steps.all(|w| Walk.camera(w, Bool.True).eye.x > Tavern.front.x - 27.0)
 }
 

@@ -49,6 +49,15 @@ Room := [].{
 		material: { ..Material.default, properties: [Unlit(Bool.True)] },
 	}
 
+	## The yaw (toward its left) and pitch (down) that turn a head whose neck
+	## top is at `neck`, in a figure turned by `frame`, to look at `eye`.
+	gaze : Vocabulary.Vec3, { neck : Vocabulary.Vec3, frame : Quat.Quat } -> { yaw : F32, pitch : F32 }
+	gaze = |eye, { neck, frame }| {
+		toward = Quat.rotate(Vec3.sub(eye, neck), Quat.conjugate(frame))
+		level = (toward.x * toward.x + toward.z * toward.z).sqrt()
+		{ yaw: F32.max(-1.9, F32.min(1.9, F32.atan2({ x: toward.z, y: toward.x }))), pitch: 0.0 - F32.atan2({ x: level, y: toward.y }) }
+	}
+
 	no_shadow : Vocabulary.Draw -> Vocabulary.Draw
 	no_shadow = |draw| { ..draw, casts_shadow: Bool.False }
 

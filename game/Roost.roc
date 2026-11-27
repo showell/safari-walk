@@ -1,6 +1,8 @@
 import BeerGlassArt
 import Daylight
+import GunmetalRobotArt
 import Kangaroo
+import MenacingRobot
 import Patron
 import Room
 import Tavern
@@ -88,10 +90,10 @@ Roost := [].{
 	landing = { spot: beer_spot, at: serve_starts + sets_down }
 
 	## When the barkeep starts to serve, in seconds after the cut: as the
-	## walker comes round to the bar (Walk.roc's path stops there 32 s after
-	## the cut), so the beer is set down a second after the walker stops.
+	## walker comes round to the bar (Walk.at_bar), so the beer is set down a
+	## second after the walker stops.
 	serve_starts : F32
-	serve_starts = 30.5
+	serve_starts = Walk.at_bar - 1.5
 
 	## The bar lamp's light from above, the one that casts shadows, brought in
 	## by `share` (Roost.indoors) as the walker comes through the doors; it
@@ -125,7 +127,7 @@ Roost := [].{
 			},
 		)
 		robot = [
-			Room.cigarette_smoke({ id: smoke_first_id + 9, tip: Vec3.add(smoking_robot_seat, Quat.rotate(Vec3.scale(robot_cigarette, smoking_robot_size), smoking_robot_frame)), seed: 307, smoke, clock }),
+			Room.cigarette_smoke({ id: smoke_first_id + 9, tip: Vec3.add(smoking_robot_seat, Quat.rotate(Vec3.scale(GunmetalRobotArt.cigarette, smoking_robot_size), smoking_robot_frame)), seed: 307, smoke, clock }),
 			Room.breath({ id: puff_first_id + 9, mouth: Vec3.add(smoking_robot_seat, Quat.rotate(Vec3.scale(robot_mouth, smoking_robot_size), smoking_robot_frame)), toward: { x: 0.0, y: 0.0, z: 1.0 }, seed: 311, puff, clock, rate: Room.puff_rate(seconds + robot_breath) }),
 		]
 		List.join(List.append(people, robot))
@@ -135,66 +137,11 @@ Roost := [].{
 	point_lights : U64
 	point_lights = lights.len() + spot_lamps.len()
 
-	## The late model's look at the walker, `since_cut` seconds after the
-	## cut to the porch: as the walker comes through the doors, before
-	## anything else in the room moves, its head turns from the cards to stare
-	## straight at the walker's `eye` (0.5 s), holds that distrustful look
-	## (1 s), then turns back to the cards (0.7 s), each turn eased at both ends so it
-	## reads as deliberate. `share` is how far into the look it is, from 0 at
-	## the cards to 1 on the walker; `yaw` and `pitch` turn and tilt the head
-	## in the robot's own frame (pitch down is positive), and its eyes
-	## brighten with the share.
-	late_look : Vocabulary.Vec3, F32 -> { share : F32, yaw : F32, pitch : F32 }
-	late_look = |eye, since_cut| {
-		t = since_cut - look_starts
-		share =
-			if (t <= 0.0) 0.0
-			else if (t < 0.5) Room.ease(t / 0.5)
-			else if (t < 1.5) 1.0
-			else if (t < 2.2) 1.0 - Room.ease((t - 1.5) / 0.7)
-			else 0.0
-		neck = Vec3.add(late_seat, Quat.rotate(Vec3.scale(late_neck, late_size), late_frame))
-		toward = Quat.rotate(Vec3.sub(eye, neck), Quat.conjugate(late_frame))
-		level = (toward.x * toward.x + toward.z * toward.z).sqrt()
-		stare_yaw = F32.max(-1.9, F32.min(1.9, F32.atan2({ x: toward.z, y: toward.x })))
-		stare_pitch = 0.0 - F32.atan2({ x: level, y: toward.y })
-		{ share, yaw: share * stare_yaw, pitch: cards_pitch + share * (stare_pitch - cards_pitch) }
-	}
-
-	## When the late model's look begins, in seconds after the cut to the
-	## porch: the walker is just through the doors (Walk.roc's path passes
-	## the doorway about 3 s after the cut).
-	look_starts : F32
-	look_starts = 3.6
-
-	## How far the view has drawn in on the late model, from 0 to 1,
-	## `since_cut` seconds after the cut: as its stare begins, the focus
-	## tightens very gently over 1.5 s, holds through the stare and a beat
-	## past it, once the robot has turned back to ignore the walker, then
-	## relaxes over 2 s. main.roc narrows the eye's field toward it and
-	## Daylight.environment thickens the smoke beyond it.
-	focus : F32 -> F32
-	focus = |since_cut| {
-		t = since_cut - look_starts
-		if (t <= 0.0) 0.0
-		else if (t < 1.5) Room.ease(t / 1.5)
-		else if (t < 2.6) 1.0
-		else if (t < 4.6) 1.0 - Room.ease((t - 2.6) / 2.0)
-		else 0.0
-	}
-
-	## The eye drawn in on the late model by `share` (Roost.focus): turned
-	## part way toward its head and its field narrowed a fifth, a slow, slight
-	## push-in.
-	focused : Vocabulary.Camera, F32 -> Vocabulary.Camera
-	focused = |camera, share|
-		if (share <= 0.0) camera
-		else {
-			ahead = Vec3.sub(camera.target, camera.eye)
-			toward = Vec3.normalize(Vec3.sub(Roost.focus_on, camera.eye))
-			look = Vec3.normalize(Vec3.lerp(Vec3.normalize(ahead), toward, 0.6 * share))
-			{ ..camera, target: Vec3.add(camera.eye, Vec3.scale(look, Vec3.length(ahead))), fov_y: camera.fov_y * (1.0 - 0.2 * share) }
-		}
+	## The late model's look at the walker's `eye`, `since_cut` seconds after
+	## the cut to the porch: the turn, the menacing stare, the verdict that
+	## he is harmless and the turn back to the cards (MenacingRobot.look).
+	late_look : Vocabulary.Vec3, F32 -> MenacingRobot.Look
+	late_look = |eye, since_cut| MenacingRobot.look({ eye, since_cut, neck: Vec3.add(late_seat, Quat.rotate(Vec3.scale(late_neck, late_size), late_frame)), frame: late_frame, rest_pitch: cards_pitch })
 
 	## What the focus draws in on: the late model's head, as it sits.
 	focus_on : Vocabulary.Vec3
@@ -613,7 +560,7 @@ domed_seat = Vec3.add(card_table, Vec3.scale(late_side, -0.85))
 ## The cast: Rivet at the bar, the four card players, the prospector, the
 ## zebra, the stranger and the two pool players. (The barkeep is
 ## Kangaroo.roc's.)
-cast : { share : F32, yaw : F32, pitch : F32 }, Vocabulary.Vec3 -> List(Vocabulary.Draw)
+cast : MenacingRobot.Look, Vocabulary.Vec3 -> List(Vocabulary.Draw)
 cast = |look, eye| {
 	List.join([rivet, late_model(look), tall_robot(tall_seat), squat_robot(squat_seat), domed_robot(domed_seat), prospector, Patron.zebra(drinker(eye)), mug, stranger, pool_players])
 }
@@ -632,7 +579,7 @@ late_frame : Quat.Quat
 late_frame = Room.facing_turn(facing_table(late_seat))
 
 late_neck : Vocabulary.Vec3
-late_neck = { x: 0.0, y: 1.31, z: -0.03 }
+late_neck = GunmetalRobotArt.neck
 
 cards_pitch : F32
 cards_pitch = 0.3
@@ -643,18 +590,19 @@ cards_pitch = 0.3
 ## dark gunmetal: a capsule of a torso on a rounded pelvis, heavy rounded
 ## shoulders, cylinders for the upper and lower arms and legs, ball joints
 ## at the elbows and knees, forearms on the table, and a head on a neck with
-## a dark visor and two narrow cold eyes slanted into a scowl. The head is
-## built round the top of its neck and turned and tilted by `look`
-## (Roost.late_look), its eyes brighter as it stares.
-late_model : { share : F32, yaw : F32, pitch : F32 } -> List(Vocabulary.Draw)
-late_model = |look| gunmetal_robot({ seat: late_seat, frame: late_frame, size: late_size, look, arms: OnTable })
+## a dark visor and two narrow red eyes slanted into a scowl
+## (GunmetalRobotArt). The head is built round the top of its neck and
+## turned, tipped and rolled by `look` (Roost.late_look), its eyes
+## narrowing and brightening as it glares.
+late_model : MenacingRobot.Look -> List(Vocabulary.Draw)
+late_model = |look| GunmetalRobotArt.draws({ seat: late_seat, frame: late_frame, size: late_size, look, arms: OnTable })
 
 ## A second of the late model's make, nine tenths its size, on a bar stool
 ## near the bar's far end, its back to the walk down the hall, under a bar
 ## lamp. It smokes: one forearm on the counter, the other hand up by its
 ## visor with a cigarette whose smoke rises as the smokers' does.
 smoking_robot : List(Vocabulary.Draw)
-smoking_robot = gunmetal_robot({ seat: smoking_robot_seat, frame: smoking_robot_frame, size: smoking_robot_size, look: { share: 0.0, yaw: -0.25, pitch: 0.1 }, arms: Smoking })
+smoking_robot = GunmetalRobotArt.draws({ seat: smoking_robot_seat, frame: smoking_robot_frame, size: smoking_robot_size, look: MenacingRobot.resting({ yaw: -0.25, pitch: 0.1 }), arms: Smoking })
 
 smoking_robot_seat : Vocabulary.Vec3
 smoking_robot_seat = Room.at(22.0, Room.floor, 5.85)
@@ -664,73 +612,6 @@ smoking_robot_frame = Room.facing_turn({ x: 0.0, y: 0.0, z: 1.0 })
 
 smoking_robot_size : F32
 smoking_robot_size = 0.9 * late_size
-
-## Where the smoking robot's cigarette glows, in its frame before it is
-## grown: in the raised hand, in front of its visor.
-robot_cigarette : Vocabulary.Vec3
-robot_cigarette = { x: 0.06, y: 1.42, z: 0.26 }
-
-## The late model's make: built in its own frame, grown `size` times, set
-## on `seat` and turned by `frame`; its head turned and tilted by `look`, its
-## eyes brighter by `look.share`; its forearms on a card table, or one on
-## the bar's counter and the other hand up with a cigarette.
-gunmetal_robot : { seat : Vocabulary.Vec3, frame : Quat.Quat, size : F32, look : { share : F32, yaw : F32, pitch : F32 }, arms : [OnTable, Smoking] } -> List(Vocabulary.Draw)
-gunmetal_robot = |{ seat, frame, size, look, arms }| {
-	gunmetal = { r: 0.2, g: 0.21, b: 0.24 }
-	joint = { r: 0.05, g: 0.05, b: 0.06 }
-	sleek = { ..Material.default, properties: [Metallic(0.9), Roughness(0.24)] }
-	satin = { ..Material.default, properties: [Metallic(0.6), Roughness(0.45)] }
-	# The joints, the hands, the feet and the visor are too small to cast a
-	# shadow worth its triangles.
-	ball = |pos, across| Room.no_shadow({ ..Room.piece(Sphere, pos, { x: across, y: across, z: across }, Quat.identity, joint), material: satin })
-	limb = |a, b, width| { ..Room.rod(Cylinder, a, b, width, gunmetal), material: sleek }
-	shoulder = |side| { x: 0.25 * side, y: 1.13, z: -0.03 }
-	elbow = |side| match arms {
-		OnTable => { x: 0.3 * side, y: 0.78, z: 0.12 }
-		Smoking => if (side > 0.0) { x: 0.3, y: 0.92, z: 0.2 } else { x: -0.3, y: 0.82, z: 0.18 }
-	}
-	wrist = |side| match arms {
-		OnTable => { x: 0.14 * side, y: 0.58, z: 0.47 }
-		Smoking => if (side > 0.0) Vec3.add(robot_cigarette, { x: 0.02, y: -0.06, z: -0.1 }) else { x: -0.14, y: 0.88, z: 0.48 }
-	}
-	hip = |side| { x: 0.11 * side, y: 0.6, z: 0.0 }
-	knee = |side| { x: 0.13 * side, y: 0.6, z: 0.4 }
-	ankle = |side| { x: 0.13 * side, y: 0.08, z: 0.43 }
-	arm = |side| [
-		{ ..Room.piece(Sphere, shoulder(side), { x: 0.17, y: 0.15, z: 0.17 }, Quat.identity, gunmetal), material: sleek },
-		limb(shoulder(side), elbow(side), 0.09),
-		ball(elbow(side), 0.1),
-		limb(elbow(side), wrist(side), 0.08),
-		Room.no_shadow({ ..Room.piece(Sphere, Vec3.add(wrist(side), { x: -0.02 * side, y: -0.01, z: 0.05 }), { x: 0.08, y: 0.06, z: 0.11 }, Quat.identity, gunmetal), material: sleek }),
-	]
-	leg = |side| [
-		limb(hip(side), knee(side), 0.12),
-		ball(knee(side), 0.12),
-		limb(knee(side), ankle(side), 0.095),
-		Room.no_shadow({ ..Room.piece(Sphere, Vec3.add(ankle(side), { x: 0.0, y: -0.04, z: 0.06 }), { x: 0.11, y: 0.06, z: 0.21 }, Quat.identity, gunmetal), material: sleek }),
-	]
-	body = [
-		{ ..Room.piece(Sphere, { x: 0.0, y: 0.64, z: -0.02 }, { x: 0.38, y: 0.18, z: 0.28 }, Quat.identity, gunmetal), material: sleek },
-		{ ..Room.piece(Cylinder, { x: 0.0, y: 0.92, z: -0.03 }, { x: 0.4, y: 0.42, z: 0.26 }, Quat.identity, gunmetal), material: sleek },
-		{ ..Room.piece(Sphere, { x: 0.0, y: 1.13, z: -0.03 }, { x: 0.46, y: 0.18, z: 0.26 }, Quat.identity, gunmetal), material: sleek },
-		{ ..Room.piece(Cylinder, { x: 0.0, y: 1.25, z: -0.03 }, { x: 0.08, y: 0.14, z: 0.08 }, Quat.identity, joint), material: satin },
-	]
-	# The head in its own frame, the top of the neck at its origin.
-	eye_glow = Room.scale({ r: 1.7, g: 2.1, b: 3.0 }, 1.0 + 2.5 * look.share)
-	head = [
-		{ ..Room.piece(Sphere, { x: 0.0, y: 0.14, z: 0.0 }, { x: 0.2, y: 0.25, z: 0.22 }, Quat.identity, gunmetal), material: sleek },
-		Room.no_shadow({ ..Room.piece(Sphere, { x: 0.0, y: 0.16, z: 0.045 }, { x: 0.18, y: 0.075, z: 0.16 }, Quat.identity, { r: 0.01, g: 0.01, b: 0.012 }), material: glossy }),
-		Room.lamp_glow(Cube, { x: 0.042, y: 0.163, z: 0.118 }, { x: 0.052, y: 0.014, z: 0.01 }, Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, 0.22), eye_glow),
-		Room.lamp_glow(Cube, { x: -0.042, y: 0.163, z: 0.118 }, { x: 0.052, y: 0.014, z: 0.01 }, Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, -0.22), eye_glow),
-	]
-	tilt = Quat.mul(Quat.from_yaw(look.yaw), Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, look.pitch))
-	turned = Room.placed(late_neck, tilt, head)
-	cigarette = match arms {
-		OnTable => []
-		Smoking => [Room.lamp_glow(Sphere, robot_cigarette, { x: 0.02, y: 0.02, z: 0.02 }, Quat.identity, { r: 6.0, g: 1.4, b: 0.25 })]
-	}
-	Room.placed(seat, frame, Room.grown(size, List.join([body, arm(1.0), arm(-1.0), leg(1.0), leg(-1.0), turned, cigarette])))
-}
 
 ## A tall, thin robot: a slab of a body, a small head with a cyan visor, and
 ## an antenna with a red tip.
@@ -1112,15 +993,15 @@ expect {
 # model looks at its cards.
 expect {
 	eye = Room.at(1.3, 1.96, 0.4)
-	before = Roost.late_look(eye, Roost.look_starts - 1.0)
-	after = Roost.late_look(eye, Roost.look_starts + 2.3)
+	before = Roost.late_look(eye, MenacingRobot.starts - 1.0)
+	after = Roost.late_look(eye, MenacingRobot.turned_back + 0.1)
 	before.share == 0.0 and before.yaw == 0.0 and after.share == 0.0 and after.pitch == cards_pitch
 }
 
 # At the height of the look its head turns well round toward the doors, to
 # its left, and lifts to the walker's eye.
 expect {
-	look = Roost.late_look(Room.at(1.3, 1.96, 0.4), Roost.look_starts + 1.0)
+	look = Roost.late_look(Room.at(1.3, 1.96, 0.4), MenacingRobot.starts + 1.0)
 	look.share == 1.0 and look.yaw > 1.0 and look.yaw < 1.7 and look.pitch < 0.1
 }
 
@@ -1128,16 +1009,12 @@ expect {
 # front points back at the eye.
 expect {
 	eye = Room.at(1.3, 1.96, 0.4)
-	look = Roost.late_look(eye, Roost.look_starts + 1.0)
+	look = Roost.late_look(eye, MenacingRobot.starts + 1.0)
 	turn = Quat.mul(late_frame, Quat.mul(Quat.from_yaw(look.yaw), Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, look.pitch)))
 	front = Quat.rotate({ x: 0.0, y: 0.0, z: 1.0 }, turn)
 	neck = Vec3.add(late_seat, Quat.rotate(Vec3.scale(late_neck, late_size), late_frame))
 	Vec3.dot(front, Vec3.normalize(Vec3.sub(eye, neck))) > 0.99
 }
-
-# The focus is off before the stare, full through it, still full as the
-# robot turns back, and off again a few seconds after.
-expect Roost.focus(Roost.look_starts - 0.1) == 0.0 and Roost.focus(Roost.look_starts + 1.5) == 1.0 and Roost.focus(Roost.look_starts + 2.3) == 1.0 and Roost.focus(Roost.look_starts + 5.0) == 0.0
 
 # Two smoke sources a smoker, the trickle and the breath, each about head
 # height, and all held still while the walk is paused.

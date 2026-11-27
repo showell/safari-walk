@@ -57,6 +57,11 @@
 --   probe=drink, with `query=start=591` (a moment before the beer lands at
 --     the bar) and `until=` metres, saves every frame it draws through the
 --     walker's drink (scripts/capture/drink.js);
+--   probe=stare, with a `start=` query just short of the late model's
+--     stare (start=402), saves `frames=` frames in a row with a 6 by 4 grid
+--     of each one's brightness, or with `pause=1` one still moment, so a
+--     glow or haze that floods the hall behind the robot shows
+--     (scripts/capture/stare.js);
 --   probe=closeup, with a `start=` query and `crop=X,Y,W,H` (a part of the
 --     960 by 600 picture), pauses and saves the frame and that part enlarged
 --     four times, for a close look at a small figure

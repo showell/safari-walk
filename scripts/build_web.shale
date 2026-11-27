@@ -35,6 +35,15 @@ for name in {"slow_from", "slow_low", "slow_high", "slow_to", "slow_low_share"} 
     fail("build_web: the slow stretch's `" .. name .. "` differs between game/Camp.roc and the page's WALK_SLOW")
   end
 end
+-- Story modules stay short and delegate: each is held to its line cap,
+-- tests and blank lines counted.
+for cap in {{story = "game/MenacingRobot.roc", most = 80}} do
+  local story = cap.story
+  local most = cap.most
+  local n = count_lines(story)
+  if n > most then fail("build_web: " .. story .. " is " .. n .. " lines, past its cap of " .. most) end
+  print("story " .. story .. ": " .. n .. " of " .. most .. " lines")
+end
 local shdc = real("build:cache") .. "/rocco/shader-tools/11d0cf678105d614d675e6d9bd2aaf3eeff12f8c/sokol-shdc"
 local r = run({"python3", "rocco-engine/scripts/rocco_web.py", "game", "--out", "build/web", "--roc", real(roc)},
   {env = {ROCCO_SHDC = shdc}, timeout_ms = 300000, tail = 30, nice = 19, want = "rocco-build: Rocco's own web packager"})

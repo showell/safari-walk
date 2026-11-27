@@ -13,6 +13,8 @@ import Kangaroo
 import Lattice
 import Pond
 import Roadside
+import MenacingRobot
+import PushIn
 import Roost
 import Switches
 import Tavern
@@ -159,10 +161,10 @@ view = |model| {
 	along = Walk.along(model.walked)
 	moment = Daylight.moment_at(Walk.fraction(along))
 	since_cut = Walk.since_cut(model.walked)
-	# Inside, the late model's stare draws the view in on it (Roost.focus).
-	focus = if (interior) Roost.focus(since_cut) else 0.0
+	# Inside, the late model's stare draws the view in on it (MenacingRobot.focus).
+	focus = if (interior) MenacingRobot.focus(since_cut) else 0.0
 	# At the bar, the walker drinks his beer, seen from his eyes (Drink).
-	walk_camera = Roost.focused(Walk.camera(model.walked, interior), focus)
+	walk_camera = PushIn.focused(Walk.camera(model.walked, interior), { share: focus, on: Roost.focus_on })
 	camera = if (interior) Drink.view(walk_camera, { since_cut, landing: Roost.landing }) else walk_camera
 	indoors = if (interior) Roost.indoors(camera.eye) else 0.0
 	# Through the curtain, the back room's thicker smoke comes in, and the

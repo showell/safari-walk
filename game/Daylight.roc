@@ -73,9 +73,12 @@ Daylight := [].{
 	## walker comes through the curtain (BackRoom.inside), thickens it to the
 	## back room's: the same dark smoke from 2.5 m off, so the crowd across
 	## the ring is a little veiled and the far walls sink into it. `focus` draws the smoke in round what the view is focused on,
-	## `distance` metres off (Roost.focus): by its `share` the fog starts a
+	## `distance` metres off (MenacingRobot.focus): by its `share` the fog starts a
 	## metre past it and thickens quickly behind, so it stands clear and what
 	## lies beyond sinks into the smoke, as a shallow focus would leave it.
+	## That smoke darkens as it thickens (`focus_dim`): the hall's own smoke
+	## colour, laid at 95% over the dim room, drew lighter than the room
+	## behind it and washed the hall out in a bright brown haze.
 	environment : Moment, Assets.Ids, { shown : F32, bloom : Bool, skyblend : Bool, indoors : F32, back_room : F32, focus : { share : F32, distance : F32 } } -> Vocabulary.Environment
 	environment = |moment, ids, { shown, bloom, skyblend, indoors, back_room, focus }| {
 		afternoon_haze = { r: 0.50, g: 0.58, b: 0.70 }
@@ -92,6 +95,7 @@ Daylight := [].{
 		}
 		smoke = {
 			..room_smoke,
+			color: scale_colour(room_smoke.color, mix(1.0, focus_dim, focus.share)),
 			start: mix(room_smoke.start, focus.distance + 1.0, focus.share),
 			end: mix(room_smoke.end, focus.distance + 5.0, focus.share),
 			amount: mix(room_smoke.amount, 0.95, focus.share),
@@ -145,6 +149,12 @@ Daylight := [].{
 
 sun_disc_id : U64
 sun_disc_id = 9
+
+## How dark the smoke behind the focus is against the room's own, at full
+## focus: dark enough that the hall behind the robot sinks a little darker
+## than it was, never lighter.
+focus_dim : F32
+focus_dim = 0.25
 
 ## A share of the dusk sky too small to see: a 256th.
 least_blend : F32
