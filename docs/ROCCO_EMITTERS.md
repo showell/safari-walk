@@ -88,6 +88,6 @@ How to read it:
 - **The pure-function style suits particles.** There's no particle state in the game at all, so there's nothing to keep in sync, save or reset. A pause is one field.
 - **Testing is ordinary Roc.** When we split the module into its two halves, we checked it by comparing the new `emitters` with the old at 3,400 moments along the walk, value for value with `==`, in a plain `expect`. No renderer was needed.
 
-One honest note: five of the fields used here (`acceleration`, `spawn_radius`, `swirl`, `outward` and `time_scale`) come from Steve's fork of Rocco, [showell/rocco-engine](https://github.com/showell/rocco-engine), which added them for outdoor effects like this one. The rest is Rocco as Braeden wrote it.
+One honest note: five of the fields used here (`acceleration`, `spawn_radius`, `swirl`, `outward` and `time_scale`) come from Steve's fork of Rocco, [showell/rocco-engine](https://github.com/showell/rocco-engine), which added them for outdoor effects like this one; the rest is Rocco as Braeden wrote it. Steve likes to hold his own forks of projects sometimes while sending work upstream. That workflow works for him because of agent assistance; it may not work for you.
 
 *This writeup and the code were written by Claude, an AI coding agent, under Steve Howell's direction.*
