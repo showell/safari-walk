@@ -69,7 +69,7 @@ brisk : F32
 brisk = 1.25
 
 wary : F32
-wary = 1.0
+wary = 0.9
 
 eager : F32
 eager = 1.9
@@ -84,10 +84,10 @@ wary_for : F32
 wary_for = 1.6
 
 quicken_for : F32
-quicken_for = 0.7
+quicken_for = 0.6
 
 eager_for : F32
-eager_for = 0.4
+eager_for = 0.8
 
 pull_up_for : F32
 pull_up_for = Barkoo.sets_down - quicken_for - eager_for

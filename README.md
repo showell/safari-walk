@@ -495,13 +495,13 @@ his eyes lead the bend, turning left toward the bar slowly (under 9
 degrees a second), and the pool table at the back stays off the path.
 **The barkoo** (`game/Barkoo.roc`) heard him come in: from the first frame
 she shows she is turned toward him, watching him come down the hall. He
-slows a little as he bears left looking for her (to 1.2 m/s); as his eye
-settles on hers (`Walk.eye_contact`, 23.3 s after the doorway, 19.4 real
+slows a little as he bears left looking for her (to 1.1 m/s); as his eye
+settles on hers (`Walk.eye_contact`, 23.2 s after the doorway, 19.3 real
 seconds) she turns away to the back bar, closes her paws on a glass there,
 turns back with it, leans over the counter and sets it down in front of
-him, while he quickens, eager and thirsty, to a stride nearly twice the
-pace (2.3 m/s within a second), crosses the last 3.4 m at her and pulls up
-at the bar just as the beer lands, 25.9 s after the doorway (21.6 real
+him, while he quickens, eager and thirsty, to a stride twice that pace
+(2.3 m/s within half a second), crosses the last 3.5 m at her and pulls up
+at the bar just as the beer lands, 25.8 s after the doorway (21.5 real
 seconds); then she
 lets go and straightens up, and he goes straight into the drink with no
 wait. The O key starts the walk a second before the eyes meet, so the
@@ -644,14 +644,14 @@ shuttered windows. Once the barkeep has set the beer down, the walker
 stands at the bar a few seconds more, then turns slowly away (never faster
 than 17 degrees a second) and crosses the floor behind the tables to a red
 velvet curtain in the booths' wall near the back, by the jukebox
-(`Walk.curtain_open`: it parts as the walker comes up, 48.3 s after the
+(`Walk.curtain_open`: it parts as the walker comes up, 48.2 s after the
 cut, and falls closed behind). The table that stood in the way moved
 toward the jukebox. Through the curtain, the back room: darker, smokier,
 and shadier than the hall. A low boxing ring stands in its middle under one
 square lamp on chains, its underside a glowing panel: a platform with a dark
 skirt, a pale canvas, four posts padded red, white, blue and white, and three
 ropes a side, red over white over blue. The walker comes to rest 4.6 m from
-its near side, 57.8 s after the cut, and watches 14 s before the fade. In the
+its near side, 57.7 s after the cut, and watches 14 s before the fade. In the
 ring two kangaroo bucks spar (`game/BoxingKangaroos.roc`, each drawn by `Kangaroo.boxer`): the road's red kangaroo in
 red gloves and trunks, and an eastern grey (the same build, its coat tinted
 grey) in blue. They stand tall on their tails, gloves up before their chins,
