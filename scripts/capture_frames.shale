@@ -42,23 +42,23 @@
 --     the room from there, then walks 15 s and posts the interior line, the
 --     room's draws a frame (scripts/capture/cardtable.js);
 --   probe=poollamp, with a `start=` query before the walk down the hall
---     (start=470), reads 24 frames in a row and sums the light at the foot
+--     (start=490), reads 24 frames in a row and sums the light at the foot
 --     of the pool table's long lamp in each, tracking its green shade, so a
 --     lamp that comes and goes from frame to frame shows as a jump
 --     (scripts/capture/poollamp.js);
 --   probe=snout, with a `start=` query as the walker comes down the bar
---     (start=545), reads 24 frames in a row and sums the hot light round the
+--     (start=549), reads 24 frames in a row and sums the hot light round the
 --     barkeep's head in each, with maps of the hot pixels, so a glint off
 --     her snout or a halo behind her shows (scripts/capture/snout.js);
 --   probe=backroom, with a `start=` query in the back room's stretch
---     (start=722 through the curtain, start=777 at the ring), pauses and saves
+--     (start=726 through the curtain, start=781 at the ring), pauses and saves
 --     a frame, then reads 32 frames in a row and measures a 4 by 3 grid's
 --     brightness in each, with each region's jump (scripts/capture/backroom.js);
---   probe=drink, with `query=start=591` (a moment before the beer lands at
+--   probe=drink, with `query=start=595` (a moment before the beer lands at
 --     the bar) and `until=` metres, saves every frame it draws through the
 --     walker's drink (scripts/capture/drink.js);
 --   probe=stare, with a `start=` query just short of the late model's
---     stare (start=402), saves `frames=` frames in a row with a 6 by 4 grid
+--     stare (start=422), saves `frames=` frames in a row with a 6 by 4 grid
 --     of each one's brightness, or with `pause=1` one still moment, so a
 --     glow or haze that floods the hall behind the robot shows
 --     (scripts/capture/stare.js);
