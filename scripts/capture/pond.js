@@ -23,7 +23,7 @@
 	}
 	window.addEventListener("walk:shown", async function () {
 		await wait(1500);
-		press("Digit5", "5");
+		press("KeyZ", "z");
 		press("KeyF", "f");
 		await wait(2000);
 		await shot("shared-a");

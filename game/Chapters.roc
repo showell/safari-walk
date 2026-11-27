@@ -4,10 +4,11 @@ import Walk
 ## The walk's chapters, which the keys B, Z, K, D, W, A, R, O and P jump to and
 ## the page's chapter key names. Each starts at a place on the walk's line, in
 ## metres walked (Walk.roc), so its time is those metres over the pace and
-## the tempo, 7.68 m a second: Begin at 0 s, Zebra and ducks at 4.7 s,
-## Kangaroo at 10.8 s, Dust devil at 17.6 s, Campfire at 31.3 s, Approach
-## tavern at 39.1 s,
-## Roo's Roost at 49.5 s, Order drink at 74.1 s and Prize fight at 79.8 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
+## the tempo, 7.68 m a second, but for the slow stretch by the campfire
+## (Walk.pace_share), which adds about 17 s: Begin at 0 s, Zebra and ducks
+## at 4.7 s, Kangaroo at 10.8 s, Dust devil at 17.6 s, Campfire at 31.3 s,
+## Approach tavern at 56.5 s, Roo's Roost at 66.9 s, Order drink at 91.5 s
+## and Prize fight at 97.2 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
 ## the same names, to mark the chapter the walk is in, and
 ## scripts/build_web.shale stops when the copy differs.
 Chapters := [].{

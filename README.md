@@ -16,7 +16,7 @@ paddle and the low sun glints, another zebra crosses at sunset, and three broadc
 way: a guyed mast beside the road, a self-supporting tower with microwave
 dishes farther on, and a tall mast far ahead against the sunset. Each is a
 red and white steel lattice whose aviation lamps blink and bloom at the top
-and down its legs. The viewer rides down the road at 7.68 metres a second, so one ride down the 320 m road takes about 42 seconds: the walk's own clock
+and down its legs. The viewer rides down the road at 7.68 metres a second, easing off to a quarter of that as the robots' campfire comes into view and picking up again gently past it (`Walk.pace_share`, below), so one ride down the 320 m road takes about 59 seconds: the walk's own clock
 runs 1.2 times real time (`Walk.tempo`), so the drive, the walk inside, the
 wind and the cast all run a fifth faster together, and the times given for
 the Roost below are on that clock (the late model's stare, 3.6 s after the
@@ -53,14 +53,14 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, W Campfire, A Approach tavern, R Roo's
 Roost, O Order drink, P Prize fight and C hide this, with the chapter the walk is in marked. The chapters
 start at 0, 36, 83, 135, 240, 300, 380, 569 and 613 m down the walk's line (A, R, O and P all 150 m
-with `?interior=0`): 0, 4.7, 10.8, 17.6, 31.3, 39.1, 49.5, 74.1 and 79.8 s into the ride. `game/Chapters.roc` names them; the page keeps a
-copy, which `scripts/build_web.shale` checks, and marks the last start the
+with `?interior=0`): 0, 4.7, 10.8, 17.6, 31.3, 56.5, 66.9, 91.5 and 97.2 s into the ride. `game/Chapters.roc` names them; the page keeps a
+copy, and of the campfire's slow stretch (WALK_SLOW), which
+`scripts/build_web.shale` checks, and marks the last start the
 walk has passed by its own reckoning of the walk's place (the engine's
 clock as the frames and the keys move it, as the console report places its
 long frames). The key is HTML over the canvas, not Rocco's UI, which the
 walk leaves out of the build; it takes no clicks or keys and never
-animates. 5, 6 and 7, the keys Z, K and R replaced, still jump to the same
-places.
+animates.
 
 **The paused notice.** Whenever the walk is paused, however it got there,
 "Paused. Press Space to continue." sits over the middle of the picture, and
@@ -531,7 +531,7 @@ looks back out, so the road's things (trees, grass, towers, animals, the
 pond and the tavern's sign) are left out from there, which keeps every
 frame inside within 120 draws. The console report's `interior` line gives the
 draws a frame inside against the road's, and the room's lights;
-`probe=roost` presses 7 and saves a frame every 6 s of the walk-in, named
+`probe=roost` presses R and saves a frame every 6 s of the walk-in, named
 by the metres walked, then posts that line.
 
 **The card table's late model.** Rivet and the three early-model robots at

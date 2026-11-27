@@ -19,7 +19,7 @@
 	}
 	window.addEventListener("walk:shown", async function () {
 		await wait(1500);
-		press("Digit6", "6");
+		press("KeyK", "k");
 		await wait(1500);
 		var hops = [];
 		for (var i = 0; i < 8; i++) hops.push(await shot());
