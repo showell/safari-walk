@@ -1,4 +1,5 @@
 import Room
+import ZebraHeadArt
 import linalg.Quat
 import linalg.Vec3
 import pf.Material
@@ -16,10 +17,12 @@ import pf.Vocabulary
 ## trousers to the shin, then a striped cannon and a black hoof; a shirt and
 ## a waistcoat with brass buttons and a watch chain, and a cravat; arms in
 ## shirt sleeves rolled to the elbow, striped forearms and hooves for
-## hands; a long neck banded with stripes and a dark mane; and the head, a
-## skull, a long muzzle tipped down to a dark nose, bands across both, dark
-## eyes, tall ears with dark tips, and maybe a bowler hat the ears come up
-## through and a cigar in the corner of the mouth. The stripes are thin
+## hands; a long neck banded with stripes and a short, stiff striped mane;
+## and a zebra's head (ZebraHeadArt: the broad brow, the cheeks, the long
+## face narrowing to a dark muzzle with its nostrils, the eyes, the ears
+## pale inside with dark tips, and stripes that follow it), and maybe a
+## bowler hat the ears come up through and a cigar in the corner of the
+## mouth. The stripes are thin
 ## dark rings a touch wider than the limb or the ellipsoid they ring, so
 ## they need no texture.
 ##
@@ -199,7 +202,7 @@ arm = |shoulder, elbow, wrist, chalk| {
 }
 
 ## The neck, long and banded, from the shoulders to the head, and the
-## short dark mane standing up along its back to the poll.
+## short mane standing up along its back to the poll (ZebraHeadArt.mane).
 neck : List(Vocabulary.Draw)
 neck = {
 	base = { x: 0.0, y: 1.42, z: -0.02 }
@@ -211,45 +214,20 @@ neck = {
 	List.join([
 		[
 			fur(oval(centre, axis, size, coat)),
-			small(fur(Room.piece(Cube, Vec3.scale(Vec3.add(mane_from, mane_to), 0.5), { x: 0.035, y: Vec3.length(Vec3.sub(mane_to, mane_from)), z: 0.07 }, Quat.between(up, Vec3.normalize(Vec3.sub(mane_to, mane_from))), stripe))),
 		],
+		ZebraHeadArt.mane({ from: mane_from, to: mane_to }),
 		bands(centre, axis, size, [-0.55, -0.2, 0.15, 0.5], 0.035),
 	])
 }
 
 ## The zebra's head in its own frame, the top of the neck at its origin, +z
-## where it looks: the skull, the long muzzle tipped 45 degrees down to a
-## dark nose, bands across both, the eyes, the ears, and the hat and the
-## cigar if it wears and smokes them.
+## where it looks (ZebraHeadArt), and the hat and the cigar if it wears and
+## smokes them.
 zebra_head : Patron.Zebra -> List(Vocabulary.Draw)
 zebra_head = |z| {
-	skull_at = { x: 0.0, y: 0.08, z: 0.0 }
-	skull = { x: 0.22, y: 0.24, z: 0.26 }
-	muzzle_at = { x: 0.0, y: -0.08, z: 0.14 }
-	muzzle_axis = { x: 0.0, y: -1.0, z: 1.0 }
-	muzzle = { x: 0.16, y: 0.44, z: 0.16 }
-	ear = |s| {
-		base = { x: s * 0.07, y: 0.18, z: -0.03 }
-		axis = Vec3.normalize({ x: s * 0.3, y: 1.0, z: -0.15 })
-		[
-			fur(oval(Vec3.add(base, Vec3.scale(axis, 0.09)), axis, { x: 0.08, y: 0.23, z: 0.05 }, coat)),
-			small(fur(oval(Vec3.add(base, Vec3.scale(axis, 0.17)), axis, { x: 0.052, y: 0.07, z: 0.04 }, stripe))),
-		]
-	}
-	eye = |s| { ..Room.no_shadow(Room.piece(Sphere, { x: s * 0.088, y: 0.11, z: 0.07 }, { x: 0.058, y: 0.052, z: 0.05 }, Quat.identity, eye_dark)), material: eye_material }
 	hat_tilt = Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, -0.15)
 	List.join([
-		[
-			fur(Room.piece(Sphere, skull_at, skull, Quat.identity, coat)),
-			fur(oval(muzzle_at, muzzle_axis, muzzle, coat)),
-			small(horn(oval({ x: 0.0, y: -0.225, z: 0.285 }, muzzle_axis, { x: 0.15, y: 0.1, z: 0.13 }, nose))),
-			eye(1.0),
-			eye(-1.0),
-		],
-		bands(muzzle_at, muzzle_axis, muzzle, [-0.3, 0.0, 0.28, 0.52], 0.03),
-		bands(skull_at, up, skull, [-0.6, 0.72], 0.026),
-		ear(1.0),
-		ear(-1.0),
+		ZebraHeadArt.head,
 		if (z.hat) [
 			cloth(Room.piece(Cylinder, { x: 0.0, y: 0.19, z: -0.005 }, { x: 0.32, y: 0.02, z: 0.34 }, hat_tilt, felt)),
 			cloth(Room.piece(Sphere, { x: 0.0, y: 0.205, z: -0.01 }, { x: 0.21, y: 0.21, z: 0.23 }, hat_tilt, felt)),
@@ -265,13 +243,13 @@ zebra_head = |z| {
 ## The cigar, from the corner of the mouth to its glowing tip, and the
 ## mouth, in the head's frame.
 cigar_from : Vocabulary.Vec3
-cigar_from = { x: 0.055, y: -0.2, z: 0.22 }
+cigar_from = Vec3.add(mouth_at, { x: 0.05, y: 0.01, z: -0.01 })
 
 cigar_end : Vocabulary.Vec3
-cigar_end = { x: 0.15, y: -0.23, z: 0.33 }
+cigar_end = Vec3.add(cigar_from, { x: 0.095, y: -0.03, z: 0.11 })
 
 mouth_at : Vocabulary.Vec3
-mouth_at = { x: 0.0, y: -0.25, z: 0.28 }
+mouth_at = ZebraHeadArt.mouth
 
 ## The tail, out of the back of the trousers, with its dark tuft.
 tail : List(Vocabulary.Draw)
@@ -321,8 +299,8 @@ small = Room.no_shadow
 clamp : F32, F32, F32 -> F32
 clamp = |v, low, high| F32.max(low, F32.min(high, v))
 
-## Fur and cloth take the light softly; hooves, nose, the hat's band and
-## brass a little sheen; the eyes a soft gloss, never a mirror's glint.
+## Fur and cloth take the light softly; hooves, the hat's band and
+## brass a little sheen.
 fur : Vocabulary.Draw -> Vocabulary.Draw
 fur = |draw| { ..draw, material: soft }
 
@@ -341,23 +319,14 @@ soft = { ..Material.default, properties: [Roughness(0.85)] }
 matte : Material.Override
 matte = { ..Material.default, properties: [Roughness(0.8)] }
 
-eye_material : Material.Override
-eye_material = { ..Material.default, properties: [Roughness(0.3)] }
-
 coat : Vocabulary.Rgb
-coat = { r: 0.8, g: 0.79, b: 0.76 }
+coat = ZebraHeadArt.coat
 
 stripe : Vocabulary.Rgb
-stripe = { r: 0.035, g: 0.033, b: 0.03 }
+stripe = ZebraHeadArt.stripe
 
 hoof : Vocabulary.Rgb
 hoof = { r: 0.05, g: 0.045, b: 0.04 }
-
-nose : Vocabulary.Rgb
-nose = { r: 0.07, g: 0.065, b: 0.06 }
-
-eye_dark : Vocabulary.Rgb
-eye_dark = { r: 0.03, g: 0.02, b: 0.015 }
 
 shirt : Vocabulary.Rgb
 shirt = { r: 0.75, g: 0.72, b: 0.64 }

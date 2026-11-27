@@ -695,9 +695,15 @@ zebra built from primitives as the kangaroo is: hind legs in dark
 trousers down to a striped cannon and a black hoof; a shirt and a
 waistcoat with brass buttons, a watch chain and a cravat; sleeves rolled
 to the elbow over striped forearms, with hooves for hands; a long banded
-neck and a dark mane; and a long face tipped down to a dark nose, banded
-across, with dark eyes, tall ears with dark tips and, for the bookie, a
-bowler the ears come up through and a cigar. The stripes are thin dark
+neck and a short, stiff mane striped light and dark; and a zebra's head
+(`game/ZebraHeadArt.roc`), hanging nose-down from the poll: a broad brow
+with the dark eyes on its sides, round cheeks over the jaw, a long face
+narrowing down the nasal bone to a soft dark muzzle with its two nostrils
+and a lower lip, tall rounded ears, pale inside, with a dark band at the
+root and dark tips, and stripes that follow it, narrow bands across the
+face closing up toward the muzzle, wider ones over the brow and bands
+curving down and back over the cheeks; and, for the bookie, a bowler the
+ears come up through and a cigar. The stripes are thin dark
 rings a touch wider than the limb they ring, so they need no texture, and
 they and the other small parts cast no shadow. The head turns toward a
 gaze point, within the neck's reach. The zebra at the bar, in red, its
@@ -728,6 +734,7 @@ story module calls on.
 | `game/Daylight.roc` | the sun's height over the walk, the lights, sky blend, fog, bloom and the sun's disc |
 | `game/Roadside.roc` | the ground and road, the conifers (repeating every 200 m of road, so a longer road costs no more draws), the grass (repeating every 100 m, out to 90 m ahead, listed nearest first), and the towers |
 | `game/Zebra.roc` | the two zebras' crossings |
+| `game/ZebraHeadArt.roc` | how the upright zebra's head looks: brow, cheeks, the long face and its dark muzzle, nostrils, eyes, ears, the striped mane, and the bands that follow its shape |
 | `game/Patron.roc` | the Roost's animal patrons, upright on two legs: the zebra at the bar and the back room's bookie, built of primitives, its head turning to a gaze point |
 | `game/Assets.roc` | the Pack and the ids `loaded` finds |
 | `game/Switches.roc` | what the URL's switches turn off |
