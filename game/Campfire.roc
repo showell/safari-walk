@@ -41,28 +41,55 @@ Campfire := [].{
 	## flickering and flaring as the stoker pokes it; the stick's `poke`, 0
 	## to 1 (CampCrew.poke); and the `clock` its particles run on (the walk's
 	## tempo, or 0 while paused).
-	State : { heat : F32, poke : F32, clock : F32 }
+	State : {
+		heat : F32,
+		poke : F32,
+		clock : F32,
+	}
 
 	## The fire at `seconds` on the walk's clock, its particles on `clock`.
 	state : { seconds : F32, clock : F32 } -> State
 	state = |{ seconds, clock }| {
 		poke = CampCrew.poke(seconds)
-		flicker = 0.12 * (7.3 * seconds).sin() + 0.08 * (13.1 * seconds + 1.3).sin() + 0.05 * (23.9 * seconds + 0.4).sin()
-		{ heat: 1.0 + flicker + 0.3 * poke, poke, clock }
+		slow = 0.12 * (7.3 * seconds).sin()
+		quick = 0.08 * (13.1 * seconds + 1.3).sin()
+		quicker = 0.05 * (23.9 * seconds + 0.4).sin()
+		flicker = slow + quick + quicker
+		{
+			heat: 1.0 + flicker + 0.3 * poke,
+			poke,
+			clock,
+		}
 	}
 
 	## The camp while it is in view of `eye` (Camp.is_in_view): the fire,
 	## the crew and the truck, dimmed by the dusk of `moment` as the trees
 	## are, none casting a shadow (the sun has set by the time the walker is
 	## near), and the fire's light.
-	nodes : { seconds : F32, moment : Daylight.Moment, eye : Vocabulary.Vec3 } -> List(Vocabulary.Node)
+	nodes : {
+		seconds : F32,
+		moment : Daylight.Moment,
+		eye : Vocabulary.Vec3,
+	} -> List(Vocabulary.Node)
 	nodes = |{ seconds, moment, eye }|
-		if (!Camp.is_in_view(eye)) []
-		else {
+		if !Camp.is_in_view(eye) {
+			[]
+		} else {
 			fire = Campfire.state({ seconds, clock: 0.0 })
 			light = Daylight.dusk_tint(moment)
-			draws = List.join([hearth_parts(fire.heat), CampCrew.figures(seconds), Room.figure(Camp.truck_at, Camp.truck_facing, WorkTruck.parts)])
-			numbered = draws.map_with_index(|draw, index| Draw({ ..draw, id: first_id + index, tint: colour_at_dusk(draw.tint, light), casts_shadow: Bool.False }))
+			draws = List.join([
+				hearth_parts(fire.heat),
+				CampCrew.figures(seconds),
+				Room.figure(Camp.truck_at, Camp.truck_facing, WorkTruck.parts),
+			])
+			numbered = draws.map_with_index(
+				|draw, index| Draw({
+					..draw,
+					id: first_id + index,
+					tint: colour_at_dusk(draw.tint, light),
+					casts_shadow: Bool.False,
+				}),
+			)
 			glow = Light.point(over_fire, Room.scale(firelight, fire.heat), light_reach)
 			List.append(numbered, Light(glow))
 		}
@@ -70,12 +97,23 @@ Campfire := [].{
 	## The fire's particle sources while the camp is in view of `eye`, at
 	## `seconds` on the walk's clock and running on `clock`; the smoke drawn
 	## with the walk's round `puff` sprite (Assets).
-	emitters : { seconds : F32, clock : F32, eye : Vocabulary.Vec3, puff : U32 } -> List(Vocabulary.Emitter)
+	emitters : {
+		seconds : F32,
+		clock : F32,
+		eye : Vocabulary.Vec3,
+		puff : U32,
+	} -> List(Vocabulary.Emitter)
 	emitters = |{ seconds, clock, eye, puff }|
-		if (!Camp.is_in_view(eye)) []
-		else {
+		if !Camp.is_in_view(eye) {
+			[]
+		} else {
 			fire = Campfire.state({ seconds, clock })
-			[flames(fire), core(fire), sparks(fire), smoke(fire, puff)]
+			[
+				flames(fire),
+				core(fire),
+				sparks(fire),
+				smoke(fire, puff),
+			]
 		}
 
 	## A warm-up source, for Warm: a few faint motes blended as the flames
@@ -83,12 +121,21 @@ Campfire := [].{
 	## pipeline before the walk, not when the fire first shows.
 	warm : Vocabulary.Vec3 -> Vocabulary.Emitter
 	warm = |eye| {
-		faint = { r: 0.05, g: 0.03, b: 0.01, a: 0.02 }
+		faint = {
+			r: 0.05,
+			g: 0.03,
+			b: 0.01,
+			a: 0.02,
+		}
 		{
 			..Emitter.default,
 			id: warm_id,
 			blend: Add,
-			position: { x: eye.x, y: 1.2, z: eye.z - 6.0 },
+			position: {
+				x: eye.x,
+				y: 1.2,
+				z: eye.z - 6.0,
+			},
 			rate: 20.0,
 			lifetime: 0.4,
 			start_size: 0.1,
@@ -107,7 +154,11 @@ first_id = 60000
 ## The fire's light: the colour of a wood fire, and how far it reaches,
 ## over the crew and the truck's side.
 firelight : Vocabulary.Rgb
-firelight = { r: 5.4, g: 2.3, b: 0.65 }
+firelight = {
+	r: 5.4,
+	g: 2.3,
+	b: 0.65,
+}
 
 light_reach : F32
 light_reach = 11.0
@@ -119,7 +170,11 @@ over_fire = { ..Camp.hearth, y: 0.9 }
 
 ## A colour as the dusk's `light` dims it, as the trees and the tavern are.
 colour_at_dusk : Vocabulary.Rgb, Vocabulary.Rgb -> Vocabulary.Rgb
-colour_at_dusk = |colour, light| { r: colour.r * light.r, g: colour.g * light.g, b: colour.b * light.b }
+colour_at_dusk = |colour, light| {
+	r: colour.r * light.r,
+	g: colour.g * light.g,
+	b: colour.b * light.b,
+}
 
 ## A fixed pseudo-random number from 0 to 1 for `seed`, so the stones keep
 ## their sizes and turns.
@@ -138,38 +193,171 @@ hash = |seed| {
 hearth_parts : F32 -> List(Vocabulary.Draw)
 hearth_parts = |heat| {
 	at = |{ x, y, z }| Vec3.add(Camp.hearth, { x, y, z })
-	soot = { r: 0.27, g: 0.26, b: 0.24 }
-	bark = { r: 0.2, g: 0.12, b: 0.06 }
+	soot = {
+		r: 0.27,
+		g: 0.26,
+		b: 0.24,
+	}
+	bark = {
+		r: 0.2,
+		g: 0.12,
+		b: 0.06,
+	}
 	rough = { ..Material.default, properties: [Roughness(0.95)] }
 	stones = List.repeat({}, 9).map_with_index(
 		|_, index| {
-			turn = 6.2831853 * index.to_f32() / 9.0
-			size = 0.8 + 0.4 * hash(index.to_f32() + 3.0)
-			spot = at({ x: 0.58 * turn.cos(), y: 0.04, z: 0.58 * turn.sin() })
-			twist = Quat.from_yaw(turn + hash(index.to_f32()))
-			Room.piece(Sphere, spot, { x: 0.24 * size, y: 0.15 * size, z: 0.2 * size }, twist, soot)
+			stone = index.to_f32()
+			turn = 6.2831853 * stone / 9.0
+			size = 0.8 + 0.4 * hash(stone + 3.0)
+			spot = at({
+				x: 0.58 * turn.cos(),
+				y: 0.04,
+				z: 0.58 * turn.sin(),
+			})
+			twist = Quat.from_yaw(turn + hash(stone))
+			Room.piece(
+				Sphere,
+				spot,
+				{
+					x: 0.24 * size,
+					y: 0.15 * size,
+					z: 0.2 * size,
+				},
+				twist,
+				soot,
+			)
 		},
 	)
 	logs = List.repeat({}, 5).map_with_index(
 		|_, index| {
 			turn = 6.2831853 * index.to_f32() / 5.0 + 0.3
-			Room.rod(Cylinder, at({ x: 0.36 * turn.cos(), y: 0.04, z: 0.36 * turn.sin() }), at({ x: 0.04 * turn.cos(), y: 0.46, z: 0.04 * turn.sin() }), 0.09, bark)
+			Room.rod(
+				Cylinder,
+				at({
+					x: 0.36 * turn.cos(),
+					y: 0.04,
+					z: 0.36 * turn.sin(),
+				}),
+				at({
+					x: 0.04 * turn.cos(),
+					y: 0.46,
+					z: 0.04 * turn.sin(),
+				}),
+				0.09,
+				bark,
+			)
 		},
 	)
 	glowing_feet = List.repeat({}, 5).map_with_index(
 		|_, index| {
 			turn = 6.2831853 * index.to_f32() / 5.0 + 0.3
-			Room.lamp_glow(Cube, at({ x: 0.3 * turn.cos(), y: 0.08, z: 0.3 * turn.sin() }), { x: 0.08, y: 0.06, z: 0.08 }, Quat.from_yaw(turn), Room.scale({ r: 2.4, g: 0.55, b: 0.06 }, heat))
+			Room.lamp_glow(
+				Cube,
+				at({
+					x: 0.3 * turn.cos(),
+					y: 0.08,
+					z: 0.3 * turn.sin(),
+				}),
+				{
+					x: 0.08,
+					y: 0.06,
+					z: 0.08,
+				},
+				Quat.from_yaw(turn),
+				Room.scale(
+					{
+						r: 2.4,
+						g: 0.55,
+						b: 0.06,
+					},
+					heat,
+				),
+			)
 		},
 	)
-	firewood = [(0.0, 0.0), (0.12, 0.08), (0.06, 0.19)].map(
-		|(across, up)| Room.rod(Cylinder, at({ x: -0.6 + across, y: 0.06 + up, z: 1.45 }), at({ x: 0.1 + across, y: 0.06 + up, z: 1.75 }), 0.11, bark),
+	firewood = [
+		(0.0, 0.0),
+		(0.12, 0.08),
+		(0.06, 0.19),
+	].map(
+		|(across, up)| Room.rod(
+			Cylinder,
+			at({
+				x: -0.6 + across,
+				y: 0.06 + up,
+				z: 1.45,
+			}),
+			at({
+				x: 0.1 + across,
+				y: 0.06 + up,
+				z: 1.75,
+			}),
+			0.11,
+			bark,
+		),
 	)
 	List.join([
 		[
-			Room.piece(Cylinder, at({ x: 0.0, y: 0.005, z: 0.0 }), { x: 4.2, y: 0.01, z: 4.2 }, Quat.identity, { r: 0.2, g: 0.16, b: 0.11 }),
-			Room.piece(Cylinder, at({ x: 0.0, y: 0.012, z: 0.0 }), { x: 1.5, y: 0.01, z: 1.5 }, Quat.identity, { r: 0.07, g: 0.065, b: 0.06 }),
-			Room.lamp_glow(Sphere, at({ x: 0.0, y: 0.03, z: 0.0 }), { x: 0.7, y: 0.08, z: 0.7 }, Quat.identity, Room.scale({ r: 1.6, g: 0.4, b: 0.05 }, heat)),
+			Room.piece(
+				Cylinder,
+				at({
+					x: 0.0,
+					y: 0.005,
+					z: 0.0,
+				}),
+				{
+					x: 4.2,
+					y: 0.01,
+					z: 4.2,
+				},
+				Quat.identity,
+				{
+					r: 0.2,
+					g: 0.16,
+					b: 0.11,
+				},
+			),
+			Room.piece(
+				Cylinder,
+				at({
+					x: 0.0,
+					y: 0.012,
+					z: 0.0,
+				}),
+				{
+					x: 1.5,
+					y: 0.01,
+					z: 1.5,
+				},
+				Quat.identity,
+				{
+					r: 0.07,
+					g: 0.065,
+					b: 0.06,
+				},
+			),
+			Room.lamp_glow(
+				Sphere,
+				at({
+					x: 0.0,
+					y: 0.03,
+					z: 0.0,
+				}),
+				{
+					x: 0.7,
+					y: 0.08,
+					z: 0.7,
+				},
+				Quat.identity,
+				Room.scale(
+					{
+						r: 1.6,
+						g: 0.4,
+						b: 0.05,
+					},
+					heat,
+				),
+			),
 		],
 		List.join([stones, logs, firewood]).map(|draw| { ..draw, material: rough }),
 		glowing_feet,
@@ -193,16 +381,45 @@ flames = |{ heat, clock, .. }| {
 	id: flames_id,
 	seed: 61,
 	blend: Add,
-	position: Vec3.add(Camp.hearth, { x: 0.0, y: 0.15, z: 0.0 }),
+	position: Vec3.add(
+		Camp.hearth,
+		{
+			x: 0.0,
+			y: 0.15,
+			z: 0.0,
+		},
+	),
 	rate: 80.0 * heat,
 	lifetime: 0.85,
 	start_size: 0.42,
 	end_size: 0.06,
-	start_colour: { r: 2.0 * heat, g: 0.8 * heat, b: 0.16, a: 0.38 },
-	end_colour: { r: 0.8, g: 0.12, b: 0.02, a: 0.0 },
-	velocity: { x: 0.0, y: 0.75, z: 0.0 },
-	velocity_spread: { x: 0.12, y: 0.25, z: 0.12 },
-	acceleration: { x: 0.0, y: 0.9, z: 0.0 },
+	start_colour: {
+		r: 2.0 * heat,
+		g: 0.8 * heat,
+		b: 0.16,
+		a: 0.38,
+	},
+	end_colour: {
+		r: 0.8,
+		g: 0.12,
+		b: 0.02,
+		a: 0.0,
+	},
+	velocity: {
+		x: 0.0,
+		y: 0.75,
+		z: 0.0,
+	},
+	velocity_spread: {
+		x: 0.12,
+		y: 0.25,
+		z: 0.12,
+	},
+	acceleration: {
+		x: 0.0,
+		y: 0.9,
+		z: 0.0,
+	},
 	spawn_radius: 0.22,
 	swirl: 0.8,
 	outward: -0.2,
@@ -219,15 +436,40 @@ core = |{ heat, clock, .. }| {
 	id: core_id,
 	seed: 67,
 	blend: Add,
-	position: Vec3.add(Camp.hearth, { x: 0.0, y: 0.08, z: 0.0 }),
+	position: Vec3.add(
+		Camp.hearth,
+		{
+			x: 0.0,
+			y: 0.08,
+			z: 0.0,
+		},
+	),
 	rate: 30.0,
 	lifetime: 0.5,
 	start_size: 0.26,
 	end_size: 0.12,
-	start_colour: { r: 2.6 * heat, g: 1.4 * heat, b: 0.4, a: 0.35 },
-	end_colour: { r: 1.4, g: 0.35, b: 0.04, a: 0.0 },
-	velocity: { x: 0.0, y: 0.25, z: 0.0 },
-	velocity_spread: { x: 0.08, y: 0.08, z: 0.08 },
+	start_colour: {
+		r: 2.6 * heat,
+		g: 1.4 * heat,
+		b: 0.4,
+		a: 0.35,
+	},
+	end_colour: {
+		r: 1.4,
+		g: 0.35,
+		b: 0.04,
+		a: 0.0,
+	},
+	velocity: {
+		x: 0.0,
+		y: 0.25,
+		z: 0.0,
+	},
+	velocity_spread: {
+		x: 0.08,
+		y: 0.08,
+		z: 0.08,
+	},
 	spawn_radius: 0.2,
 	time_scale: clock,
 }
@@ -244,16 +486,45 @@ sparks = |{ poke, clock, .. }| {
 	id: sparks_id,
 	seed: 71,
 	blend: Add,
-	position: Vec3.add(Camp.hearth, { x: 0.0, y: 0.3, z: 0.0 }),
+	position: Vec3.add(
+		Camp.hearth,
+		{
+			x: 0.0,
+			y: 0.3,
+			z: 0.0,
+		},
+	),
 	rate: 3.0 + 45.0 * poke,
 	lifetime: 1.8,
 	start_size: 0.035,
 	end_size: 0.02,
-	start_colour: { r: 5.0, g: 2.0, b: 0.4, a: 1.0 },
-	end_colour: { r: 2.0, g: 0.35, b: 0.05, a: 0.0 },
-	velocity: { x: 0.0, y: 1.6, z: 0.0 },
-	velocity_spread: { x: 0.35, y: 0.6, z: 0.35 },
-	acceleration: { x: 0.0, y: -0.25, z: 0.0 },
+	start_colour: {
+		r: 5.0,
+		g: 2.0,
+		b: 0.4,
+		a: 1.0,
+	},
+	end_colour: {
+		r: 2.0,
+		g: 0.35,
+		b: 0.05,
+		a: 0.0,
+	},
+	velocity: {
+		x: 0.0,
+		y: 1.6,
+		z: 0.0,
+	},
+	velocity_spread: {
+		x: 0.35,
+		y: 0.6,
+		z: 0.35,
+	},
+	acceleration: {
+		x: 0.0,
+		y: -0.25,
+		z: 0.0,
+	},
 	drag: 0.5,
 	spawn_radius: 0.18,
 	swirl: 1.2,
@@ -274,16 +545,45 @@ smoke = |{ clock, .. }, puff| {
 	id: smoke_id,
 	seed: 73,
 	image: puff,
-	position: Vec3.add(Camp.hearth, { x: 0.0, y: 0.95, z: 0.0 }),
+	position: Vec3.add(
+		Camp.hearth,
+		{
+			x: 0.0,
+			y: 0.95,
+			z: 0.0,
+		},
+	),
 	rate: 3.2,
 	lifetime: 7.0,
 	start_size: 0.35,
 	end_size: 2.6,
-	start_colour: { r: 0.3, g: 0.2, b: 0.14, a: 0.2 },
-	end_colour: { r: 0.11, g: 0.1, b: 0.11, a: 0.0 },
-	velocity: { x: -0.12, y: 0.55, z: -0.04 },
-	velocity_spread: { x: 0.08, y: 0.1, z: 0.08 },
-	acceleration: { x: -0.04, y: 0.03, z: 0.0 },
+	start_colour: {
+		r: 0.3,
+		g: 0.2,
+		b: 0.14,
+		a: 0.2,
+	},
+	end_colour: {
+		r: 0.11,
+		g: 0.1,
+		b: 0.11,
+		a: 0.0,
+	},
+	velocity: {
+		x: -0.12,
+		y: 0.55,
+		z: -0.04,
+	},
+	velocity_spread: {
+		x: 0.08,
+		y: 0.1,
+		z: 0.08,
+	},
+	acceleration: {
+		x: -0.04,
+		y: 0.03,
+		z: 0.0,
+	},
 	drag: 0.12,
 	swirl: 0.25,
 	outward: 0.08,
@@ -295,41 +595,81 @@ warm_id = 64
 
 ## An eye on the road `walked` metres down it, at eye height.
 road_eye : F32 -> Vocabulary.Vec3
-road_eye = |walked| { x: 0.0, y: 1.65, z: 0.0 - walked }
+road_eye = |walked| {
+	x: 0.0,
+	y: 1.65,
+	z: 0.0 - walked,
+}
 
 # The camp and its fire are drawn on the way to it and gone from the
 # tavern's lot.
 expect {
-	near = Campfire.nodes({ seconds: 30.0, moment: Daylight.moment_at(0.85), eye: road_eye(270.0) })
-	far = Campfire.nodes({ seconds: 30.0, moment: Daylight.moment_at(0.85), eye: road_eye(100.0) })
-	lot = Campfire.nodes({ seconds: 30.0, moment: Daylight.moment_at(1.0), eye: { x: -5.0, y: 1.65, z: -358.0 } })
+	near = Campfire.nodes({
+		seconds: 30.0,
+		moment: Daylight.moment_at(0.85),
+		eye: road_eye(270.0),
+	})
+	far = Campfire.nodes({
+		seconds: 30.0,
+		moment: Daylight.moment_at(0.85),
+		eye: road_eye(100.0),
+	})
+	lot = Campfire.nodes({
+		seconds: 30.0,
+		moment: Daylight.moment_at(1.0),
+		eye: {
+			x: -5.0,
+			y: 1.65,
+			z: -358.0,
+		},
+	})
 	near.len() > 100 and far.is_empty() and lot.is_empty()
 }
 
 # One light, and four particle sources, while it is in view.
 expect {
-	nodes = Campfire.nodes({ seconds: 30.0, moment: Daylight.moment_at(0.85), eye: road_eye(270.0) })
+	nodes = Campfire.nodes({
+		seconds: 30.0,
+		moment: Daylight.moment_at(0.85),
+		eye: road_eye(270.0),
+	})
 	lights = nodes.keep_if(
 		|node| match node {
 			Light(_) => Bool.True
 			_ => Bool.False
 		},
 	)
-	lights.len() == 1 and Campfire.emitters({ seconds: 30.0, clock: 1.2, eye: road_eye(270.0), puff: 0 }).len() == 4
+	lights.len() == 1 and Campfire.emitters({
+		seconds: 30.0,
+		clock: 1.2,
+		eye: road_eye(270.0),
+		puff: 0,
+	}).len() == 4
 }
 
 # Paused, the fire's particles stand still.
-expect Campfire.emitters({ seconds: 30.0, clock: 0.0, eye: road_eye(270.0), puff: 0 }).all(|source| source.time_scale == 0.0)
+expect Campfire.emitters({
+	seconds: 30.0,
+	clock: 0.0,
+	eye: road_eye(270.0),
+	puff: 0,
+}).all(|source| source.time_scale == 0.0)
 
 # The fire flickers about its mean and flares when poked.
 expect {
-	heats = List.repeat({}, 600).map_with_index(|_, i| (Campfire.state({ seconds: i.to_f32() * 0.01, clock: 1.0 })).heat)
+	heats = List.repeat({}, 600).map_with_index(
+		|_, i| (Campfire.state({ seconds: i.to_f32() * 0.01, clock: 1.0 })).heat,
+	)
 	heats.all(|h| h > 0.7 and h < 1.6) and heats.any(|h| h < 0.95) and heats.any(|h| h > 1.2)
 }
 
 # The camp's draw ids are its own: none below 60000, none repeated.
 expect {
-	nodes = Campfire.nodes({ seconds: 30.0, moment: Daylight.moment_at(0.85), eye: road_eye(270.0) })
+	nodes = Campfire.nodes({
+		seconds: 30.0,
+		moment: Daylight.moment_at(0.85),
+		eye: road_eye(270.0),
+	})
 	ids = List.join(
 		nodes.map(
 			|node| match node {
