@@ -521,7 +521,7 @@ square lamp on chains, its underside a glowing panel: a platform with a dark
 skirt, a pale canvas, four posts padded red, white, blue and white, and three
 ropes a side, red over white over blue. The walker comes to rest 4.6 m from
 its near side, 57 s after the cut, and watches 14 s before the fade. In the
-ring two kangaroo bucks spar (`Kangaroo.boxer`): the road's red kangaroo in
+ring two kangaroo bucks spar (`game/BoxingKangaroos.roc`, each drawn by `Kangaroo.boxer`): the road's red kangaroo in
 red gloves and trunks, and an eastern grey (the same build, its coat tinted
 grey) in blue. They stand tall on their tails, gloves up before their chins,
 bouncing a few centimetres on their toes, swaying round each other but kept
@@ -599,8 +599,11 @@ tessellated; in the hall, 118 draws (116) as the walker comes down it.
 | `game/DustDevil.roc` | the dust devil: its path across the road, its strength over its life, and its three particle sources |
 | `game/Kangaroo.roc` | the kangaroo: its crossing, its hops, its sit and look, worked out each frame from the walk's clock, and the primitives it is built of |
 | `game/Tavern.roc` | the tavern, its neon sign ROO'S ROOST and its buzz, and the light they spill |
-| `game/Room.roc` | the Roost's building blocks, shared by the hall and the back room: where a place in the building lies, primitives set down and turned, figures in their own frame, easing, and a smoker's smoke |
-| `game/BackRoom.roc` | the tavern's right half and its back room behind the curtain: the ring and its lamp, the bout, the referee, the crowd, the bookie and its slate, the fan, the smoke and haze, and the room's lights |
+| `game/Room.roc` | the Roost's building blocks, shared by the hall and the back room: where a place in the building lies, primitives set down and turned, figures in their own frame, easing and cycles, and a smoker's smoke |
+| `game/BackRoom.roc` | the tavern's right half and its back room behind the curtain: the ring and its lamp, the referee, the crowd, the bookie and its slate, the fan, the smoke and haze, and the room's lights |
+| `game/BoxingKangaroos.roc` | the bout in the ring: the two kangaroo boxers, where each stands and what it throws over the bout's timeline, and the red's tail kick every 11 s |
+| `game/Sparring.roc` | how a sparring boxer moves, each move a curve over the clock: the circling footwork, the bounce, a jab and a tail kick |
+| `game/Ring.roc` | where the ring stands and its corners' colours, shared by the ring, the bout and the slate |
 | `game/Roost.roc` | the tavern's hall: the hollow building and its doors, the bar, the booths, the tables, the pool table and the jukebox, the cast and the late model's look, the smokers' smoke, and the room's lights |
 | `game/Water.roc` | the Water shader's helper (as Rocco's shader tools write them) |
 | `game/Antialias.roc` | the post anti-alias pass's helper (as Rocco's shader tools write them) |
