@@ -21,7 +21,7 @@ runs 1.2 times real time (`Walk.tempo`), so the drive, the walk inside, the
 wind and the cast all run a fifth faster together, and the times given for
 the Roost below are on that clock (the late model's stare, 3.6 s after the
 cut, comes 3 real seconds after it). At its end the jeep pulls up at a roadside tavern, the Roo's Roost, and the walker goes in on foot
-(below), and on through a curtain to a boxing ring in the back room; after about 70 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
+(below), and on through a curtain to a boxing ring in the back room; after about 76 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
 
 The code was written by AI agents (Claude), under Steve Howell's supervision.
 
@@ -42,7 +42,7 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | A | Approach tavern: jump to the road 20 m short of its end, the tavern ahead: the drive on, the turn into the lot, parking and the cut to the porch, about 13 seconds before the doorway (with `?interior=0`, as R) |
 | R | Roo's Roost: jump to the Roost's doors, on foot (with `?interior=0`, to the first sight of the tavern's sign) |
 | O | Order drink: jump to the walker coming up to the bar, a second before the barkeep starts to serve, so the order plays from the top (with `?interior=0`, as R) |
-| P | Prize fight: jump to the bar as the walker leaves it, the beer set down, for the curtain and the back room's boxing ring (with `?interior=0`, as R) |
+| P | Prize fight: jump to the bar as the walker leaves it, his beer drunk, for the curtain and the back room's boxing ring (with `?interior=0`, as R) |
 | C | Hide or show the chapter key (below) |
 | 1, 2, 3 | Jump to the first zebra's crossing, sunset and dusk |
 | 4 | Jump to the near radio mast |
@@ -52,8 +52,8 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 **The chapter key** sits at the picture's top-right corner once the walk
 shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, W Campfire, A Approach tavern, R Roo's
 Roost, O Order drink, P Prize fight and C hide this, with the chapter the walk is in marked. The chapters
-start at 0, 36, 83, 135, 240, 300, 380, 569 and 613 m down the walk's line (A, R, O and P all 150 m
-with `?interior=0`): 0, 4.7, 10.8, 17.6, 31.3, 39.1, 49.5, 74.1 and 79.8 s into the ride. `game/Chapters.roc` names them; the page keeps a
+start at 0, 36, 83, 135, 240, 300, 380, 569 and 645 m down the walk's line (A, R, O and P all 150 m
+with `?interior=0`): 0, 4.7, 10.8, 17.6, 31.3, 39.1, 49.5, 74.1 and 84.0 s into the ride. `game/Chapters.roc` names them; the page keeps a
 copy, which `scripts/build_web.shale` checks, and marks the last start the
 walk has passed by its own reckoning of the walk's place (the engine's
 clock as the frames and the keys move it, as the console report places its
@@ -234,8 +234,8 @@ room from there, then walks 15 s and posts the interior line.
 `probe=poollamp`, with `query=start=470`, reads 24 frames in a row down the
 hall and sums the light at the foot of the pool table's lamp in each, so a
 lamp that comes and goes from frame to frame shows as a jump.
-`probe=backroom`, with `query=start=` in the back room's stretch (690 comes
-through the curtain, 745 stands at the ring, 765 sees the red's tail kick),
+`probe=backroom`, with `query=start=` in the back room's stretch (722 comes
+through the curtain, 777 stands at the ring, 797 sees the red's tail kick),
 pauses and saves a frame, then reads 32 frames in a row as the walk goes on,
 saves five of them, and measures the brightness of a grid of 4 by 3 regions
 in each, with each region's jump (its second difference in time), so a light
@@ -244,6 +244,10 @@ or a sliver that comes and goes between frames shows.
 comes down the bar to the barkeep and she turns to serve, and sums the hot
 light (warm pixels past 200 of 255) round her head in each, with maps of
 where it falls, so a glint off her snout, or a halo behind her, shows up.
+`probe=drink`, with `query=start=591` (a moment before the beer lands;
+`slow=2` for twice as many frames) and `until=` the page's metres to stop
+at, saves every frame it draws, named by the page's own reckoning of the
+walk's place, so the drink can be looked at frame by frame.
 `probe=approach`, best with `query=start=366&slow=4&trace=1&frames=100`,
 reads frames in a row from the tavern's lot through the doors and sums the
 brightness in a grid of twelve regions, the whole frame and the neon's blue,
@@ -332,8 +336,9 @@ real place, holds 1.75 seconds, and turns back to bound off to the right
 when the walker is about 9 m away. Its body narrows from heavy hips and
 thighs to a narrow chest and shoulders, leaning a little forward as it
 sits up, with a pale cream belly; she is a female, with a pouch on her
-lower belly: a soft bulge, a band of darker, pinker skin at its lip, and
-the dark crescent of its opening over the lip. Her fur and nose are matte,
+lower belly: a soft bulge of pale fur, its lip a roll of fur folding over
+into the opening, and the opening's shadow, warm brown deepening to dark
+(`game/PouchArt.roc`). Her fur and nose are matte,
 so a lamp over her head leaves no glint on the snout. It has a narrow skull and a long face
 tipped a little nose-down, as a deer's, the muzzle a little paler and
 greyer than its fur and tapering to a dark nose over a pale chin; tall,
@@ -346,8 +351,13 @@ CC0 kangaroo model could be fetched, so it is Rocco's primitives, drawn
 thighs and the head, cylinders for the long thick tail and the arms, boxes for the long
 feet and the shins, narrow upright spheres for the ears, and spheres for
 the muzzle and its tip, the nose, the chin, the eyes, the paws, the pale
-front and the pouch's bulge, lip and opening (a flat dark ellipsoid whose
-lower half the bulge hides, so its edge follows the lip). Each hop is
+front and the pouch. The pouch's lip was once one even band of pinker
+skin round the bulge, which read like a tyre; it is now seven soft clumps
+of fur along the bulge's top, each its own size and shade, rolled a
+little proud of the bulge and paler along their tops, with a darker
+crease under the roll, five wisps of fur standing up from its edge, and
+behind it two flat ellipsoids for the opening, brown at the edge and dark
+within, so no edge is hard. Each hop is
 worked out in Roc each frame on the walk's clock (so Space holds it
 mid-air): a parabola 0.55 m high every 0.62 s at 6 m/s, the feet kicking
 back in the air and coming forward to land, a squash at the ground and a
@@ -460,10 +470,29 @@ serves a beer (`Roost.serving`): it turns away to the back bar, closes its
 paws on a glass there, turns back with it, leans over the counter and sets
 it down in front of the walker, 30.1 s after the doorway (25 real seconds),
 then lets go and straightens up. The beer, amber under a white head of
-foam, stands on the counter to the fade. It is shot on rails (`Walk.roc`'s visit: a
+foam, stands on the counter. **The drink** (`game/Drink.roc`), seen
+from the walker's own eyes: half a second after the beer lands he steps
+up to the bar (1.4 s), looking down at it; his right hand comes up into
+the picture from below in a khaki sleeve with a rolled cuff and a leather
+watch strap (`game/WalkerHandArt.roc`), closes on the glass, palm on its
+right, fingers round its far side and thumb across its near side, and
+raises it to his mouth (1.2 s) as his head tips back. He drains it in
+one long gulp (2.4 s), three swallows rippling through it: the head of
+foam goes with the first draught, and the beer sinks away down the glass,
+a ring of foam clinging round its surface, as the glass tips further and
+its bottom comes up into view. Then he lowers the empty glass to the bar
+(1.2 s), lets go, his hand drops out of the picture, and he looks up and
+stands a satisfied moment, a small sigh lifting his eye, before he steps
+back and turns to leave, 8.4 s after the beer landed. The glass
+(`game/BeerGlassArt.roc`) is opaque, since Rocco's primitives have no
+blended pipeline: the beer's column, the foam and a ring of sixteen thin
+staves for the bare glass above the beer, open at the top so the eye
+looks into it as it drains. Everything near the eye stays past Rocco's
+near plane, 10 cm out, which Drink.roc's checks hold frame by frame, and
+casts no shadow. It is shot on rails (`Walk.roc`'s visit: a
 cubic through a few keys, each slope the slope between its neighbours, so
 the eye never jerks) but for the one cut; about 6.5 s from the road's end
-to parking and 70 inside: 32 to the bar, 4.5 there for the beer, then on to the
+to parking and 76 inside: 32 to the bar, 9.5 there for the beer and the drink, then on to the
 back room and its ring (below), the last 14 watching the bout; then it fades. A neon ROO'S ROOST hangs over the
 porch as well as by the road, since the road's sign faces back up the
 road. The hall is 36 m deep and 16 m wide, under a low beamed ceiling with
@@ -570,14 +599,14 @@ shuttered windows. Once the barkeep has set the beer down, the walker
 stands at the bar a few seconds more, then turns slowly away (never faster
 than 17 degrees a second) and crosses the floor behind the tables to a red
 velvet curtain in the booths' wall near the back, by the jukebox
-(`Walk.curtain_open`: it parts as the walker comes up, 47.5 s after the
+(`Walk.curtain_open`: it parts as the walker comes up, 52.5 s after the
 cut, and falls closed behind). The table that stood in the way moved
 toward the jukebox. Through the curtain, the back room: darker, smokier,
 and shadier than the hall. A low boxing ring stands in its middle under one
 square lamp on chains, its underside a glowing panel: a platform with a dark
 skirt, a pale canvas, four posts padded red, white, blue and white, and three
 ropes a side, red over white over blue. The walker comes to rest 4.6 m from
-its near side, 57 s after the cut, and watches 14 s before the fade. In the
+its near side, 62 s after the cut, and watches 14 s before the fade. In the
 ring two kangaroo bucks spar (`game/BoxingKangaroos.roc`, each drawn by `Kangaroo.boxer`): the road's red kangaroo in
 red gloves and trunks, and an eastern grey (the same build, its coat tinted
 grey) in blue. They stand tall on their tails, gloves up before their chins,
@@ -666,6 +695,10 @@ tessellated; in the hall, 118 draws (116) as the walker comes down it.
 | `game/BoxingKangaroos.roc` | the bout in the ring: the two kangaroo boxers, where each stands and what it throws over the bout's timeline, and the red's tail kick every 11 s |
 | `game/Sparring.roc` | how a sparring boxer moves, each move a curve over the clock: the circling footwork, the bounce, a jab and a tail kick |
 | `game/Ring.roc` | where the ring stands and its corners' colours, shared by the ring, the bout and the slate |
+| `game/Drink.roc` | the walker drinking his beer at the bar, seen from his eyes: its timeline, the eye's step and tilt, and where the glass and his hand go |
+| `game/BeerGlassArt.roc` | how the glass of beer looks, from full to drained |
+| `game/WalkerHandArt.roc` | how the walker's hand, wrist and sleeve look as he takes the glass |
+| `game/PouchArt.roc` | how the barkeep's pouch looks: the bulge, the lip of fur and the opening |
 | `game/Roost.roc` | the tavern's hall: the hollow building and its doors, the bar, the booths, the tables, the pool table and the jukebox, the cast and the late model's look, the smokers' smoke, and the room's lights |
 | `game/Water.roc` | the Water shader's helper (as Rocco's shader tools write them) |
 | `game/Antialias.roc` | the post anti-alias pass's helper (as Rocco's shader tools write them) |
