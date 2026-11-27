@@ -94,11 +94,12 @@ around = |{ x, z }| {
 	z: Camp.hearth.z + z,
 }
 
-## The drinker on the fire's road side, a little up the road, half turned
-## toward the walker coming down it.
+## The three keep to the fire's far side from the walker coming down the
+## road, spread across it so none hides another or the fire: the drinker
+## on the road's side, half turned toward the walker;
 drinker_place : Place
 drinker_place = {
-	root: around({ x: 0.85, z: -1.35 }),
+	root: around({ x: 1.1, z: -1.2 }),
 	facing: {
 		x: -0.9,
 		y: 0.0,
@@ -107,7 +108,8 @@ drinker_place = {
 	size: 1.0,
 }
 
-## The laugher on its reel on the far side, facing the fire and the road.
+## the laugher on its reel on the side away from the road, facing the
+## fire and the walker;
 laugher_place : Place
 laugher_place = {
 	root: around({ x: -1.25, z: -0.85 }),
@@ -119,14 +121,15 @@ laugher_place = {
 	size: 1.08,
 }
 
-## The stoker kneeling on the fire's down-road side, facing it.
+## and the stoker kneeling between them, just behind the fire, facing it
+## and the walker beyond it.
 stoker_place : Place
 stoker_place = {
-	root: around({ x: -1.2, z: 0.95 }),
+	root: around({ x: -0.2, z: -1.45 }),
 	facing: {
-		x: 1.2,
+		x: 0.2,
 		y: 0.0,
-		z: -0.95,
+		z: 1.45,
 	},
 	size: 0.96,
 }

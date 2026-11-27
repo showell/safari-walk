@@ -17,7 +17,7 @@ import pf.Vocabulary
 ## passes it 9.5 m off.
 ##
 ## The fire is a ring of sooty stones round a bed of glowing embers, five
-## logs leaned together over it, a little pile of firewood by the stoker,
+## logs leaned together over it, a little pile of firewood on the near side,
 ## and four of Rocco's particle sources: tongues of flame, the hot core at
 ## their foot, sparks, and a column of wood smoke drifting away from the
 ## road. A warm point light flickers with it and lights the crew, the
@@ -188,8 +188,8 @@ hash = |seed| {
 
 ## The hearth at `heat`: a ring of dark ash and trodden dirt, nine sooty
 ## stones round the fire, a bed of embers glowing with the heat, five logs
-## leaned together with their feet glowing, and a pile of firewood by the
-## stoker.
+## leaned together with their feet glowing, and a pile of firewood on the
+## fire's near side.
 hearth_parts : F32 -> List(Vocabulary.Draw)
 hearth_parts = |heat| {
 	at = |{ x, y, z }| Vec3.add(Camp.hearth, { x, y, z })

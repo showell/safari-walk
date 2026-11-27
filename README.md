@@ -402,8 +402,10 @@ the others something, the bottle wagging; the laugher, the big one in worn
 safety yellow, sits on an empty cable reel, and at the punch line rocks
 back and laughs, head thrown back, shaking and slapping its knee, its
 grille of a mouth flickering bright; the stoker, steel blue in a lime vest,
-kneels by the fire and pushes a long stick into the coals every 6.3 s, and
-looks up at the laugher when it laughs. A red cooler with a bottle on it
+kneels just behind the fire, between the other two, and pushes a long
+stick into the coals every 6.3 s, and looks up at the laugher when it
+laughs. All three keep to the fire's far side from the walker, spread so
+none hides another or the fire. A red cooler with a bottle on it
 stands by the drinker, and an empty bottle lies by the reel.
 
 The fire is a ring of sooty stones round a glowing bed of embers, five logs
