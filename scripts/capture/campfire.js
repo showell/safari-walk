@@ -8,7 +8,8 @@
 // named by the metres and the walk's clock (m262-s04.1.png), and where that
 // clock stands in the crew's round of the evening (CampCrew.roc: the drinker
 // drinks 0.9 to 2.4 s into each 9.5 s round, the laugher laughs 5.6 to 8.8,
-// and the stoker pokes the fire every 6.3 s). `pause=1` presses Space at the
+// and the stoker stokes the fire every 7.2 s, its blow landing 0.75 s into
+// each stoke's cycle and the levered logs dropping at 1.9 s). `pause=1` presses Space at the
 // first frame after the walk shows and saves one frame, then posts done: a
 // still for a frame-by-frame comparison of two builds or two queries.
 // `crop=X,Y,W,H` (a part of the 960 by 600 picture) saves that part of each
@@ -62,8 +63,9 @@
 	function round(seconds) {
 		var into = seconds - 9.5 * Math.floor(seconds / 9.5);
 		var doing = into >= 0.9 && into < 2.4 ? "drinking" : into >= 5.6 && into < 8.8 ? "laughing" : into < 3.2 ? "bottle moving" : "talking or resting";
-		var poke = (seconds + 1.7) - 6.3 * Math.floor((seconds + 1.7) / 6.3);
-		return { into_round: +into.toFixed(2), crew: doing, poking: poke < 1.3 };
+		var stoke = (seconds + 1.0) - 7.2 * Math.floor((seconds + 1.0) / 7.2);
+		var stoking = stoke < 1.25 ? "winding up" : stoke < 1.75 ? "driving in" : stoke < 2.9 ? "levering" : stoke < 4.2 ? "drawing back" : "resting";
+		return { into_round: +into.toFixed(2), crew: doing, into_stoke: +stoke.toFixed(2), stoker: stoking };
 	}
 	function name(at) { return "m" + String(Math.round(at.walked)).padStart(3, "0") + "-s" + at.seconds.toFixed(1).padStart(4, "0"); }
 	window.addEventListener("walk:shown", async function () {
