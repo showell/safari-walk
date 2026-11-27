@@ -48,10 +48,13 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | 4 | Jump to the near radio mast |
 | Space | Pause, or walk on: the walk's own clock stops, so the grass, the zebras and the aviation lamps stand still too, and a notice over the picture says "Paused. Press Space to continue." until the walk walks on |
 | F | Show or hide the frame readout (below) |
+| Right, Left | Step one frame on or back: a sixtieth of a second of real time, on the walk's clock and at its pace there; if the walk is walking, the arrow pauses it first. A step back shows exactly the frame before, but for the particles (the fire, the dust devil, the smoke), which cannot run backward and hold where they are; a step on runs them one frame, as walking does |
+
+Every jump key (B to P and 1 to 4) starts its place fresh, the same way every time: the walk's clock is set to what it reads there on the walk from the start (`Walk.clock_at`), so the camp's round of the evening, the stoker's stokes, the fire's flicker, the grass and the lamps are where that walk has them, and every particle left from where the walk was is cleared for one frame (`cleared_sources` in main.roc), so the fire's flames, sparks and smoke rise anew (its smoke takes about 7 s to stand at full height again).
 
 **The chapter key** sits at the picture's top-right corner once the walk
 shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, W Worker Campfire, A Approach tavern, R Roo's
-Roost, O Order drink, P Prize fight and C hide this, with the chapter the walk is in marked. The chapters
+Roost, O Order drink, P Prize fight, ←→ step a frame back or on, and C hide this, with the chapter the walk is in marked. The chapters
 start at 0, 36, 83, 135, 240, 300, 380, 569 and 645 m down the walk's line (A, R, O and P all 150 m
 with `?interior=0`): 0, 4.7, 10.8, 17.6, 31.3, 58.2, 69.5, 94.1 and 104.0 s into the ride. `game/Chapters.roc` names them; the page keeps a
 copy, and of the campfire's slow stretch (WALK_SLOW), which
@@ -66,8 +69,8 @@ animates.
 "Paused. Press Space to continue." sits over the middle of the picture, and
 it goes when the walk walks on. A chapter key pressed while paused shows
 that chapter's first frame and stays paused, the notice still up. The page
-knows the state from the game, not from the keys: each time Space stops or
-starts the walk, main.roc logs `walk paused` or `walk walking`, and the page
+knows the state from the game, not from the keys: each time Space or an
+arrow stops or starts the walk, main.roc logs `walk paused` or `walk walking`, and the page
 takes those two lines out of the console. The notice is HTML, takes no
 clicks or keys and never animates.
 

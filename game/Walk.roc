@@ -72,6 +72,31 @@ Walk := [].{
 		if (next >= end) next - end else next
 	}
 
+	## The walked distance `seconds` earlier: `walked_after` run backward,
+	## so a step back undoes a step on (to well under a millimetre, the slow
+	## stretch included), and back past the start to the ride's end.
+	walked_before : F32, F32, Bool -> F32
+	walked_before = |walked, seconds, interior| {
+		# The pace at the place stepped back to, found by refining a guess:
+		# the pace changes so slowly over one step that three rounds settle it.
+		back_from = |guess| walked - pace * Camp.pace_share(guess) * seconds
+		earlier = back_from(back_from(back_from(walked)))
+		if (earlier < 0.0) earlier + ride_end(interior) else earlier
+	}
+
+	## The walk's clock at `walked`, as a walk from the start reads it: the
+	## seconds the walk takes to get there at the pace it keeps (slowing by
+	## the camp, Camp.pace_share). A jump to a chapter sets the clock to it,
+	## so everything that moves on the clock (the camp's round, its fire, the
+	## grass, the lamps) starts each chapter the same way every time, as it
+	## does on the walk from its start.
+	clock_at : F32 -> F32
+	clock_at = |walked| {
+		steps = 2000
+		metres = walked / steps.to_f32()
+		List.repeat({}, steps).map_with_index(|_, i| metres * (i.to_f32() + 0.5)).fold(0.0, |sum, w| sum + metres / (pace * Camp.pace_share(w)))
+	}
+
 	## How much of the road is behind the walker, from 0 to 1.
 	fraction : F32 -> F32
 	fraction = |walked| walked / road_length
@@ -414,6 +439,25 @@ near : Vocabulary.Vec3, Vocabulary.Vec3, F32 -> Bool
 near = |a, b, within| Vec3.length(Vec3.sub(a, b)) < within
 
 expect Walk.walked_after(319.5, 0.5, Bool.False) < 3.0
+
+# A step back undoes a step on, on the road, in the slow stretch by the
+# camp and on its ramp, and back past the start to the ride's end.
+expect {
+	step = Walk.tempo / 60.0
+	places = [10.0, 245.0, 270.0, 295.0, 318.0, 500.0]
+	undone = places.all(|w| (Walk.walked_before(Walk.walked_after(w, step, Bool.True), step, Bool.True) - w).abs() < 0.0005)
+	wrapped = Walk.walked_before(0.01, step, Bool.True) > Walk.ride_end(Bool.True) - 0.2
+	undone and wrapped
+}
+
+# The clock at a place is the time the walk takes to get there: the
+# nominal pace up to the camp, and the slow stretch's extra seconds past it.
+expect {
+	before_camp = (Walk.clock_at(200.0) - 200.0 / Walk.pace).abs() < 0.01
+	steps = List.repeat({}, 6000).fold({ walked: 0.0, seconds: 0.0 }, |at, _| if (at.walked >= 300.0) at else { walked: Walk.walked_after(at.walked, 1.0 / 60.0, Bool.True), seconds: at.seconds + 1.0 / 60.0 })
+	walking_there = (Walk.clock_at(steps.walked) - steps.seconds).abs() < 0.05
+	before_camp and walking_there
+}
 
 expect Walk.walked_after(319.5, 0.5, Bool.True) > 320.0
 
