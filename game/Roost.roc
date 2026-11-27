@@ -978,22 +978,6 @@ expect {
 # The barkoo stands where the walk to the bar looks for her (HallWalk).
 expect Vec3.length(Vec3.sub(barkeep_at, Room.at(HallWalk.barkoo.dx, barkeep_at.y, HallWalk.barkoo.dz))) < 0.001
 
-# From the moment the late model's eyes find the walker's until it turns
-# back to its cards, the walker stands still and looks straight at its head.
-expect {
-	at = |t| Walk.camera(Walk.doors_walked + Walk.pace * t, Bool.True)
-	held = MenacingRobot.starts + 0.8
-	first = at(held)
-	times = List.repeat({}, 20).map_with_index(|_, i| held + (MenacingRobot.turns_back - held) * i.to_f32() / 19.0)
-	times.all(
-		|t| {
-			c = at(t)
-			ahead = Vec3.normalize(Vec3.sub(c.target, c.eye))
-			Vec3.length(Vec3.sub(c.eye, first.eye)) < 0.005 and Vec3.dot(ahead, Vec3.normalize(Vec3.sub(Roost.focus_on, c.eye))) > 0.9986
-		},
-	)
-}
-
 # Before the walker comes through the doors, and after the look, the late
 # model looks at its cards.
 expect {

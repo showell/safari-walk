@@ -8,12 +8,12 @@ import Chapters
 import Daylight
 import Drink
 import DustDevil
+import Gaze
 import Grass
 import Kangaroo
 import Lattice
 import Pond
 import Roadside
-import MenacingRobot
 import PushIn
 import Roost
 import Switches
@@ -204,10 +204,11 @@ view = |model| {
 	along = Walk.along(model.walked)
 	moment = Daylight.moment_at(Walk.fraction(along))
 	since_cut = Walk.since_cut(model.walked)
-	# Inside, the late model's stare draws the view in on it (MenacingRobot.focus).
-	focus = if (interior) MenacingRobot.focus(since_cut) else 0.0
+	# What the walker looks at and what is in focus: the campfire's crew as
+	# he passes, then the late model's stare, then the barkoo (Gaze).
+	focus = Gaze.at(model.walked, interior)
 	# At the bar, the walker drinks his beer, seen from his eyes (Drink).
-	walk_camera = PushIn.focused(Walk.camera(model.walked, interior), { share: focus, on: Roost.focus_on })
+	walk_camera = PushIn.focused(Walk.camera(model.walked, interior), focus)
 	camera = if (interior) Drink.view(walk_camera, { since_cut, landing: Roost.landing }) else walk_camera
 	indoors = if (interior) Roost.indoors(camera.eye) else 0.0
 	# Through the curtain, the back room's thicker smoke comes in, and the
@@ -256,7 +257,7 @@ view = |model| {
 			if (interior and since_cut > smoke_lead) BackRoom.emitters({ smoke: model.ids.smoke, puff: model.ids.puff, clock: smoke_clock, seconds: model.seconds, since_cut, eye: camera.eye }) else [],
 			if (Warm.warming(model.seconds, model.held)) [DustDevil.warm(camera.eye), Campfire.warm(camera.eye)] else [],
 		]),
-		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors, back_room: back, focus: { share: focus, distance: Vec3.length(Vec3.sub(Roost.focus_on, camera.eye)) } }),
+		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors, back_room: back, focus: { share: focus.share, distance: Vec3.length(Vec3.sub(focus.on, camera.eye)) } }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.
 		shadow: { ..Shadow.balanced, distance: 70.0, normal_bias: 0.08 },
 		# Values only for the shaders the walk loaded (Assets.names_for).

@@ -434,7 +434,13 @@ m, as the camp comes into view, the jeep eases to a quarter of its pace by
 252 m, holds it past the fire, and from 288 m pulls away as a vehicle does
 (the square of its speed eases up along a smoothstep over 20 m, so it leaves
 the low speed at once and pulls hardest, about 2 m/s², in the middle), back
-to its full pace by 308 m, 4.6 s after the fire, where it cruises. All three keep to the fire's far side from the walker, spread so
+to its full pace by 308 m, 4.6 s after the fire, where it cruises. As the
+drinker looks back, the walker glances at the crew (`game/Gaze.roc`): from
+30 m before the fire his eyes turn a little toward the robots (never more
+than about 10 degrees, never faster than 9 degrees a second) and the view
+draws in on them, its field a tenth narrower and the dusk haze drawn in
+from 4 m past them, so the camp stands clear and the trees behind it
+soften; he lets go as the fire comes abreast. All three keep to the fire's far side from the walker, spread so
 none hides another or the fire. A red cooler with a bottle on it
 stands by the drinker, and an empty bottle lies by the reel.
 
@@ -491,13 +497,16 @@ then bears left in one long bend that tightens as it goes (its heading
 grows with the square of the way round, so the turn eases in from
 nothing, and his heading never turns more than 0.31 radians a metre),
 bringing him round in front of the barkeep and in to the bar at a slant;
-his eyes lead the bend, turning left toward the bar slowly (under 9
-degrees a second), and the pool table at the back stays off the path.
+his eyes go to the barkoo and close on her slowly (under 9 degrees a
+second), and the pool table at the back stays off the path. She is in
+focus from the moment he sets off (`game/Gaze.roc`): the view draws in on
+her, its field about a tenth narrower, and the hall's thin smoke stands
+back past her, so nothing in front of her is veiled.
 **The barkoo** (`game/Barkoo.roc`) heard him come in: from the first frame
 she shows she is turned toward him, watching him come down the hall. He
 slows a little as he bears left looking for her (to 1.1 m/s); as his eye
 settles on hers (`Walk.eye_contact`, 23.2 s after the doorway, 19.3 real
-seconds) she turns away to the back bar, closes her paws on a glass there,
+seconds), the focus on her tightening over the second before it, she turns away to the back bar, closes her paws on a glass there,
 turns back with it, leans over the counter and sets it down in front of
 him, while he quickens, eager and thirsty, to a stride twice that pace
 (2.3 m/s within half a second), crosses the last 3.5 m at her and pulls up
@@ -620,17 +629,17 @@ him out; it decides he is harmless (0.45 s), the eyes dimming back, the
 tilt easing off and the chin lifting a touch; and it turns back to the
 cards (0.85 s), each move eased at both ends so it reads as deliberate.
 Its eyes are thin slits of laser red (`game/GunmetalRobotArt.roc`, which
-draws its make). **The walker** answers it: he comes through the doors
-looking toward the card table, slows as its head comes round, and stops
-0.8 s into the look, with his eyes on its head (within 2 degrees), just
-as its eyes find his; he stands still through the whole stare and the
-moment it decides, and walks on as it starts to turn back. **The focus**
-follows it (`MenacingRobot.focus`): as its eyes find his, the view draws in
-on the robot over 1 s, its field narrowing a fifth, while the smoke closes
-in from a metre past it, darker than the room's own, so the robot stands
-clear and the hall beyond goes soft and dim, as a shallow focus would
-leave it; it holds through the stare and lets go over 1.6 s as the robot
-turns back to ignore the walker and the walker moves off. Rocco
+draws its make). **The walker** does not stare back: he comes through the
+doors glancing over the room toward the card table, slows as its head
+comes round, and stops 0.8 s into the look, the robot at the right of his
+view, about half a radian off his eyes' line; he stands still through the
+whole stare while his eyes go slowly the other way, toward the bar, and
+walks on as it starts to turn back. **The focus** (`game/Gaze.roc`) feels
+the stare lightly: as its eyes find his, the view draws in on the robot a
+little (`MenacingRobot.focus`, at 0.4 of a full draw-in), its field 8
+percent narrower and the smoke closing in thinly from a metre past it; as
+it decides he is harmless the focus glides, over 2.5 s, from the robot to
+the barkoo at the bar, where it stays. Rocco
 has no depth of field, so this is the camera and the fog, with no new
 pipeline. Both are worked out in Roc each
 frame from the walk's place (`Walk.since_cut`), so Space freezes them and R
@@ -761,7 +770,8 @@ story module calls on.
 | `game/WalkerHandArt.roc` | how the walker's hand, wrist and sleeve look as he takes the glass |
 | `game/PouchArt.roc` | how the barkeep's pouch looks: the bulge, the lip of fur and the opening |
 | `game/Roost.roc` | the tavern's hall: the hollow building and its doors, the bar, the booths, the tables, the pool table and the jukebox, the cast, the smokers' smoke, and the room's lights |
-| `game/MenacingRobot.roc` | the late model's stare at the walker coming in, in four beats, and the focus that draws the view in on it |
+| `game/MenacingRobot.roc` | the late model's stare at the walker coming in, in four beats, and how far it pulls the view |
+| `game/Gaze.roc` | what the walker looks at and what is in focus along the walk: the campfire's crew, the late model's stare, then the barkoo |
 | `game/PushIn.roc` | the camera's slow push-in on what the view focuses on |
 | `game/Barkoo.roc` | the barkoo watching the walker come in, and her serve from the moment their eyes meet |
 | `game/GunmetalRobotArt.roc` | how the late model and its make look: the gunmetal body and the red laser eyes |

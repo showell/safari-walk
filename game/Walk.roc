@@ -360,12 +360,14 @@ keys : List(Key)
 keys = [
 	# On the porch, just short of the doors as they swing open.
 	{ at: cut_at, eye: by_door(2.4, 1.96, 0.3), yaw: -1.62, pitch: -0.03 },
-	# Through the swinging doors, toward the card table on the right, where
-	# the late model turns to stare (MenacingRobot.look): the walker slows as
-	# its head comes round, stops with his eyes on it as its eyes find his,
-	# holds still through the stare, and walks on as it turns back.
+	# Through the swinging doors, glancing over the room toward the card
+	# table on the right, where the late model turns to stare
+	# (MenacingRobot.look): the walker slows as its head comes round and stops
+	# as its eyes find his, the robot at the side of his view (HallWalk.glance_yaw).
+	# He never looks back at it: through the stare his eyes go slowly the
+	# other way, toward the bar, and he walks on as it turns back.
 	{ at: cut_at + 2.0, eye: by_door(0.7, 1.96, 0.0), yaw: -1.6, pitch: -0.05 },
-	hall_key(cut_at + held_from, HallWalk.from),
+	{ ..hall_key(cut_at + held_from, HallWalk.from), yaw: HallWalk.glance_yaw },
 	# Then down the hall between the tables and round to the bar (HallWalk,
 	# which the eye follows between these two keys).
 	hall_key(cut_at + MenacingRobot.turns_back, HallWalk.from),
@@ -485,9 +487,10 @@ slope = |i| {
 	}
 }
 
-## Whether two keys hold the walker in one place, looking one way.
+## Whether two keys hold the walker in one place. His eyes may turn
+## between them, easing off at both.
 same_place : Key, Key -> Bool
-same_place = |a, b| near(a.eye, b.eye, 0.001) and (a.yaw - b.yaw).abs() < 0.001
+same_place = |a, b| near(a.eye, b.eye, 0.001)
 
 ## The cubic from `a` (slope `da`) to `b` (slope `db`) over `h` seconds, at
 ## `s` from 0 to 1.

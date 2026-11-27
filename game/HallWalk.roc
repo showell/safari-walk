@@ -10,9 +10,11 @@ import Room
 ## The path runs straight down the hall between the tables, then bears left
 ## in one long bend that tightens as it goes: its heading grows with the
 ## square of the way round, so the turn eases in from nothing, and it comes
-## in to the bar on a slant. His eyes lead it: they leave the robot as he
-## moves off, look down the path a few steps ahead, round into the bend
-## before his feet, and find the barkoo, who has watched him all the way.
+## in to the bar on a slant. His eyes go to the barkoo, who has watched him
+## all the way: they set off a little to the booths' side of her, where the
+## stare left them, and close on her slowly (a smoothstep over the walk to
+## eye contact), so they reach hers just as their eyes meet; then they
+## square to the bar as he comes up to it, where she stands in front of him.
 ## His pace: he moves off, walks the hall briskly, slows a little as he
 ## bears left looking for her, and the moment their eyes meet he quickens
 ## to an eager stride, half again his brisk pace, and pulls up at the bar
@@ -21,10 +23,17 @@ HallWalk := [].{
 
 	Place : { dx : F32, dz : F32, yaw : F32, pitch : F32 }
 
-	## Where he stands for the stare, looking at the robot's head; and where
-	## he stands at the bar, square to it.
+	## Where he stands for the stare, his eyes turning from the late model
+	## toward the bar; and where he stands at the bar, square to it.
 	from : HallWalk.Place
-	from = { dx: 1.3, dz: 0.4, yaw: -2.45, pitch: 0.05 }
+	from = { dx: 1.3, dz: 0.4, yaw: -1.85, pitch: 0.05 }
+
+	## Where his eyes are as he stops for the stare: over the room, the late
+	## model's head about half a radian to their right, in the picture but
+	## never in the middle of it. From here they turn slowly left, toward the
+	## bar, to `from`'s yaw as he sets off.
+	glance_yaw : F32
+	glance_yaw = -1.95
 
 	to : HallWalk.Place
 	to = { dx: 26.0, dz: 4.4, yaw: 0.0, pitch: -0.08 }
@@ -37,12 +46,12 @@ HallWalk := [].{
 	at : F32 -> HallWalk.Place
 	at = |t| {
 		here = path(HallWalk.distance(t))
-		off_robot = Room.ease(t / 3.5)
-		turning = Room.smooth((t - (HallWalk.contact_after - turn_for)) / turn_for)
-		before = lerp(lerp(HallWalk.from.yaw, down_hall, off_robot), contact_yaw, turning)
+		reaching = Room.smooth(t / HallWalk.contact_after)
+		closing = lerp(HallWalk.from.yaw - yaw_toward(path(0.0), HallWalk.barkoo), contact_lead, reaching)
+		before = yaw_toward(here, HallWalk.barkoo) + closing
 		after = lerp(contact_yaw, HallWalk.to.yaw, Room.smooth((t - HallWalk.contact_after) / Barkoo.sets_down))
 		yaw = if (t < HallWalk.contact_after) before else after
-		{ dx: here.dx, dz: here.dz, yaw, pitch: lerp(HallWalk.from.pitch, HallWalk.to.pitch, off_robot) }
+		{ dx: here.dx, dz: here.dz, yaw, pitch: lerp(HallWalk.from.pitch, HallWalk.to.pitch, Room.ease(t / 3.5)) }
 	}
 
 	## Metres walked `t` seconds after setting off.
@@ -195,23 +204,14 @@ step_below = |at_steps, low, high|
 		if (at_steps < middle.to_f32()) step_below(at_steps, low, middle) else step_below(at_steps, middle, high)
 	}
 
-## His eyes: they leave the robot for the hall ahead over his first 3.5 s,
-## then turn left toward the bar over `turn_for` seconds, as slowly as the
-## turn to the bar allows (Walk.roc holds it under 0.15 radians a second),
-## and come to rest on the barkoo as their eyes meet, a little to the bar's
-## side of her (`contact_yaw`), so they have only that little way left to
-## square to the bar as he comes up to it, where she stands in front of
-## him.
-down_hall : F32
-down_hall = -1.5708
+## As their eyes meet, his are on her, 0.12 radians (7 degrees) to the
+## bar's side of her, so they have only a little way left to square to the
+## bar as he comes up to it, where she stands in front of him.
+contact_lead : F32
+contact_lead = 0.12
 
-turn_for : F32
-turn_for = 14.0
-
-## His eyes' yaw as their eyes meet: on the barkoo, 0.12 radians (7
-## degrees) to the bar's side of her.
 contact_yaw : F32
-contact_yaw = yaw_toward(path(HallWalk.distance(HallWalk.contact_after)), HallWalk.barkoo) + 0.12
+contact_yaw = yaw_toward(path(HallWalk.distance(HallWalk.contact_after)), HallWalk.barkoo) + contact_lead
 
 ## The yaw (Walk.roc's: 0 faces the bar's wall, -1.57 down the hall) from
 ## `a` toward `b`.

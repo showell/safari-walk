@@ -73,9 +73,12 @@ Daylight := [].{
 	## walker comes through the curtain (BackRoom.inside), thickens it to the
 	## back room's: the same dark smoke from 2.5 m off, so the crowd across
 	## the ring is a little veiled and the far walls sink into it. `focus` draws the smoke in round what the view is focused on,
-	## `distance` metres off (MenacingRobot.focus): by its `share` the fog starts a
-	## metre past it and thickens quickly behind, so it stands clear and what
-	## lies beyond sinks into the smoke, as a shallow focus would leave it.
+	## `distance` metres off (Gaze.at): as its `share` rises the fog's start
+	## moves to a metre past it (all the way by a share of 0.4, so nothing in
+	## front of it is veiled), and by its share the fog thickens quickly
+	## behind, so it stands clear and what lies beyond sinks into the smoke,
+	## as a shallow focus would leave it. Outdoors the haze is drawn in the
+	## same way, more gently: from 4 m past the focus, and thinly.
 	## That smoke darkens as it thickens (`focus_dim`): the hall's own smoke
 	## colour, laid at 95% over the dim room, drew lighter than the room
 	## behind it and washed the hall out in a bright brown haze.
@@ -83,7 +86,14 @@ Daylight := [].{
 	environment = |moment, ids, { shown, bloom, skyblend, indoors, back_room, focus }| {
 		afternoon_haze = { r: 0.50, g: 0.58, b: 0.70 }
 		dusk_haze = { r: 0.24, g: 0.14, b: 0.15 }
-		outdoor_fog = { color: mix_colour(afternoon_haze, { toward: dusk_haze, share: moment.dusk_share }), start: 40.0, end: 340.0, amount: 0.4, sky: 0.12 }
+		placed = F32.min(1.0, 2.5 * focus.share)
+		open_haze = { color: mix_colour(afternoon_haze, { toward: dusk_haze, share: moment.dusk_share }), start: 40.0, end: 340.0, amount: 0.4, sky: 0.12 }
+		outdoor_fog = {
+			..open_haze,
+			start: mix(open_haze.start, F32.min(open_haze.start, focus.distance + 4.0), placed),
+			end: mix(open_haze.end, focus.distance + 120.0, focus.share),
+			amount: mix(open_haze.amount, 0.6, focus.share),
+		}
 		hall_smoke = { color: { r: 0.09, g: 0.065, b: 0.045 }, start: 12.0, end: 60.0, amount: 0.12, sky: 0.12 }
 		back_smoke = { color: { r: 0.075, g: 0.065, b: 0.058 }, start: 2.5, end: 20.0, amount: 0.5, sky: 0.12 }
 		room_smoke = {
@@ -96,8 +106,8 @@ Daylight := [].{
 		smoke = {
 			..room_smoke,
 			color: scale_colour(room_smoke.color, mix(1.0, focus_dim, focus.share)),
-			start: mix(room_smoke.start, focus.distance + 1.0, focus.share),
-			end: mix(room_smoke.end, focus.distance + 5.0, focus.share),
+			start: mix(room_smoke.start, focus.distance + 1.0, placed),
+			end: mix(room_smoke.end, focus.distance + 5.0, placed),
 			amount: mix(room_smoke.amount, 0.95, focus.share),
 		}
 		{

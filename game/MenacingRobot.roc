@@ -27,7 +27,7 @@ MenacingRobot := [].{
 	resting : { yaw : F32, pitch : F32 } -> MenacingRobot.Look
 	resting = |{ yaw, pitch }| { share: 0.0, yaw, pitch, tilt: 0.0, glare: 0.0 }
 
-	## How far the view has drawn in on the robot (Roost.focus_on): in as
+	## How far its stare pulls the view (Gaze scales it, lightly): in as
 	## its eyes find the walker's, held through the stare, let go as it
 	## turns back to its cards.
 	focus : F32 -> F32
