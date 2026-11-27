@@ -37,12 +37,12 @@ CampCrew := [].{
 	figures = |seconds| {
 		round = Room.cycle(seconds, { every: round_length })
 		List.join([
-			drinker(round),
-			laugher({ round, seconds }),
-			stoker({ round, seconds }),
-			reel,
-			cooler,
-			empty_bottle,
+			drinker_draws(round),
+			laugher_draws({ round, seconds }),
+			stoker_draws({ round, seconds }),
+			reel_draws,
+			cooler_draws,
+			empty_bottle_draws,
 		])
 	}
 
@@ -97,26 +97,37 @@ stoker_place = { root: around({ x: -1.2, z: 0.95 }), facing: { x: 1.2, y: 0.0, z
 
 ## A robot's parts and what it holds, built in its own frame, grown to its
 ## size and set down in its place.
-set_down : Place, List(Vocabulary.Draw) -> List(Vocabulary.Draw)
-set_down = |place, draws| Room.figure(place.root, place.facing, Room.grown(place.size, draws))
+set_draws_down : Place, List(Vocabulary.Draw) -> List(Vocabulary.Draw)
+set_draws_down = |place, draws| Room.figure(place.root, place.facing, Room.grown(place.size, draws))
+
+## Where `target` in the world lies in the own frame of the robot at
+## `place`, before the robot is grown.
+target_in_frame : Place, Vocabulary.Vec3 -> Vocabulary.Vec3
+target_in_frame = |place, target| {
+	unturn = Quat.conjugate(Room.facing_turn(place.facing))
+	offset = Vec3.sub(target, place.root)
+	Quat.rotate(offset, unturn)
+}
 
 ## The yaw that turns the head of the robot at `place` toward `target`,
 ## within its neck's reach.
 yaw_toward : Place, Vocabulary.Vec3 -> F32
 yaw_toward = |place, target| {
-	local = Quat.rotate(Vec3.sub(target, place.root), Quat.conjugate(Room.facing_turn(place.facing)))
-	F32.max(-1.1, F32.min(1.1, F32.atan2({ x: local.z, y: local.x })))
+	local = target_in_frame(place, target)
+	yaw = F32.atan2({ x: local.z, y: local.x })
+	F32.max(-1.1, F32.min(1.1, yaw))
 }
 
-## The robot at `place`'s own frame's point for `target` in the world,
-## before it is grown.
+## The robot at `place`'s own point for `target` in the world, as its parts
+## are built, before they are grown.
 toward_in_frame : Place, Vocabulary.Vec3 -> Vocabulary.Vec3
-toward_in_frame = |place, target| Vec3.scale(Quat.rotate(Vec3.sub(target, place.root), Quat.conjugate(Room.facing_turn(place.facing))), 1.0 / place.size)
+toward_in_frame = |place, target| Vec3.scale(target_in_frame(place, target), 1.0 / place.size)
 
 ## A share that rises from 0 to 1 over `fade_in` seconds from `from`, and
-## falls back over `fade_out` seconds to 0 at `to`, `t` seconds into a round.
+## falls back over `fade_out` seconds to 0 at `to`, `into` seconds into a
+## round.
 window : F32, { from : F32, to : F32, fade_in : F32, fade_out : F32 } -> F32
-window = |t, { from, to, fade_in, fade_out }| F32.min(Room.smooth((t - from) / fade_in), Room.smooth((to - t) / fade_out))
+window = |into, { from, to, fade_in, fade_out }| F32.min(Room.smooth((into - from) / fade_in), Room.smooth((to - into) / fade_out))
 
 # ── The drinker ──
 
@@ -130,8 +141,8 @@ bottle_up = |round| if (round < 2.4) Room.ease(round / 0.9) else 1.0 - Room.ease
 
 ## The drinker `round` seconds into the round: it drinks, then talks,
 ## turning to the laugher, then watches it laugh.
-drinker : F32 -> List(Vocabulary.Draw)
-drinker = |round| {
+drinker_draws : F32 -> List(Vocabulary.Draw)
+drinker_draws = |round| {
 	up = bottle_up(round)
 	tip = up * Room.smooth((round - 0.6) / 1.6)
 	talk = window(round, { from: 3.5, to: 5.8, fade_in: 0.3, fade_out: 0.4 })
@@ -155,13 +166,13 @@ drinker = |round| {
 	hand = Vec3.lerp(resting, at_mouth, up)
 	axis = Vec3.normalize(Vec3.lerp(resting_axis, drinking_axis, up))
 	pose = { ..body, hands: { ..body.hands, left: hand } }
-	set_down(drinker_place, List.join([WorkRobot.parts(drinker_build, pose), beer({ grip: hand, axis })]))
+	set_draws_down(drinker_place, List.join([WorkRobot.parts(drinker_build, pose), beer_draws({ grip: hand, axis })]))
 }
 
 ## A brown bottle of beer, its middle at `grip` and its neck along `axis`:
 ## the brown glass, a cream label, the shoulder, the neck and a gold cap.
-beer : { grip : Vocabulary.Vec3, axis : Vocabulary.Vec3 } -> List(Vocabulary.Draw)
-beer = |{ grip, axis }| Room.placed(grip, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, axis), bottle_parts)
+beer_draws : { grip : Vocabulary.Vec3, axis : Vocabulary.Vec3 } -> List(Vocabulary.Draw)
+beer_draws = |{ grip, axis }| Room.placed(grip, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, axis), bottle_parts)
 
 ## The bottle is drawn a third bigger than a real one, to the robots'
 ## scale, so it reads from the road; its glass glints faintly amber, as the
@@ -192,8 +203,8 @@ laugher_build = { paint: { r: 0.62, g: 0.47, b: 0.1 }, trim: { r: 0.12, g: 0.12,
 ## clock, which shakes it): at rest it leans back on its reel, hands on its
 ## knees, looking at the drinker; at the punch line it rocks back and
 ## laughs, shaking, slapping its knee with one hand, the other on its belly.
-laugher : { round : F32, seconds : F32 } -> List(Vocabulary.Draw)
-laugher = |{ round, seconds }| {
+laugher_draws : { round : F32, seconds : F32 } -> List(Vocabulary.Draw)
+laugher_draws = |{ round, seconds }| {
 	laugh = window(round, { from: 5.6, to: 8.8, fade_in: 0.35, fade_out: 0.9 })
 	shake = (2.0 * 3.1415927 * 5.5 * seconds).sin()
 	slap = laugh * (0.5 + 0.5 * (2.0 * 3.1415927 * 2.2 * seconds).sin())
@@ -209,13 +220,13 @@ laugher = |{ round, seconds }| {
 		feet: { left: { x: 0.24, y: 0.09, z: 0.5 }, right: { x: -0.25, y: 0.09, z: 0.46 } },
 		face_glow: 1.0 + 2.4 * laugh * (0.6 + 0.4 * shake),
 	}
-	set_down(laugher_place, WorkRobot.parts(laugher_build, pose))
+	set_draws_down(laugher_place, WorkRobot.parts(laugher_build, pose))
 }
 
 ## The empty cable reel the laugher sits on: two round wooden flanges on a
 ## drum with a few turns of black cable left on it.
-reel : List(Vocabulary.Draw)
-reel = {
+reel_draws : List(Vocabulary.Draw)
+reel_draws = {
 	wood = { r: 0.36, g: 0.25, b: 0.14 }
 	at = laugher_place.root
 	[
@@ -235,8 +246,8 @@ stoker_build = { paint: { r: 0.18, g: 0.27, b: 0.42 }, trim: { r: 0.08, g: 0.09,
 ## clock, for its pokes): kneeling on its left knee, bent over the fire,
 ## the stick in its right hand pushed into the coals and drawn back, its
 ## left hand on its thigh; it looks up at the laugher while it laughs.
-stoker : { round : F32, seconds : F32 } -> List(Vocabulary.Draw)
-stoker = |{ round, seconds }| {
+stoker_draws : { round : F32, seconds : F32 } -> List(Vocabulary.Draw)
+stoker_draws = |{ round, seconds }| {
 	push = CampCrew.poke(seconds)
 	glance = window(round, { from: 6.0, to: 8.6, fade_in: 0.5, fade_out: 0.6 })
 	stir = (3.0 * seconds).sin()
@@ -250,14 +261,15 @@ stoker = |{ round, seconds }| {
 	}
 	fire = toward_in_frame(stoker_place, Camp.hearth)
 	tip = { x: fire.x + 0.05 * stir * push, y: 0.18 - 0.08 * push, z: fire.z - 0.45 + 0.3 * push }
-	set_down(stoker_place, List.join([WorkRobot.parts(stoker_build, pose), stick({ grip: pose.hands.right, tip })]))
+	set_draws_down(stoker_place, List.join([WorkRobot.parts(stoker_build, pose), stick_draws({ grip: pose.hands.right, tip })]))
 }
 
 ## The stoker's stick: a long dry branch from a little behind its `grip`
 ## to its charred `tip` in the fire.
-stick : { grip : Vocabulary.Vec3, tip : Vocabulary.Vec3 } -> List(Vocabulary.Draw)
-stick = |{ grip, tip }| {
-	back = Vec3.sub(grip, Vec3.scale(Vec3.normalize(Vec3.sub(tip, grip)), 0.3))
+stick_draws : { grip : Vocabulary.Vec3, tip : Vocabulary.Vec3 } -> List(Vocabulary.Draw)
+stick_draws = |{ grip, tip }| {
+	along = Vec3.normalize(Vec3.sub(tip, grip))
+	back = Vec3.sub(grip, Vec3.scale(along, 0.3))
 	charred = Vec3.lerp(grip, tip, 0.85)
 	[
 		Room.rod(Cylinder, back, charred, 0.03, { r: 0.33, g: 0.22, b: 0.12 }),
@@ -270,8 +282,8 @@ stick = |{ grip, tip }| {
 
 ## A red cooler with a white lid by the drinker's feet, a full bottle
 ## standing on it.
-cooler : List(Vocabulary.Draw)
-cooler = {
+cooler_draws : List(Vocabulary.Draw)
+cooler_draws = {
 	at = around({ x: 1.5, z: -0.5 })
 	turn = Quat.from_yaw(0.4)
 	List.join([
@@ -284,13 +296,13 @@ cooler = {
 				Room.block({ x: 0.0, y: 0.44, z: 0.0 }, { x: 0.3, y: 0.03, z: 0.05 }, { r: 0.1, g: 0.1, b: 0.1 }),
 			],
 		),
-		beer({ grip: Vec3.add(at, { x: 0.15, y: 0.5, z: 0.05 }), axis: { x: 0.0, y: 1.0, z: 0.0 } }),
+		beer_draws({ grip: Vec3.add(at, { x: 0.15, y: 0.5, z: 0.05 }), axis: { x: 0.0, y: 1.0, z: 0.0 } }),
 	])
 }
 
 ## An empty bottle on its side in the grass by the reel.
-empty_bottle : List(Vocabulary.Draw)
-empty_bottle = beer({ grip: around({ x: -0.6, z: -1.55 }), axis: Vec3.normalize({ x: 1.0, y: 0.0, z: 0.35 }) }).map(|draw| { ..draw, pos: { ..draw.pos, y: draw.pos.y + 0.033 } })
+empty_bottle_draws : List(Vocabulary.Draw)
+empty_bottle_draws = beer_draws({ grip: around({ x: -0.6, z: -1.55 }), axis: Vec3.normalize({ x: 1.0, y: 0.0, z: 0.35 }) }).map(|draw| { ..draw, pos: { ..draw.pos, y: draw.pos.y + 0.033 } })
 
 # The drinker has the bottle up to its mouth at `drinking_at`, and down by
 # the laugh.

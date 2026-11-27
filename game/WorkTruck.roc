@@ -19,15 +19,15 @@ WorkTruck := [].{
 	## The truck's draws in its own frame.
 	parts : List(Vocabulary.Draw)
 	parts = List.join([
-		List.join([wheel({ x: 0.86, z: 1.75 }), wheel({ x: -0.86, z: 1.75 }), wheel({ x: 0.86, z: -1.7 }), wheel({ x: -0.86, z: -1.7 })]),
-		in_material(body, paint),
-		in_material(glass, shiny),
-		in_material(fittings, metal),
-		Room.placed({ x: 0.99, y: 1.27, z: 1.0 }, Quat.from_yaw(1.5707964), Camp.emblem(0.55)),
-		Room.placed({ x: -0.99, y: 1.27, z: 1.0 }, Quat.from_yaw(-1.5707964), Camp.emblem(0.55)),
-		ladder,
-		cone({ x: -0.7, z: -3.4 }),
-		cone({ x: -1.4, z: -3.0 }),
+		List.join([wheel_draws({ x: 0.86, z: 1.75 }), wheel_draws({ x: -0.86, z: 1.75 }), wheel_draws({ x: 0.86, z: -1.7 }), wheel_draws({ x: -0.86, z: -1.7 })]),
+		draws_in_material(body_draws, paint),
+		draws_in_material(glass_draws, shiny),
+		draws_in_material(fitting_draws, metal),
+		Room.placed({ x: 0.99, y: 1.27, z: 1.0 }, Quat.from_yaw(1.5707964), Camp.emblem_draws(0.55)),
+		Room.placed({ x: -0.99, y: 1.27, z: 1.0 }, Quat.from_yaw(-1.5707964), Camp.emblem_draws(0.55)),
+		ladder_draws,
+		cone_draws({ x: -0.7, z: -3.4 }),
+		cone_draws({ x: -1.4, z: -3.0 }),
 	])
 }
 
@@ -56,13 +56,13 @@ shiny = { ..Material.default, properties: [Roughness(0.08)] }
 metal : Material.Override
 metal = { ..Material.default, properties: [Metallic(0.8), Roughness(0.35)] }
 
-in_material : List(Vocabulary.Draw), Material.Override -> List(Vocabulary.Draw)
-in_material = |draws, material| draws.map(|draw| { ..draw, material })
+draws_in_material : List(Vocabulary.Draw), Material.Override -> List(Vocabulary.Draw)
+draws_in_material = |draws, material| draws.map(|draw| { ..draw, material })
 
 ## A wheel at `x` across and `z` along: the tyre, its axis across the
 ## truck, and the hub.
-wheel : { x : F32, z : F32 } -> List(Vocabulary.Draw)
-wheel = |{ x, z }| {
+wheel_draws : { x : F32, z : F32 } -> List(Vocabulary.Draw)
+wheel_draws = |{ x, z }| {
 	across = Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, 1.5707964)
 	[
 		Room.piece(Cylinder, { x, y: 0.38, z }, { x: 0.76, y: 0.28, z: 0.76 }, across, { r: 0.03, g: 0.03, b: 0.03 }),
@@ -72,8 +72,8 @@ wheel = |{ x, z }| {
 
 ## The painted body: the chassis, the hood, the cab, the service body with
 ## its locker doors, the red stripe and the dust along the sills.
-body : List(Vocabulary.Draw)
-body = {
+body_draws : List(Vocabulary.Draw)
+body_draws = {
 	locker_seam = |{ x, z }| Room.block({ x, y: 1.05, z }, { x: 0.02, y: 0.8, z: 0.025 }, dark)
 	[
 		Room.block({ x: 0.0, y: 0.52, z: 0.0 }, { x: 1.7, y: 0.25, z: 5.4 }, dark),
@@ -95,8 +95,8 @@ body = {
 
 ## The windscreen, leaning back, the side windows, the dark headlamps and
 ## tail lamps, and the amber beacon on the roof.
-glass : List(Vocabulary.Draw)
-glass = [
+glass_draws : List(Vocabulary.Draw)
+glass_draws = [
 	Room.piece(Cube, { x: 0.0, y: 1.62, z: 1.72 }, { x: 1.75, y: 0.62, z: 0.04 }, Quat.from_axis_angle({ x: 1.0, y: 0.0, z: 0.0 }, -0.35), dark),
 	Room.block({ x: 0.985, y: 1.65, z: 1.0 }, { x: 0.03, y: 0.45, z: 1.1 }, dark),
 	Room.block({ x: -0.985, y: 1.65, z: 1.0 }, { x: 0.03, y: 0.45, z: 1.1 }, dark),
@@ -110,8 +110,8 @@ glass = [
 
 ## The bare metal: the bumpers, the mirrors, the locker handles, the ladder
 ## rack's two frames and the antenna on the cab.
-fittings : List(Vocabulary.Draw)
-fittings = {
+fitting_draws : List(Vocabulary.Draw)
+fitting_draws = {
 	rack = |z| [
 		Room.rod(Cube, { x: 0.92, y: 1.5, z }, { x: 0.92, y: 2.25, z }, 0.06, steel),
 		Room.rod(Cube, { x: -0.92, y: 1.5, z }, { x: -0.92, y: 2.25, z }, 0.06, steel),
@@ -137,8 +137,8 @@ fittings = {
 
 ## The aluminium ladder on the rack, overhanging the cab a little, its two
 ## rails and its rungs.
-ladder : List(Vocabulary.Draw)
-ladder = {
+ladder_draws : List(Vocabulary.Draw)
+ladder_draws = {
 	rails = [
 		Room.block({ x: 0.22, y: 2.31, z: -1.1 }, { x: 0.05, y: 0.06, z: 3.7 }, aluminium),
 		Room.block({ x: -0.22, y: 2.31, z: -1.1 }, { x: 0.05, y: 0.06, z: 3.7 }, aluminium),
@@ -149,8 +149,8 @@ ladder = {
 
 ## A traffic cone on the ground at `x` across and `z` along: its square
 ## foot, three tapering tiers in hi-vis orange and a white reflective band.
-cone : { x : F32, z : F32 } -> List(Vocabulary.Draw)
-cone = |{ x, z }| {
+cone_draws : { x : F32, z : F32 } -> List(Vocabulary.Draw)
+cone_draws = |{ x, z }| {
 	orange = { r: 0.95, g: 0.3, b: 0.03 }
 	[
 		Room.block({ x, y: 0.015, z }, { x: 0.36, y: 0.03, z: 0.36 }, orange),

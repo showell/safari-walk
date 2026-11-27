@@ -62,8 +62,9 @@ Campfire := [].{
 			fire = Campfire.state({ seconds, clock: 0.0 })
 			light = Daylight.dusk_tint(moment)
 			draws = List.join([hearth_parts(fire.heat), CampCrew.figures(seconds), Room.figure(Camp.truck_at, Camp.truck_facing, WorkTruck.parts)])
-			numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i, tint: dimmed(draw.tint, light), casts_shadow: Bool.False }))
-			List.append(numbered, Light(Light.point(Vec3.add(Camp.hearth, { x: 0.0, y: 0.9, z: 0.0 }), Room.scale(firelight, fire.heat), light_reach)))
+			numbered = draws.map_with_index(|draw, index| Draw({ ..draw, id: first_id + index, tint: colour_at_dusk(draw.tint, light), casts_shadow: Bool.False }))
+			glow = Light.point(over_fire, Room.scale(firelight, fire.heat), light_reach)
+			List.append(numbered, Light(glow))
 		}
 
 	## The fire's particle sources while the camp is in view of `eye`, at
@@ -111,16 +112,21 @@ firelight = { r: 5.4, g: 2.3, b: 0.65 }
 light_reach : F32
 light_reach = 11.0
 
-## A colour dimmed by the dusk's `light`, as the trees and the tavern are.
-dimmed : Vocabulary.Rgb, Vocabulary.Rgb -> Vocabulary.Rgb
-dimmed = |colour, light| { r: colour.r * light.r, g: colour.g * light.g, b: colour.b * light.b }
+## Where the fire's light shines from: 0.9 m over the hearth, so it lights
+## the crew's bodies and faces as well as the ground.
+over_fire : Vocabulary.Vec3
+over_fire = { ..Camp.hearth, y: 0.9 }
 
-## A fixed pseudo-random number from 0 to 1 for `n`, so the stones keep
+## A colour as the dusk's `light` dims it, as the trees and the tavern are.
+colour_at_dusk : Vocabulary.Rgb, Vocabulary.Rgb -> Vocabulary.Rgb
+colour_at_dusk = |colour, light| { r: colour.r * light.r, g: colour.g * light.g, b: colour.b * light.b }
+
+## A fixed pseudo-random number from 0 to 1 for `seed`, so the stones keep
 ## their sizes and turns.
 hash : F32 -> F32
-hash = |n| {
-	v = (n * 12.9898).sin() * 43758.5453
-	v - v.div_floor_by(1.0)
+hash = |seed| {
+	spread = (seed * 12.9898).sin() * 43758.5453
+	spread - spread.div_floor_by(1.0)
 }
 
 # ── Ours: the hearth ──
@@ -136,21 +142,23 @@ hearth_parts = |heat| {
 	bark = { r: 0.2, g: 0.12, b: 0.06 }
 	rough = { ..Material.default, properties: [Roughness(0.95)] }
 	stones = List.repeat({}, 9).map_with_index(
-		|_, i| {
-			turn = 6.2831853 * i.to_f32() / 9.0
-			size = 0.8 + 0.4 * hash(i.to_f32() + 3.0)
-			Room.piece(Sphere, at({ x: 0.58 * turn.cos(), y: 0.04, z: 0.58 * turn.sin() }), { x: 0.24 * size, y: 0.15 * size, z: 0.2 * size }, Quat.from_yaw(turn + hash(i.to_f32())), soot)
+		|_, index| {
+			turn = 6.2831853 * index.to_f32() / 9.0
+			size = 0.8 + 0.4 * hash(index.to_f32() + 3.0)
+			spot = at({ x: 0.58 * turn.cos(), y: 0.04, z: 0.58 * turn.sin() })
+			twist = Quat.from_yaw(turn + hash(index.to_f32()))
+			Room.piece(Sphere, spot, { x: 0.24 * size, y: 0.15 * size, z: 0.2 * size }, twist, soot)
 		},
 	)
 	logs = List.repeat({}, 5).map_with_index(
-		|_, i| {
-			turn = 6.2831853 * i.to_f32() / 5.0 + 0.3
+		|_, index| {
+			turn = 6.2831853 * index.to_f32() / 5.0 + 0.3
 			Room.rod(Cylinder, at({ x: 0.36 * turn.cos(), y: 0.04, z: 0.36 * turn.sin() }), at({ x: 0.04 * turn.cos(), y: 0.46, z: 0.04 * turn.sin() }), 0.09, bark)
 		},
 	)
 	glowing_feet = List.repeat({}, 5).map_with_index(
-		|_, i| {
-			turn = 6.2831853 * i.to_f32() / 5.0 + 0.3
+		|_, index| {
+			turn = 6.2831853 * index.to_f32() / 5.0 + 0.3
 			Room.lamp_glow(Cube, at({ x: 0.3 * turn.cos(), y: 0.08, z: 0.3 * turn.sin() }), { x: 0.08, y: 0.06, z: 0.08 }, Quat.from_yaw(turn), Room.scale({ r: 2.4, g: 0.55, b: 0.06 }, heat))
 		},
 	)

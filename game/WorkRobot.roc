@@ -56,12 +56,12 @@ WorkRobot := [].{
 		lean = Quat.from_axis_angle(x_axis, pose.stoop)
 		on_torso = |local| Vec3.add(pose.pelvis, Quat.rotate(local, lean))
 		List.join([
-			Room.placed(pose.pelvis, lean, torso(build)),
-			Room.placed(on_torso(neck_top), head_turn(pose), head(build, pose.face_glow)),
-			arm(build, { from: on_torso(shoulder(Left)), to: pose.hands.left, side: Left }),
-			arm(build, { from: on_torso(shoulder(Right)), to: pose.hands.right, side: Right }),
-			leg(build, { from: on_torso(hip(Left)), to: pose.feet.left, side: Left }),
-			leg(build, { from: on_torso(hip(Right)), to: pose.feet.right, side: Right }),
+			Room.placed(pose.pelvis, lean, torso_draws(build)),
+			Room.placed(on_torso(neck_top), head_turn(pose), head_draws(build, pose.face_glow)),
+			arm_draws(build, { from: on_torso(shoulder(Left)), to: pose.hands.left, side: Left }),
+			arm_draws(build, { from: on_torso(shoulder(Right)), to: pose.hands.right, side: Right }),
+			leg_draws(build, { from: on_torso(hip(Left)), to: pose.feet.left, side: Left }),
+			leg_draws(build, { from: on_torso(hip(Right)), to: pose.feet.right, side: Right }),
 		])
 	}
 
@@ -71,7 +71,8 @@ WorkRobot := [].{
 	mouth = |pose| {
 		lean = Quat.from_axis_angle(x_axis, pose.stoop)
 		neck = Vec3.add(pose.pelvis, Quat.rotate(neck_top, lean))
-		Vec3.add(neck, Quat.rotate(mouth_on_head, head_turn(pose)))
+		turn = head_turn(pose)
+		Vec3.add(neck, Quat.rotate(mouth_on_head, turn))
 	}
 }
 
@@ -129,7 +130,8 @@ bend = |{ from, to, bone, pole }| {
 	span = Vec3.sub(to, from)
 	reach = F32.min(Vec3.length(span), 1.98 * bone)
 	along = Vec3.normalize(span)
-	out = Vec3.normalize(Vec3.sub(pole, Vec3.scale(along, Vec3.dot(pole, along))))
+	pole_along = Vec3.scale(along, Vec3.dot(pole, along))
+	out = Vec3.normalize(Vec3.sub(pole, pole_along))
 	rise = (bone * bone - 0.25 * reach * reach).sqrt()
 	middle = Vec3.add(from, Vec3.scale(along, 0.5 * reach))
 	{ joint: Vec3.add(middle, Vec3.scale(out, rise)), end: Vec3.add(from, Vec3.scale(along, reach)) }
@@ -149,8 +151,8 @@ glossy : Material.Override
 glossy = { ..Material.default, properties: [Roughness(0.25)] }
 
 ## The same draws, all in `material`.
-in_material : List(Vocabulary.Draw), Material.Override -> List(Vocabulary.Draw)
-in_material = |draws, material| draws.map(|draw| { ..draw, material })
+draws_in_material : List(Vocabulary.Draw), Material.Override -> List(Vocabulary.Draw)
+draws_in_material = |draws, material| draws.map(|draw| { ..draw, material })
 
 bare_steel : Vocabulary.Rgb
 bare_steel = { r: 0.55, g: 0.55, b: 0.56 }
@@ -182,9 +184,9 @@ handle_wood = { r: 0.4, g: 0.26, b: 0.12 }
 ## vest over the chest with its reflective bands and open front, the broad
 ## shoulder yoke scuffed at both ends, the collar, the tool belt with its
 ## pouches, tape and hammer, and the company's emblem on the vest's back.
-torso : WorkRobot.Build -> List(Vocabulary.Draw)
-torso = |build| List.join([
-	in_material(
+torso_draws : WorkRobot.Build -> List(Vocabulary.Draw)
+torso_draws = |build| List.join([
+	draws_in_material(
 		[
 			Room.block({ x: 0.0, y: 0.04, z: 0.0 }, { x: 0.4, y: 0.2, z: 0.27 }, build.trim),
 			Room.block({ x: 0.0, y: 0.33, z: 0.163 }, { x: 0.1, y: 0.34, z: 0.01 }, build.paint),
@@ -198,7 +200,7 @@ torso = |build| List.join([
 		],
 		painted,
 	),
-	in_material(
+	draws_in_material(
 		[
 			Room.block({ x: 0.0, y: 0.33, z: 0.0 }, { x: 0.52, y: 0.36, z: 0.33 }, build.vest),
 			Room.block({ x: 0.0, y: 0.12, z: 0.0 }, { x: 0.44, y: 0.07, z: 0.31 }, leather),
@@ -208,26 +210,26 @@ torso = |build| List.join([
 		],
 		matte,
 	),
-	in_material(
+	draws_in_material(
 		[
 			Room.block({ x: 0.0, y: 0.24, z: 0.0 }, { x: 0.535, y: 0.035, z: 0.345 }, reflective),
 			Room.block({ x: 0.0, y: 0.41, z: 0.0 }, { x: 0.535, y: 0.035, z: 0.345 }, reflective),
 		],
 		glossy,
 	),
-	Room.placed({ x: 0.0, y: 0.34, z: -0.166 }, Quat.from_yaw(3.1415927), Camp.emblem(0.15)),
+	Room.placed({ x: 0.0, y: 0.34, z: -0.166 }, Quat.from_yaw(3.1415927), Camp.emblem_draws(0.15)),
 ])
 
 ## The head in its own frame, the top of the neck at its origin: the neck,
 ## a squared skull over a jaw, the dark face plate and the face's lights
 ## (brighter by `face_glow`), round ear housings, and the white hard hat with
 ## its brim, its ridge and the company's red stripe.
-head : WorkRobot.Build, F32 -> List(Vocabulary.Draw)
-head = |build, face_glow| {
+head_draws : WorkRobot.Build, F32 -> List(Vocabulary.Draw)
+head_draws = |build, face_glow| {
 	white = Camp.company_white
 	ear = |side| Room.piece(Cylinder, { x: 0.13 * side, y: 0.14, z: 0.0 }, { x: 0.08, y: 0.03, z: 0.08 }, Quat.from_axis_angle({ x: 0.0, y: 0.0, z: 1.0 }, 1.5707964), build.trim)
 	List.join([
-		in_material(
+		draws_in_material(
 			[
 				Room.piece(Cylinder, { x: 0.0, y: 0.02, z: 0.0 }, { x: 0.09, y: 0.07, z: 0.09 }, Quat.identity, build.trim),
 				Room.block({ x: 0.0, y: 0.15, z: 0.0 }, { x: 0.25, y: 0.22, z: 0.26 }, build.paint),
@@ -237,7 +239,7 @@ head = |build, face_glow| {
 			],
 			painted,
 		),
-		in_material(
+		draws_in_material(
 			[
 				Room.block({ x: 0.0, y: 0.135, z: 0.131 }, { x: 0.21, y: 0.15, z: 0.012 }, face_plate),
 				Room.piece(Sphere, { x: 0.0, y: 0.26, z: -0.005 }, { x: 0.29, y: 0.16, z: 0.31 }, Quat.identity, white),
@@ -277,12 +279,13 @@ face_lights = |build, face_glow| {
 ## An arm from the shoulder at `from` to the hand at `to` on `side`: the
 ## shoulder's ball, the upper arm, the elbow (bent out and back), the
 ## forearm and a work glove along it.
-arm : WorkRobot.Build, { from : Vocabulary.Vec3, to : Vocabulary.Vec3, side : Side } -> List(Vocabulary.Draw)
-arm = |build, { from, to, side }| {
+arm_draws : WorkRobot.Build, { from : Vocabulary.Vec3, to : Vocabulary.Vec3, side : Side } -> List(Vocabulary.Draw)
+arm_draws = |build, { from, to, side }| {
 	{ joint, end } = bend({ from, to, bone: arm_bone, pole: { x: 0.7 * sign(side), y: -0.4, z: -0.6 } })
 	toward = Vec3.normalize(Vec3.sub(end, joint))
+	palm = Vec3.add(end, Vec3.scale(toward, 0.04))
 	List.join([
-		in_material(
+		draws_in_material(
 			[
 				Room.piece(Sphere, from, { x: 0.17, y: 0.16, z: 0.17 }, Quat.identity, build.paint),
 				Room.rod(Cylinder, from, joint, 0.11, build.paint),
@@ -291,17 +294,17 @@ arm = |build, { from, to, side }| {
 			],
 			painted,
 		),
-		in_material([Room.piece(Cube, Vec3.add(end, Vec3.scale(toward, 0.04)), { x: 0.11, y: 0.13, z: 0.08 }, Quat.between(up_axis, toward), glove)], matte),
+		draws_in_material([Room.piece(Cube, palm, { x: 0.11, y: 0.13, z: 0.08 }, Quat.between(up_axis, toward), glove)], matte),
 	])
 }
 
 ## A leg from the hip at `from` to the ankle at `to` on `side`: the thigh,
 ## the knee (bent forward) with its rubber pad, the shin and a heavy boot.
-leg : WorkRobot.Build, { from : Vocabulary.Vec3, to : Vocabulary.Vec3, side : Side } -> List(Vocabulary.Draw)
-leg = |build, { from, to, side }| {
+leg_draws : WorkRobot.Build, { from : Vocabulary.Vec3, to : Vocabulary.Vec3, side : Side } -> List(Vocabulary.Draw)
+leg_draws = |build, { from, to, side }| {
 	{ joint, end } = bend({ from, to, bone: leg_bone, pole: { x: 0.12 * sign(side), y: 0.0, z: 1.0 } })
 	List.join([
-		in_material(
+		draws_in_material(
 			[
 				Room.rod(Cylinder, from, joint, 0.14, build.paint),
 				Room.piece(Sphere, joint, { x: 0.13, y: 0.13, z: 0.13 }, Quat.identity, build.trim),
@@ -309,7 +312,7 @@ leg = |build, { from, to, side }| {
 			],
 			painted,
 		),
-		in_material(
+		draws_in_material(
 			[
 				Room.block(Vec3.add(joint, { x: 0.0, y: -0.02, z: 0.06 }), { x: 0.13, y: 0.14, z: 0.05 }, rubber),
 				Room.block(Vec3.add(end, { x: 0.0, y: -0.04, z: 0.05 }), { x: 0.16, y: 0.11, z: 0.28 }, rubber),

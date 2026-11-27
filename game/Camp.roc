@@ -51,8 +51,8 @@ Camp := [].{
 	## middle at the origin: a white disc and on it a red lattice tower, two
 	## legs leaning together under two cross braces and a mast above them, a
 	## red lamp at the top and two short red waves either side of it.
-	emblem : F32 -> List(Vocabulary.Draw)
-	emblem = |across| {
+	emblem_draws : F32 -> List(Vocabulary.Draw)
+	emblem_draws = |across| {
 		face = 0.03 * across
 		leg = |side| Room.piece(Cube, { x: side * 0.055 * across, y: -0.04 * across, z: face }, { x: 0.06 * across, y: 0.6 * across, z: 0.01 }, Quat.from_axis_angle(z_axis, side * 0.17), Camp.company_red)
 		brace = |{ height, width }| Room.block({ x: 0.0, y: height * across, z: face }, { x: width * across, y: 0.035 * across, z: 0.01 }, Camp.company_red)
