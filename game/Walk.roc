@@ -359,11 +359,12 @@ keys = [
 	# On the porch, just short of the doors as they swing open.
 	{ at: cut_at, eye: by_door(2.4, 1.96, 0.3), yaw: -1.62, pitch: -0.03 },
 	# Through the swinging doors, toward the card table on the right, where
-	# the late model turns to stare (MenacingRobot.look), lingering there until the
-	# view lets go of it.
+	# the late model turns to stare (MenacingRobot.look): the walker slows as
+	# its head comes round, stops with his eyes on it as its eyes find his,
+	# holds still through the stare, and walks on as it turns back.
 	{ at: cut_at + 2.0, eye: by_door(0.7, 1.96, 0.0), yaw: -1.6, pitch: -0.05 },
-	{ at: cut_at + 4.5, eye: in_room(1.3, 0.4), yaw: -2.25, pitch: -0.06 },
-	{ at: cut_at + stared - 0.7, eye: in_room(2.3, 0.5), yaw: -2.1, pitch: -0.07 },
+	{ at: cut_at + held_from, eye: in_room(1.3, 0.4), yaw: -2.45, pitch: 0.05 },
+	{ at: cut_at + MenacingRobot.turns_back, eye: in_room(1.3, 0.4), yaw: -2.45, pitch: 0.05 },
 	# Once the stare is over, straight down the hall between the tables at a
 	# brisk walk, the bar on the left and the booths on the right, the pool
 	# table at the back just off the path.
@@ -395,6 +396,11 @@ keys = [
 ## seconds after the cut: the walker sets off down the hall from here.
 stared : F32
 stared = MenacingRobot.starts + MenacingRobot.lasts
+
+## When the walker stands still in front of the late model, in seconds after
+## the cut: just as its head has come round to him.
+held_from : F32
+held_from = MenacingRobot.starts + 0.8
 
 ## When the walker comes to rest at the ring in the back room, in seconds
 ## after the cut, and where: in front of its near side, facing it.

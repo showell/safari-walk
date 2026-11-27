@@ -27,27 +27,33 @@ MenacingRobot := [].{
 	resting : { yaw : F32, pitch : F32 } -> MenacingRobot.Look
 	resting = |{ yaw, pitch }| { share: 0.0, yaw, pitch, tilt: 0.0, glare: 0.0 }
 
-	## How far the view has drawn in on the robot (Roost.focus_on).
+	## How far the view has drawn in on the robot (Roost.focus_on): in as
+	## its eyes find the walker's, held through the stare, let go as it
+	## turns back to its cards.
 	focus : F32 -> F32
 	focus = |since_cut| {
 		t = since_cut - MenacingRobot.starts
-		Room.ease(t / 1.95) * (1.0 - Room.ease((t - MenacingRobot.lasts + 2.4) / 2.4))
+		Room.ease((t - 0.3) / 1.0) * (1.0 - Room.ease((t - turn_back_at) / 1.6))
 	}
 
 	starts : F32
 	starts = 3.6
 
-	turned_back : F32
-	turned_back = MenacingRobot.starts + turn_back_at + back_for
+	## When it starts to turn back, the walker's cue to walk on.
+	turns_back : F32
+	turns_back = MenacingRobot.starts + turn_back_at
 
-	## From the turn until the view lets go, a beat after the turn back.
+	turned_back : F32
+	turned_back = MenacingRobot.turns_back + back_for
+
+	## From the turn until the view lets go.
 	lasts : F32
-	lasts = turn_back_at + back_for + 0.4 + 2.4
+	lasts = turn_back_at + 1.6
 }
 
 turn_for = 0.65
 
-stare_for = 1.25
+stare_for = 1.6
 
 harmless_at = turn_for + stare_for
 
@@ -66,7 +72,5 @@ expect {
 	before.share == 0.0 and staring.share > 0.999 and staring.glare > 0.999 and harmless.share > 0.999 and harmless.glare < 0.001 and after.share == 0.0 and after.pitch == 0.3
 }
 
-# The whole piece is about 30% longer than the 4.6 s stare it replaced.
-expect MenacingRobot.lasts > 5.9 and MenacingRobot.lasts < 6.1
-
-expect MenacingRobot.focus(MenacingRobot.starts - 0.1) == 0.0 and MenacingRobot.focus(MenacingRobot.turned_back) > 0.999 and MenacingRobot.focus(MenacingRobot.starts + MenacingRobot.lasts + 0.01) == 0.0
+# The view is drawn in all through the stare, and lets go as the head turns back.
+expect MenacingRobot.focus(MenacingRobot.starts + 0.2) == 0.0 and MenacingRobot.focus(MenacingRobot.starts + turn_for + 0.7) > 0.999 and MenacingRobot.focus(MenacingRobot.turns_back) > 0.999 and MenacingRobot.focus(MenacingRobot.starts + MenacingRobot.lasts + 0.01) == 0.0

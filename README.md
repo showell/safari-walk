@@ -55,8 +55,8 @@ Every jump key (B to P and 1 to 4) starts its place fresh, the same way every ti
 **The chapter key** sits at the picture's top-right corner once the walk
 shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, W Worker Campfire, A Approach tavern, R Roo's
 Roost, O Order drink, P Prize fight, ←→ step a frame back or on, and C hide this, with the chapter the walk is in marked. The chapters
-start at 0, 36, 83, 135, 240, 300, 400, 578 and 653 m down the walk's line (A, R, O and P all 150 m
-with `?interior=0`): 0, 4.7, 10.8, 17.6, 31.3, 56.8, 69.9, 93.1 and 102.9 s into the ride. `game/Chapters.roc` names them; the page keeps a
+start at 0, 36, 83, 135, 240, 300, 400, 567 and 643 m down the walk's line (A, R, O and P all 150 m
+with `?interior=0`): 0, 4.7, 10.8, 17.6, 31.3, 56.8, 69.9, 91.7 and 101.6 s into the ride. `game/Chapters.roc` names them; the page keeps a
 copy, and of the campfire's slow stretch (WALK_SLOW), which
 `scripts/build_web.shale` checks, and marks the last start the
 walk has passed by its own reckoning of the walk's place (the engine's
@@ -607,20 +607,23 @@ about 70 degrees to its left. **Its look** is the room's first motion
 (`game/MenacingRobot.roc`), in four beats: as the walker comes through the doors,
 3.6 s after the cut to the porch, its head turns from the cards to look
 straight at the walker's eye (0.65 s); it stares him down, menacing, for
-1.25 s, its red eyes narrowing by a third and burning half again as
+1.6 s, its red eyes narrowing by a third and burning half again as
 bright, its head tipping to one side and its chin dropping as it checks
 him out; it decides he is harmless (0.45 s), the eyes dimming back, the
 tilt easing off and the chin lifting a touch; and it turns back to the
 cards (0.85 s), each move eased at both ends so it reads as deliberate.
 Its eyes are thin slits of laser red (`game/GunmetalRobotArt.roc`, which
-draws its make). **The focus** follows it (`MenacingRobot.focus`): as the stare
-begins, the view draws in on the robot very gently over 1.95 s, its field
-narrowing a fifth and turning part way toward its head, while the smoke
-closes in from a metre past it, darker than the room's own, so the robot
-stands clear and the hall beyond goes soft and dim, as a shallow focus
-would leave it; it holds through the stare and a beat past it, after the
-robot turns back to ignore the walker, then relaxes over 2.4 s. The whole
-piece lasts 6 s, and the walk down the hall is timed from its end. Rocco
+draws its make). **The walker** answers it: he comes through the doors
+looking toward the card table, slows as its head comes round, and stops
+0.8 s into the look, with his eyes on its head (within 2 degrees), just
+as its eyes find his; he stands still through the whole stare and the
+moment it decides, and walks on as it starts to turn back. **The focus**
+follows it (`MenacingRobot.focus`): as its eyes find his, the view draws in
+on the robot over 1 s, its field narrowing a fifth, while the smoke closes
+in from a metre past it, darker than the room's own, so the robot stands
+clear and the hall beyond goes soft and dim, as a shallow focus would
+leave it; it holds through the stare and lets go over 1.6 s as the robot
+turns back to ignore the walker and the walker moves off. Rocco
 has no depth of field, so this is the camera and the fog, with no new
 pipeline. Both are worked out in Roc each
 frame from the walk's place (`Walk.since_cut`), so Space freezes them and R
