@@ -7,7 +7,7 @@ import pf.Vocabulary
 ## parked behind it. The company's colours are the towers' red and white,
 ## and its emblem, a red lattice tower on a white disc, is on the truck's
 ## doors and the crew's vests. Shared by the fire (Campfire.roc), the crew
-## (CampCrew.roc), the robots (WorkRobot.roc) and the truck (WorkTruck.roc).
+## (CampCrew.roc), the robots (WorkRobot.roc) and the truck (WorkTruckArt.roc).
 Camp := [].{
 
 	## The middle of the fire, on the ground: 286 m down the road, 14 m
