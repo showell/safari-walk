@@ -3,7 +3,7 @@ import linalg.Quat
 import pf.Vocabulary
 
 ## Where the radio company's crew camps for the evening: a fire on the left
-## verge a little before the tavern, 9.5 m off the road, their work truck
+## verge a little before the tavern, 6 m off the road's middle, their work truck
 ## parked behind it. The company's colours are the towers' red and white,
 ## and its emblem, a red lattice tower on a white disc, is on the truck's
 ## doors and the crew's vests. Shared by the fire (Campfire.roc), the crew
@@ -13,16 +13,16 @@ Camp := [].{
 	## The middle of the fire, on the ground: 286 m down the road, 14 m
 	## before the Approach tavern chapter starts.
 	hearth : Vocabulary.Vec3
-	hearth = { x: -9.5, y: 0.0, z: -286.0 }
+	hearth = { x: -6.0, y: 0.0, z: -286.0 }
 
 	## Where the work truck stands, and which way its front faces: parked
-	## behind the fire, side on to the road, as if it came off the tower's
-	## track and pulled over.
+	## behind the fire, its nose angled toward the road ahead and its side,
+	## with the company's emblem, to the walker coming down it.
 	truck_at : Vocabulary.Vec3
 	truck_at = { x: hearth.x - 4.6, y: 0.0, z: hearth.z + 0.3 }
 
 	truck_facing : Vocabulary.Vec3
-	truck_facing = { x: 0.12, y: 0.0, z: -1.0 }
+	truck_facing = { x: 0.5, y: 0.0, z: -1.0 }
 
 	## Whether the camp is drawn for an eye at `eye`: from 160 m up the road,
 	## where the fire is a spark in the dusk, until the walker is 12 m past
@@ -33,7 +33,7 @@ Camp := [].{
 	## Whether a grass tuft at `place` stands clear of the camp and of the
 	## strip between it and the road, so the fire's foot shows from the road.
 	is_clear_for_tuft : Vocabulary.Vec3 -> Bool
-	is_clear_for_tuft = |place| !(place.x > hearth.x - 8.0 and place.x < -1.5 and place.z > hearth.z - 7.0 and place.z < hearth.z + 6.0)
+	is_clear_for_tuft = |place| !(place.x > hearth.x - 8.0 and place.x < -1.5 and place.z > hearth.z - 7.0 and place.z < hearth.z + 12.0)
 
 	## Whether a tree at `place` stands clear of the camp, and of the verge
 	## up the road from it, through which the walker sees it coming.
@@ -49,21 +49,22 @@ Camp := [].{
 
 	## The company's emblem, `across` metres wide, its face toward +z and its
 	## middle at the origin: a white disc and on it a red lattice tower, two
-	## legs leaning together under two cross braces, a red lamp at the top
-	## and two short red waves either side of it.
+	## legs leaning together under two cross braces and a mast above them, a
+	## red lamp at the top and two short red waves either side of it.
 	emblem : F32 -> List(Vocabulary.Draw)
 	emblem = |across| {
 		face = 0.03 * across
 		leg = |side| Room.piece(Cube, { x: side * 0.055 * across, y: -0.04 * across, z: face }, { x: 0.06 * across, y: 0.6 * across, z: 0.01 }, Quat.from_axis_angle(z_axis, side * 0.17), Camp.company_red)
 		brace = |{ height, width }| Room.block({ x: 0.0, y: height * across, z: face }, { x: width * across, y: 0.035 * across, z: 0.01 }, Camp.company_red)
-		wave = |{ side, out }| Room.piece(Cube, { x: side * out * across, y: 0.25 * across, z: face }, { x: 0.025 * across, y: 0.13 * across, z: 0.01 }, Quat.from_axis_angle(z_axis, side * 0.35), Camp.company_red)
+		wave = |{ side, out }| Room.piece(Cube, { x: side * out * across, y: 0.33 * across, z: face }, { x: 0.025 * across, y: 0.13 * across, z: 0.01 }, Quat.from_axis_angle(z_axis, side * 0.35), Camp.company_red)
 		[
 			Room.piece(Cylinder, { x: 0.0, y: 0.0, z: 0.0 }, { x: across, y: 0.05 * across, z: across }, Quat.from_axis_angle(x_axis, 1.5707964), Camp.company_white),
 			leg(1.0),
 			leg(-1.0),
 			brace({ height: -0.18, width: 0.2 }),
 			brace({ height: 0.05, width: 0.12 }),
-			Room.lamp_glow(Cube, { x: 0.0, y: 0.29 * across, z: face }, { x: 0.05 * across, y: 0.05 * across, z: 0.01 }, Quat.identity, { r: 2.0, g: 0.1, b: 0.05 }),
+			Room.block({ x: 0.0, y: 0.31 * across, z: face }, { x: 0.025 * across, y: 0.16 * across, z: 0.01 }, Camp.company_red),
+			Room.lamp_glow(Cube, { x: 0.0, y: 0.4 * across, z: face }, { x: 0.05 * across, y: 0.05 * across, z: 0.01 }, Quat.identity, { r: 2.0, g: 0.1, b: 0.05 }),
 			wave({ side: 1.0, out: 0.14 }),
 			wave({ side: -1.0, out: 0.14 }),
 			wave({ side: 1.0, out: 0.22 }),

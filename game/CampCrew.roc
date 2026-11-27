@@ -138,9 +138,9 @@ drinker = |round| {
 	wag = (11.0 * round).sin()
 	sway = 0.025 * (0.6 * round).sin()
 	look = yaw_toward(drinker_place, laugher_place.root)
-	resting = { x: 0.2 + 0.03 * wag * talk, y: 1.02 + 0.06 * talk + 0.04 * wag * talk, z: 0.27 + 0.06 * talk }
+	resting = { x: 0.3 + 0.03 * wag * talk, y: 1.02 + 0.08 * talk + 0.05 * wag * talk, z: 0.3 + 0.06 * talk }
 	body = {
-		pelvis: { x: sway, y: 0.93, z: 0.0 },
+		pelvis: { x: sway, y: 0.95, z: 0.0 },
 		stoop: 0.0 - 0.06 * tip,
 		head: { yaw: look * F32.max(talk, window(round, { from: 5.6, to: 8.8, fade_in: 0.4, fade_out: 0.6 })), pitch: 0.1 - 0.2 * up - 0.45 * tip },
 		hands: { left: resting, right: { x: -0.29, y: 0.95, z: -0.03 } },
@@ -151,7 +151,7 @@ drinker = |round| {
 	# from its foot to its neck steepens as it tips back.
 	drinking_axis = Vec3.normalize({ x: 0.0, y: 0.0 - (0.15 + 0.85 * tip), z: -1.0 })
 	resting_axis = Vec3.normalize({ x: 0.05, y: 1.0, z: 0.2 })
-	at_mouth = Vec3.sub(WorkRobot.mouth(body), Vec3.scale(drinking_axis, 0.17))
+	at_mouth = Vec3.sub(WorkRobot.mouth(body), Vec3.scale(drinking_axis, 0.2))
 	hand = Vec3.lerp(resting, at_mouth, up)
 	axis = Vec3.normalize(Vec3.lerp(resting_axis, drinking_axis, up))
 	pose = { ..body, hands: { ..body.hands, left: hand } }
@@ -163,18 +163,25 @@ drinker = |round| {
 beer : { grip : Vocabulary.Vec3, axis : Vocabulary.Vec3 } -> List(Vocabulary.Draw)
 beer = |{ grip, axis }| Room.placed(grip, Quat.between({ x: 0.0, y: 1.0, z: 0.0 }, axis), bottle_parts)
 
+## The bottle is drawn a third bigger than a real one, to the robots'
+## scale, so it reads from the road; its glass glints faintly amber, as the
+## firelight through it would.
 bottle_parts : List(Vocabulary.Draw)
 bottle_parts = {
-	glass = { r: 0.22, g: 0.1, b: 0.03 }
+	glass = { r: 0.3, g: 0.13, b: 0.03 }
 	shine = { ..Material.default, properties: [Roughness(0.12)] }
-	[
+	parts = [
 		Room.piece(Cylinder, { x: 0.0, y: 0.0, z: 0.0 }, { x: 0.065, y: 0.15, z: 0.065 }, Quat.identity, glass),
-		Room.piece(Cylinder, { x: 0.0, y: -0.005, z: 0.0 }, { x: 0.068, y: 0.06, z: 0.068 }, Quat.identity, { r: 0.75, g: 0.68, b: 0.5 }),
+		Room.piece(Cylinder, { x: 0.0, y: -0.005, z: 0.0 }, { x: 0.068, y: 0.075, z: 0.068 }, Quat.identity, { r: 0.9, g: 0.85, b: 0.68 }),
 		Room.piece(Sphere, { x: 0.0, y: 0.075, z: 0.0 }, { x: 0.065, y: 0.05, z: 0.065 }, Quat.identity, glass),
 		Room.piece(Cylinder, { x: 0.0, y: 0.125, z: 0.0 }, { x: 0.026, y: 0.07, z: 0.026 }, Quat.identity, glass),
 		Room.piece(Cylinder, { x: 0.0, y: 0.163, z: 0.0 }, { x: 0.03, y: 0.012, z: 0.03 }, Quat.identity, { r: 0.6, g: 0.48, b: 0.15 }),
-	].map(|draw| { ..draw, material: shine })
+	]
+	Room.grown(1.3, parts).map(|draw| { ..draw, material: shine, glow: if (draw.tint == glass) amber_glint else draw.glow })
 }
+
+amber_glint : Vocabulary.Rgb
+amber_glint = { r: 0.4, g: 0.15, b: 0.02 }
 
 # ── The laugher ──
 
@@ -193,11 +200,11 @@ laugher = |{ round, seconds }| {
 	look = yaw_toward(laugher_place, drinker_place.root)
 	pose = {
 		pelvis: { x: 0.0, y: 0.63 + 0.012 * laugh * shake.abs(), z: -0.05 },
-		stoop: -0.14 - 0.26 * laugh + 0.03 * laugh * shake,
-		head: { yaw: look * 0.8 * (1.0 - laugh), pitch: -0.05 - 0.42 * laugh + 0.06 * laugh * shake },
+		stoop: -0.14 - 0.36 * laugh + 0.04 * laugh * shake,
+		head: { yaw: look * 0.8 * (1.0 - laugh), pitch: -0.05 - 0.6 * laugh + 0.08 * laugh * shake },
 		hands: {
 			left: Vec3.lerp({ x: 0.2, y: 0.67, z: 0.2 }, { x: 0.1, y: 0.9, z: 0.2 }, laugh),
-			right: { x: -0.2, y: 0.67 + 0.14 * slap, z: 0.2 },
+			right: { x: -0.26, y: 0.67 + 0.22 * slap, z: 0.24 },
 		},
 		feet: { left: { x: 0.24, y: 0.09, z: 0.5 }, right: { x: -0.25, y: 0.09, z: 0.46 } },
 		face_glow: 1.0 + 2.4 * laugh * (0.6 + 0.4 * shake),

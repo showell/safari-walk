@@ -111,7 +111,7 @@ arm_bone : F32
 arm_bone = 0.32
 
 leg_bone : F32
-leg_bone = 0.45
+leg_bone = 0.44
 
 ## The head's turn: the torso's lean, then its yaw, then its pitch.
 head_turn : WorkRobot.Pose -> Quat.Quat
@@ -322,7 +322,7 @@ leg = |build, { from, to, side }| {
 ## A pose standing at ease, and a plain build, for the tests.
 standing : WorkRobot.Pose
 standing = {
-	pelvis: { x: 0.0, y: 0.93, z: 0.0 },
+	pelvis: { x: 0.0, y: 0.95, z: 0.0 },
 	stoop: 0.0,
 	head: { yaw: 0.0, pitch: 0.0 },
 	hands: { left: { x: 0.33, y: 0.4, z: 0.05 }, right: { x: -0.33, y: 0.4, z: 0.05 } },

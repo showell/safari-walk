@@ -63,7 +63,7 @@ Campfire := [].{
 			light = Daylight.dusk_tint(moment)
 			draws = List.join([hearth_parts(fire.heat), CampCrew.figures(seconds), Room.figure(Camp.truck_at, Camp.truck_facing, WorkTruck.parts)])
 			numbered = draws.map_with_index(|draw, i| Draw({ ..draw, id: first_id + i, tint: dimmed(draw.tint, light), casts_shadow: Bool.False }))
-			List.append(numbered, Light(Light.point(Vec3.add(Camp.hearth, { x: 0.0, y: 0.6, z: 0.0 }), Room.scale(firelight, fire.heat), light_reach)))
+			List.append(numbered, Light(Light.point(Vec3.add(Camp.hearth, { x: 0.0, y: 0.9, z: 0.0 }), Room.scale(firelight, fire.heat), light_reach)))
 		}
 
 	## The fire's particle sources while the camp is in view of `eye`, at
@@ -106,7 +106,7 @@ first_id = 60000
 ## The fire's light: the colour of a wood fire, and how far it reaches,
 ## over the crew and the truck's side.
 firelight : Vocabulary.Rgb
-firelight = { r: 3.4, g: 1.45, b: 0.42 }
+firelight = { r: 5.4, g: 2.3, b: 0.65 }
 
 light_reach : F32
 light_reach = 11.0
@@ -186,11 +186,11 @@ flames = |{ heat, clock, .. }| {
 	seed: 61,
 	blend: Add,
 	position: Vec3.add(Camp.hearth, { x: 0.0, y: 0.15, z: 0.0 }),
-	rate: 60.0 * heat,
-	lifetime: 0.75,
-	start_size: 0.32,
+	rate: 80.0 * heat,
+	lifetime: 0.85,
+	start_size: 0.42,
 	end_size: 0.06,
-	start_colour: { r: 2.0 * heat, g: 0.8 * heat, b: 0.16, a: 0.32 },
+	start_colour: { r: 2.0 * heat, g: 0.8 * heat, b: 0.16, a: 0.38 },
 	end_colour: { r: 0.8, g: 0.12, b: 0.02, a: 0.0 },
 	velocity: { x: 0.0, y: 0.75, z: 0.0 },
 	velocity_spread: { x: 0.12, y: 0.25, z: 0.12 },
