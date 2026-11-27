@@ -112,7 +112,7 @@ lacing = |at|
 	List.repeat({}, lace_count).map_with_index(
 		|_, i| {
 			angle = 2.0 * 3.1415927 * (i.to_f32() + 0.3 * (i % 3).to_f32()) / lace_count.to_f32()
-			size = 0.017 + 0.006 * ((i * 7) % 4).to_f32() / 3.0
+			size = 0.011 + 0.005 * ((i * 7) % 4).to_f32() / 3.0
 			out = BeerGlassArt.radius - 0.004 - size / 2.0
 			{
 				..shaped(Sphere, { x: out * angle.sin(), y: at + 0.002, z: out * angle.cos() }, { x: size, y: 0.006, z: 0.7 * size }, foam_colour, foam_material),
@@ -122,7 +122,7 @@ lacing = |at|
 	)
 
 lace_count : U64
-lace_count = 9
+lace_count = 14
 
 ## The bare glass from `from` to the rim: thin staves standing round the
 ## circle, each facing out, overlapping a little at their edges.

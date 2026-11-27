@@ -68,10 +68,10 @@ fingers : F32 -> List(Vocabulary.Draw)
 fingers = |close|
 	List.join(
 		[
-			{ up: 0.03, long: 0.092, thick: 0.017 },
-			{ up: 0.01, long: 0.1, thick: 0.018 },
-			{ up: -0.01, long: 0.094, thick: 0.017 },
-			{ up: -0.029, long: 0.076, thick: 0.015 },
+			{ up: 0.03, long: 0.092, thick: 0.0155 },
+			{ up: 0.01, long: 0.1, thick: 0.0165 },
+			{ up: -0.01, long: 0.094, thick: 0.0155 },
+			{ up: -0.029, long: 0.076, thick: 0.014 },
 		].map(|finger| finger_draws(finger, close)),
 	)
 

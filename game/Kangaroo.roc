@@ -39,7 +39,7 @@ Kangaroo := [].{
 	## it does on the road, its feet at `at`, facing `facing`, and serving
 	## by `serve` (Roost.serve): turned away to the back bar, its paws
 	## closed on a glass, and leaning to reach its paws to `reach_to` on the
-	## counter. Its draw ids are 500 to 555.
+	## counter. Its draw ids are 500 to 550.
 	barkeep : { at : Vocabulary.Vec3, facing : Vocabulary.Vec3, light : Vocabulary.Rgb, serve : Serve, reach_to : Vocabulary.Vec3 } -> List(Vocabulary.Node)
 	barkeep = |{ at, facing, light, serve, reach_to }| {
 		{ pose, turn } = behind_bar({ at, facing, serve, reach_to })
@@ -312,7 +312,7 @@ parts = |pose, light| {
 			{ ..turned(228, Sphere, left.paw, Quat.identity, { x: 0.06, y: 0.045, z: 0.045 }), tint: scale_rgb(paw_dark, light), material: fur_material },
 			{ ..turned(229, Sphere, right.paw, Quat.identity, { x: 0.06, y: 0.045, z: 0.045 }), tint: scale_rgb(paw_dark, light), material: fur_material },
 		])
-		.concat(PouchArt.draws({ on_torso, along, front, fur: scale_rgb(pale_fur, light), skin: scale_rgb(pouch_skin, light), shadow: scale_rgb(pouch_shadow, light), material: fur_material }))
+		.concat(PouchArt.draws({ on_torso, along, fur: scale_rgb(pale_fur, light), skin: scale_rgb(pouch_skin, light), shadow: scale_rgb(pouch_shadow, light), material: fur_material }))
 }
 
 ## The body's line from the hips to the chest, its front, and the hips:
@@ -500,9 +500,9 @@ expect {
 	pose.bounding and pose.rise > 0.0
 }
 
-expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 47
+expect Kangaroo.nodes({ walked: 0.0, eye: { x: 0.0, y: 1.65, z: 0.0 }, moment: Daylight.moment_at(0.0) }).len() == 42
 
-expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 }, serve: { turn: 0.0, reach: 0.0, hold: 0.0 }, reach_to: { x: 0.0, y: 1.0, z: -0.7 } }).len() == 47
+expect Kangaroo.barkeep({ at: { x: 0.0, y: 0.0, z: 0.0 }, facing: { x: 0.0, y: 0.0, z: -1.0 }, light: { r: 1.0, g: 1.0, b: 1.0 }, serve: { turn: 0.0, reach: 0.0, hold: 0.0 }, reach_to: { x: 0.0, y: 1.0, z: -0.7 } }).len() == 42
 
 # Reaching all the way, the barkeep's paws meet where it reaches to.
 expect {

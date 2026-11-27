@@ -352,12 +352,11 @@ thighs and the head, cylinders for the long thick tail and the arms, boxes for t
 feet and the shins, narrow upright spheres for the ears, and spheres for
 the muzzle and its tip, the nose, the chin, the eyes, the paws, the pale
 front and the pouch. The pouch's lip was once one even band of pinker
-skin round the bulge, which read like a tyre; it is now seven soft clumps
-of fur along the bulge's top, each its own size and shade, rolled a
-little proud of the bulge and paler along their tops, with a darker
-crease under the roll, five wisps of fur standing up from its edge, and
-behind it two flat ellipsoids for the opening, brown at the edge and dark
-within, so no edge is hard. Each hop is
+skin round the bulge, which read like a tyre; it is now a roll of seven
+long, low, overlapping clumps of fur along the bulge's top, each a little
+its own size and shade, proud of the bulge, with a darker crease under
+the roll, and behind it two flat ellipsoids for the opening, brown at the
+edge and dark within, so no edge is hard. Each hop is
 worked out in Roc each frame on the walk's clock (so Space holds it
 mid-air): a parabola 0.55 m high every 0.62 s at 6 m/s, the feet kicking
 back in the air and coming forward to land, a squash at the ground and a
