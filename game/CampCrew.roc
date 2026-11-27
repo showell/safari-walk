@@ -285,11 +285,13 @@ stoker_draws = |{ round, seconds }| {
 	fire = target_in_frame(stoker_place, Camp.hearth)
 	# Each of the stoke's holds, its right hand and the stick's tip: at
 	# rest, drawn back and up, driven into the coals, and levering the
-	# logs up; the stick stays about 0.9 long in the robot's own frame.
-	resting = { body: { stoop: 0.32, rise: 0.55, lean: -0.05, pitch: 0.5 }, hand: { x: -0.1, y: 0.74, z: 0.42 }, tip: { x: fire.x + stir, y: 0.13, z: fire.z - 0.32 } }
-	wound = { body: { stoop: 0.16, rise: 0.61, lean: -0.08, pitch: 0.38 }, hand: { x: -0.14, y: 1.0, z: 0.22 }, tip: { x: fire.x + 0.02, y: 0.72, z: fire.z - 0.3 } }
-	driven = { body: { stoop: 0.56, rise: 0.57, lean: 0.06, pitch: 0.62 }, hand: { x: -0.06, y: 0.6, z: 0.62 }, tip: { x: fire.x, y: 0.03, z: fire.z - 0.02 } }
-	levered = { body: { stoop: 0.5, rise: 0.56, lean: 0.05, pitch: 0.58 }, hand: { x: -0.06, y: 0.5, z: 0.6 }, tip: { x: fire.x, y: 0.28, z: fire.z + 0.15 } }
+	# logs up; the stick stays about 0.9 long in the robot's own frame, held
+	# out to the robot's right so it crosses the walker's view of the fire
+	# rather than pointing at the walker.
+	resting = { body: { stoop: 0.32, rise: 0.55, lean: -0.05, pitch: 0.5 }, hand: { x: -0.3, y: 0.74, z: 0.38 }, tip: { x: fire.x - 0.1 + stir, y: 0.13, z: fire.z - 0.32 } }
+	wound = { body: { stoop: 0.16, rise: 0.61, lean: -0.08, pitch: 0.38 }, hand: { x: -0.36, y: 1.0, z: 0.2 }, tip: { x: fire.x - 0.3, y: 0.78, z: fire.z - 0.3 } }
+	driven = { body: { stoop: 0.56, rise: 0.57, lean: 0.06, pitch: 0.62 }, hand: { x: -0.26, y: 0.6, z: 0.6 }, tip: { x: fire.x, y: 0.03, z: fire.z - 0.02 } }
+	levered = { body: { stoop: 0.5, rise: 0.56, lean: 0.05, pitch: 0.58 }, hand: { x: -0.26, y: 0.5, z: 0.58 }, tip: { x: fire.x + 0.05, y: 0.28, z: fire.z + 0.15 } }
 	held = hold_between(hold_between(hold_between(hold_between(resting, wound, now.wind), driven, now.thrust), levered, now.lever), resting, now.back)
 	pose = {
 		pelvis: { x: 0.0, y: held.body.rise, z: held.body.lean },
