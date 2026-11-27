@@ -38,6 +38,7 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | Z | Zebra and ducks: jump to the first zebra crossing in front of the duck pond |
 | K | Kangaroo: jump to the kangaroo bounding toward the road |
 | D | Dust devil: jump to the dust devil rising on the right, before it crosses the road |
+| W | Campfire: jump to the road 46 m short of the robots' campfire on the left verge |
 | A | Approach tavern: jump to the road 20 m short of its end, the tavern ahead: the drive on, the turn into the lot, parking and the cut to the porch, about 13 seconds before the doorway (with `?interior=0`, as R) |
 | R | Roo's Roost: jump to the Roost's doors, on foot (with `?interior=0`, to the first sight of the tavern's sign) |
 | O | Order drink: jump to the walker coming up to the bar, a second before the barkeep starts to serve, so the order plays from the top (with `?interior=0`, as R) |
@@ -49,10 +50,10 @@ Windows (Firefox on Apple Silicon Macs too; on Linux, only with
 | F | Show or hide the frame readout (below) |
 
 **The chapter key** sits at the picture's top-right corner once the walk
-shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, A Approach tavern, R Roo's
+shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, W Campfire, A Approach tavern, R Roo's
 Roost, O Order drink, P Prize fight and C hide this, with the chapter the walk is in marked. The chapters
-start at 0, 36, 83, 135, 300, 380, 569 and 613 m down the walk's line (A, R, O and P all 150 m
-with `?interior=0`): 0, 4.7, 10.8, 17.6, 39.1, 49.5, 74.1 and 79.8 s into the ride. `game/Chapters.roc` names them; the page keeps a
+start at 0, 36, 83, 135, 240, 300, 380, 569 and 613 m down the walk's line (A, R, O and P all 150 m
+with `?interior=0`): 0, 4.7, 10.8, 17.6, 31.3, 39.1, 49.5, 74.1 and 79.8 s into the ride. `game/Chapters.roc` names them; the page keeps a
 copy, which `scripts/build_web.shale` checks, and marks the last start the
 walk has passed by its own reckoning of the walk's place (the engine's
 clock as the frames and the keys move it, as the console report places its
@@ -99,7 +100,7 @@ to (Rocco passes the URL's query to the game as its `Config.args`):
 `?msaa=4` (4x MSAA in place of the post anti-alias pass, as rounds 1 to 4
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
 all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`, `?pond=0`,
-`?kangaroo=0`, `?particles=0` (the dust devil and the Roost's smoke), `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
+`?kangaroo=0`, `?campfire=0` (the robots' campfire, their truck and the fire's light), `?particles=0` (the dust devil, the campfire's flames, sparks and smoke, and the Roost's smoke), `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
 short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 834),
 `?grass=0`, `?shadows=0`, `?bloom=0`, `?towers=0`, `?ground=0` (a plain
 ground in place of the Ground shader), `?skyblend=0` (the afternoon sky
@@ -216,6 +217,10 @@ draws, instances, triangles, pipeline switches and bytes written a frame,
 each kind of pass's GPU time, and every shader, pipeline, texture or buffer
 made after the first frame (a likely long frame on a real GPU).
 `probe=readout` presses F and records the readout every second.
+`probe=campfire`, with a `start=` query up the road from the campfire and
+`marks=` (metres walked, `|` apart; `--args-stdin`), saves a frame as the
+walk passes each mark, and with `crop=X,Y,W,H` that part enlarged three
+times; `pause=1` pauses at once and saves one still instead.
 `probe=chapters` presses B, Z, K, A, R and O, lets the walk pass the Zebra and
 ducks start by itself, then presses C, and saves a frame at each with the
 chapter key laid over it (a canvas's frame leaves out the page's HTML, so
@@ -370,6 +375,56 @@ host-stepped particles could not do before. The dust takes its colour from
 the sun's height and the haze at its distance, since Rocco's particles are
 unlit and unfogged. It adds three draws while it is up and no pipeline
 but Rocco's two particle ones, made at load.
+
+## The campfire
+
+A little before the tavern, 286 m down the road and 6 m off its middle on
+the left verge, three worker robots of the radio company sit round a
+campfire after a day on the towers (`game/Campfire.roc`; not on the
+loading screen: a surprise). Their utility truck is parked behind them,
+nose toward the road: white, a red stripe down each side and the
+company's emblem on both doors (a red lattice tower on a white disc, the
+towers' colours), a ladder on its rack, lockers along its back, a coil of
+cable, a whip antenna, an amber beacon (off) and two traffic cones by its
+tailgate (`game/WorkTruck.roc`). The robots are a modern, sturdy build for
+outdoor work (`game/WorkRobot.roc`): broad shoulders, thick limbs with ball
+joints, knee pads, heavy boots and work gloves, a hi-vis vest with
+reflective bands and the emblem on its back, a tool belt with a hammer and
+a tape, a white hard hat with the company's red stripe, and paint scuffed
+to bare steel. A robot is drawn from a pose (where its pelvis, head, hands
+and feet are); its elbows and knees are worked out from those. Each has its
+own paint, vest and face, and its own habit (`game/CampCrew.roc`), and they
+keep one round of the evening together, every 9.5 s of the walk's clock:
+the drinker, olive in an orange vest, stands with a fist on its hip and
+tips up a brown bottle of beer (drawn a third bigger than life, to the
+robots' scale, its glass glinting amber) and drinks, head back, then tells
+the others something, the bottle wagging; the laugher, the big one in worn
+safety yellow, sits on an empty cable reel, and at the punch line rocks
+back and laughs, head thrown back, shaking and slapping its knee, its
+grille of a mouth flickering bright; the stoker, steel blue in a lime vest,
+kneels by the fire and pushes a long stick into the coals every 6.3 s, and
+looks up at the laugher when it laughs. A red cooler with a bottle on it
+stands by the drinker, and an empty bottle lies by the reel.
+
+The fire is a ring of sooty stones round a glowing bed of embers, five logs
+leaned together with their feet aglow, a little pile of firewood, and four
+of Rocco's particle sources, built as the dust devil's are (a state of
+ours, then one builder per source from `Emitter.default`): tongues of flame
+and the hot core at their foot, both added light; sparks, a few always and
+a shower at each poke of the stick; and wood smoke in round puffs drifting
+away from the road. They run on the walk's clock, so Space holds the flames,
+the sparks in the air and the crew mid-laugh. One warm point light
+flickers with the fire (a sum of three waves, and a flare at each poke),
+11 m in reach, 0.9 m over the hearth. The camp, its light and its
+particles are in the Scene only while the eye is from 160 m before the fire
+to 12 m past it (`Camp.is_in_view`), so the light comes into the Scene once
+and leaves once, far from the tavern's lot, and never comes and goes there
+(in the lot the Scene is the same with `?campfire=0`). Nothing of it
+casts a shadow: the sun has set by the time the walker is within the
+shadows' 70 m. Trees and tufts keep clear of the camp and of the verge up
+the road from it, so the fire shows from the road. `probe=campfire` saves
+frames at marks along the walk (`marks=` in the query), with enlarged
+crops (`crop=`), named by the metres walked and the walk's clock.
 
 ## The tavern
 
@@ -597,6 +652,11 @@ tessellated; in the hall, 118 draws (116) as the walker comes down it.
 | `game/Warm.roc` | one of everything, drawn while the page holds the walk at its start |
 | `game/Pond.roc` | the duck pond: the water, the four ducks and where they drift, and the places where no tree or tuft stands |
 | `game/DustDevil.roc` | the dust devil: its path across the road, its strength over its life, and its three particle sources |
+| `game/Camp.roc` | where the radio crew camps: the fire's place, the truck's, when the camp is in view, the ground kept clear of trees and tufts, and the company's colours and emblem |
+| `game/Campfire.roc` | the campfire: its heat over the walk's clock, the hearth, its four particle sources and its light, and the camp's draws |
+| `game/CampCrew.roc` | the three robots round the fire, where each sits or stands, and their round of the evening: the drink, the laugh and the poke; the beer bottles, the reel and the cooler |
+| `game/WorkRobot.roc` | the worker robot: its build drawn from a pose, its elbows and knees bent to reach the hands and feet |
+| `game/WorkTruck.roc` | the crew's utility truck, its ladder rack and its cones |
 | `game/Kangaroo.roc` | the kangaroo: its crossing, its hops, its sit and look, worked out each frame from the walk's clock, and the primitives it is built of |
 | `game/Tavern.roc` | the tavern, its neon sign ROO'S ROOST and its buzz, and the light they spill |
 | `game/Room.roc` | the Roost's building blocks, shared by the hall and the back room: where a place in the building lies, primitives set down and turned, figures in their own frame, easing and cycles, and a smoker's smoke |

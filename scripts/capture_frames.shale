@@ -34,6 +34,10 @@
 --     saves a frame at each with the chapter key and the paused notice laid
 --     over it, noting whether the game said it was paused and the notice
 --     was up (scripts/capture/pause.js);
+--   probe=campfire, with a `start=` query up the road from the robots'
+--     campfire and `marks=` (metres, `|` apart), saves a frame as the walk
+--     passes each, with `crop=X,Y,W,H` enlarged beside it, or with `pause=1`
+--     one still (scripts/capture/campfire.js);
 --   probe=cardtable, with a `start=` query inside the Roost, pauses and saves
 --     the room from there, then walks 15 s and posts the interior line, the
 --     room's draws a frame (scripts/capture/cardtable.js);

@@ -1,6 +1,6 @@
 // Loaded before rocco.js by scripts/capture_frames.shale with probe=campfire,
 // with a `?start=` in the query up the road from the robots' campfire (the
-// fire is at 286 m; start=236 is the Campfire chapter, W) and best with
+// fire is at 286 m; start=240 is the Campfire chapter, W) and best with
 // `trace=1` (the game's own place and clock, `game: at <walked> <seconds>`,
 // logged each frame) and a `slow=` (Switches.roc) so a slow box's frames fall
 // close together. `marks=` in the query is a list of metres walked, `|` apart
