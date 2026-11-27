@@ -139,9 +139,9 @@ var STEADY_FRAMES = 30, STEADY_LIMIT_MS = 40;
 // times its tempo, 1.2.
 var WALK_PACE = 6.4 * 1.2;
 // By the robots' campfire the walk eases off to a quarter of its pace and
-// picks up again past it: a copy of game/Walk.roc's slow stretch (`slow_from`,
+// picks up again past it: a copy of game/Camp.roc's slow stretch (`slow_from`,
 // `slow_low`, `slow_high`, `slow_to` and `slow_low_share`), which
-// scripts/build_web.shale checks. walkPaceShare is Walk.pace_share.
+// scripts/build_web.shale checks. walkPaceShare is Camp.pace_share.
 var WALK_SLOW = { slow_from: 238, slow_low: 252, slow_high: 288, slow_to: 300, slow_low_share: 0.25 };
 function walkPaceShare(walked) {
 	function smooth(t) { var c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); }

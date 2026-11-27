@@ -16,7 +16,7 @@ paddle and the low sun glints, another zebra crosses at sunset, and three broadc
 way: a guyed mast beside the road, a self-supporting tower with microwave
 dishes farther on, and a tall mast far ahead against the sunset. Each is a
 red and white steel lattice whose aviation lamps blink and bloom at the top
-and down its legs. The viewer rides down the road at 7.68 metres a second, easing off to a quarter of that as the robots' campfire comes into view and picking up again gently past it (`Walk.pace_share`, below), so one ride down the 320 m road takes about 59 seconds: the walk's own clock
+and down its legs. The viewer rides down the road at 7.68 metres a second, easing off to a quarter of that as the robots' campfire comes into view and picking up again gently past it (`Camp.pace_share`, below), so one ride down the 320 m road takes about 59 seconds: the walk's own clock
 runs 1.2 times real time (`Walk.tempo`), so the drive, the walk inside, the
 wind and the cast all run a fifth faster together, and the times given for
 the Roost below are on that clock (the late model's stare, 3.6 s after the
@@ -410,7 +410,7 @@ and at the punch line chuckles, leaning back a little with a hand to its
 belly, its shoulders shaking and its grille glowing; the stoker, steel blue
 in a lime vest, kneels just behind the fire, between the other two, and
 pushes a long stick into the coals every 6.3 s, and looks up at the laugher
-when it chuckles. The walk slows for the camp (`Walk.pace_share`): from 238
+when it chuckles. The walk slows for the camp (`Camp.pace_share`): from 238
 m, as the camp comes into view, the jeep eases to a quarter of its pace by
 252 m, holds it past the fire, and picks up gently from 288 m to its full
 pace at 300 m, the Approach tavern chapter's start. All three keep to the fire's far side from the walker, spread so

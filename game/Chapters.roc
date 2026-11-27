@@ -5,7 +5,7 @@ import Walk
 ## the page's chapter key names. Each starts at a place on the walk's line, in
 ## metres walked (Walk.roc), so its time is those metres over the pace and
 ## the tempo, 7.68 m a second, but for the slow stretch by the campfire
-## (Walk.pace_share), which adds about 17 s: Begin at 0 s, Zebra and ducks
+## (Camp.pace_share), which adds about 17 s: Begin at 0 s, Zebra and ducks
 ## at 4.7 s, Kangaroo at 10.8 s, Dust devil at 17.6 s, Campfire at 31.3 s,
 ## Approach tavern at 56.5 s, Roo's Roost at 66.9 s, Order drink at 91.5 s
 ## and Prize fight at 97.2 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
@@ -87,6 +87,9 @@ expect {
 	ahead = eye.z - Camp.hearth.z
 	Camp.is_in_view(eye) and ahead > 30.0 and ahead < 60.0
 }
+
+# By the camp, a second of the walk goes a quarter as far as on the road.
+expect (Walk.walked_after(270.0, 1.0, Bool.True) - 270.0 - Walk.pace / 4.0).abs() < 0.001
 
 # Prize fight starts a moment before the walker leaves the bar.
 expect {

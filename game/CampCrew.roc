@@ -60,7 +60,7 @@ CampCrew := [].{
 	## How far the drinker has turned to the walker, from 0 to 1, for an eye
 	## at `eye`: it turns as the walker comes within 24 m of the fire, holds
 	## while the walker comes on 7 m, and turns back to the others by 12 m.
-	## At the slow pace by the camp (Walk.pace_share) that is a look of about
+	## At the slow pace by the camp (Camp.pace_share) that is a look of about
 	## four seconds.
 	acknowledge : Vocabulary.Vec3 -> F32
 	acknowledge = |eye| {

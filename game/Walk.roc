@@ -1,3 +1,4 @@
+import Camp
 import Tavern
 import linalg.Vec3
 import pf.Vocabulary
@@ -63,45 +64,13 @@ Walk := [].{
 	since_cut = |walked| Walk.on_foot(walked) - cut_at
 
 	## The walked distance after `seconds` more, back to the start past the end,
-	## at the pace the walk keeps there (`Walk.pace_share`).
+	## at the pace the walk keeps there (it slows by the camp, Camp.pace_share).
 	walked_after : F32, F32, Bool -> F32
 	walked_after = |walked, seconds, interior| {
-		next = walked + pace * Walk.pace_share(walked) * seconds
+		next = walked + pace * Camp.pace_share(walked) * seconds
 		end = ride_end(interior)
 		if (next >= end) next - end else next
 	}
-
-	## How much of `pace` the jeep keeps at `walked`: all of it on most of
-	## the road, but as the robots' campfire comes into view it eases off to
-	## a quarter, so the camp goes by slowly, and past the camp it picks up
-	## again, gently, to its full pace before the Approach tavern chapter.
-	## The page's chapter key reckons the walk's place by the same numbers
-	## (game/web/index.html, WALK_SLOW, which scripts/build_web.shale checks).
-	pace_share : F32 -> F32
-	pace_share = |walked| {
-		slowing = Walk.slow_low_share + (1.0 - Walk.slow_low_share) * (1.0 - smooth((walked - Walk.slow_from) / (Walk.slow_low - Walk.slow_from)))
-		speeding = Walk.slow_low_share + (1.0 - Walk.slow_low_share) * smooth((walked - Walk.slow_high) / (Walk.slow_to - Walk.slow_high))
-		if (walked < Walk.slow_low) slowing else speeding
-	}
-
-	## Where the slow stretch by the campfire eases in (from `slow_from` to
-	## `slow_low` metres walked), holds at `slow_low_share` of the pace, and
-	## eases out (from `slow_high` to `slow_to`): the camp is 46 m ahead at
-	## its start, and the walker 14 m past the fire at its end.
-	slow_from : F32
-	slow_from = 238.0
-
-	slow_low : F32
-	slow_low = 252.0
-
-	slow_high : F32
-	slow_high = 288.0
-
-	slow_to : F32
-	slow_to = 300.0
-
-	slow_low_share : F32
-	slow_low_share = 0.25
 
 	## How much of the road is behind the walker, from 0 to 1.
 	fraction : F32 -> F32
@@ -444,18 +413,6 @@ near : Vocabulary.Vec3, Vocabulary.Vec3, F32 -> Bool
 near = |a, b, within| Vec3.length(Vec3.sub(a, b)) < within
 
 expect Walk.walked_after(319.5, 0.5, Bool.False) < 3.0
-
-# The walk keeps its full pace up to the campfire's slow stretch and from
-# its end on, a quarter of it by the camp, and never stops or jumps.
-expect {
-	shares = List.repeat({}, 800).map_with_index(|_, i| Walk.pace_share(200.0 + 0.2 * i.to_f32()))
-	steady = shares.all(|s| s >= Walk.slow_low_share - 0.0001 and s <= 1.0001)
-	gentle = List.repeat({}, 799).map_with_index(|_, i| 200.0 + 0.2 * i.to_f32()).all(|w| (Walk.pace_share(w + 0.2) - Walk.pace_share(w)).abs() < 0.03)
-	steady and gentle and Walk.pace_share(Walk.slow_from) == 1.0 and Walk.pace_share(Walk.slow_to) == 1.0 and Walk.pace_share(270.0) == Walk.slow_low_share and Walk.pace_share(100.0) == 1.0 and Walk.pace_share(500.0) == 1.0
-}
-
-# By the camp, a second of the walk goes a quarter as far as on the road.
-expect (Walk.walked_after(270.0, 1.0, Bool.True) - 270.0 - Walk.pace / 4.0).abs() < 0.001
 
 expect Walk.walked_after(319.5, 0.5, Bool.True) > 320.0
 
