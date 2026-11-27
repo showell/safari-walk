@@ -22,9 +22,12 @@ import pf.Vocabulary
 ## - **the laugher** sits on an empty cable reel, its knees wide, and at the
 ##   punch line chuckles: it leans back a little, a hand to its belly, its
 ##   shoulders shaking and its grille glowing;
-## - **the stoker** kneels by the fire and tends it with a long stick,
-##   pushing it into the coals every `poke_every` seconds, which throws up
-##   sparks (Campfire.roc), and glances up at the laugher when it chuckles.
+## - **the stoker** kneels by the fire and tends it with a long stick:
+##   every `stoke_every` seconds it draws the stick back and up, drives it
+##   down into the coals, levers the logs up on it and lets them drop, then
+##   draws it back. The fire answers each blow with a flare of flame and
+##   light and a shower of sparks, and the logs shift (Campfire.roc). Between
+##   stokes it glances up at the laugher when it chuckles.
 ##
 ## The robots are tall machines, 1.4 times the size of a man, so the crew
 ## reads from the road. How they and their things look is WorkRobotArt's
@@ -46,15 +49,42 @@ CampCrew := [].{
 		])
 	}
 
-	## How far the stoker has pushed its stick into the fire at `seconds`,
-	## from 0 to 1: the fire flares and throws sparks as it does
-	## (Campfire.roc).
-	poke : F32 -> F32
-	poke = |seconds| {
-		into = Room.cycle(seconds + 1.7, { every: poke_every })
-		if (into < 0.45) Room.ease(into / 0.45)
-		else if (into < 1.3) 1.0 - Room.ease((into - 0.45) / 0.85)
-		else 0.0
+	## One stoke of the fire at one moment, each part from 0 to 1: how far
+	## the stoker has drawn the stick back and up (`wind`), driven it down
+	## into the coals (`thrust`), levered the logs up on it (`lever`) and,
+	## once the logs drop, drawn it back to rest (`back`); and how the fire
+	## answers: the `flare` of its flames and light, the `burst` of sparks
+	## at the blow and at the logs' drop, and how far the logs are `shifted`
+	## up off their bed (bouncing a little as they settle).
+	Stoke : {
+		wind : F32,
+		thrust : F32,
+		lever : F32,
+		back : F32,
+		flare : F32,
+		burst : F32,
+		shifted : F32,
+	}
+
+	## The stoke at `seconds` on the walk's clock. Every `stoke_every`
+	## seconds: a second to draw the stick back and up, a beat at the top,
+	## half a second's blow down into the coals, which lands 1.75 s in, then
+	## the logs levered up over 0.8 s and dropped at 2.9 s, and a second to
+	## draw the stick back out. Slow and big, so it reads from the road.
+	stoke : F32 -> Stoke
+	stoke = |seconds| {
+		t = Room.cycle(seconds + 1.0, { every: stoke_every })
+		blow = (t - 1.25) / 0.5
+		dropped = t - drop_at
+		{
+			wind: Room.ease(t / 1.0),
+			thrust: if (t < 1.25) 0.0 else if (t < 1.75) blow * blow else 1.0,
+			lever: if (t < drop_at) Room.ease((t - 1.9) / 0.8) else 1.0 - Room.smooth(dropped / 0.25),
+			back: Room.ease((t - 3.2) / 1.0),
+			flare: F32.max(pulse(t - blow_at, 1.6), 0.6 * pulse(dropped, 1.0)) + 0.25 * Room.smooth((t - 1.9) / 0.8) * (1.0 - Room.smooth(dropped / 0.4)),
+			burst: F32.max(window(t, { from: blow_at, to: blow_at + 0.3, fade_in: 0.04, fade_out: 0.12 }), 0.6 * window(t, { from: drop_at + 0.1, to: drop_at + 0.35, fade_in: 0.04, fade_out: 0.1 })),
+			shifted: (if (t < drop_at) Room.ease((t - 1.9) / 0.8) else 1.0 - Room.smooth(dropped / 0.2)) + settle(dropped - 0.2),
+		}
 	}
 
 	## How far the drinker has turned to the walker, from 0 to 1, for an eye
@@ -80,9 +110,26 @@ CampCrew := [].{
 	round_length = 9.5
 }
 
-## How often the stoker pokes the fire, out of step with the round.
-poke_every : F32
-poke_every = 6.3
+## How often the stoker stokes the fire, out of step with the round, and
+## when in a stoke the stick's blow lands and the levered logs drop.
+stoke_every : F32
+stoke_every = 7.2
+
+blow_at : F32
+blow_at = 1.75
+
+drop_at : F32
+drop_at = 2.9
+
+## A flare that rises over a tenth of a second from `since` = 0 and dies
+## away over `fade` seconds; 0 before.
+pulse : F32, F32 -> F32
+pulse = |since, fade| if (since < 0.0) 0.0 else F32.min(1.0, since / 0.1) * (1.0 - Room.smooth((since - 0.1) / fade))
+
+## The logs settling `since` seconds after they drop back on the bed: a
+## few small bounces dying away over 0.8 s.
+settle : F32 -> F32
+settle = |since| if (since < 0.0 or since > 0.8) 0.0 else 0.25 * (22.0 * since).sin().abs() * (1.0 - since / 0.8)
 
 ## How big the robots are, against a man: big machines.
 robot_size : F32
@@ -221,25 +268,61 @@ laugher_draws = |{ round, seconds }| {
 # ── The stoker ──
 
 ## The stoker `round` seconds into the round (and `seconds` on the walk's
-## clock, for its pokes): kneeling on its left knee, bent over the fire,
-## the stick in its right hand pushed into the coals and drawn back, its
-## left hand on its thigh; it looks up at the laugher while it chuckles.
+## clock, for its stokes): kneeling on its left knee, bent over the fire,
+## its left hand on its thigh. At rest the stick in its right hand lies
+## with its tip at the coals' edge, stirring them a little. Each stoke
+## (CampCrew.stoke) it sits up and draws the stick back and up, lunges
+## forward to drive it down into the middle of the fire, presses the
+## stick's end down to lever the logs up on its tip, lets them drop, and
+## draws it back. Between stokes it looks up at the laugher while it
+## chuckles.
 stoker_draws : { round : F32, seconds : F32 } -> List(Vocabulary.Draw)
 stoker_draws = |{ round, seconds }| {
-	push = CampCrew.poke(seconds)
-	glance = window(round, { from: 6.0, to: 8.6, fade_in: 0.5, fade_out: 0.6 })
-	stir = (3.0 * seconds).sin()
+	now = CampCrew.stoke(seconds)
+	busy = F32.min(1.0, now.wind + now.thrust) * (1.0 - now.back)
+	glance = window(round, { from: 6.0, to: 8.6, fade_in: 0.5, fade_out: 0.6 }) * (1.0 - busy)
+	stir = 0.03 * (1.0 - busy) * (3.0 * seconds).sin()
+	fire = target_in_frame(stoker_place, Camp.hearth)
+	# Each of the stoke's holds, its right hand and the stick's tip: at
+	# rest, drawn back and up, driven into the coals, and levering the
+	# logs up; the stick stays about 0.9 long in the robot's own frame.
+	resting = { body: { stoop: 0.32, rise: 0.55, lean: -0.05, pitch: 0.5 }, hand: { x: -0.1, y: 0.74, z: 0.42 }, tip: { x: fire.x + stir, y: 0.13, z: fire.z - 0.32 } }
+	wound = { body: { stoop: 0.16, rise: 0.61, lean: -0.08, pitch: 0.38 }, hand: { x: -0.14, y: 1.0, z: 0.22 }, tip: { x: fire.x + 0.02, y: 0.72, z: fire.z - 0.3 } }
+	driven = { body: { stoop: 0.56, rise: 0.57, lean: 0.06, pitch: 0.62 }, hand: { x: -0.06, y: 0.6, z: 0.62 }, tip: { x: fire.x, y: 0.03, z: fire.z - 0.02 } }
+	levered = { body: { stoop: 0.5, rise: 0.56, lean: 0.05, pitch: 0.58 }, hand: { x: -0.06, y: 0.5, z: 0.6 }, tip: { x: fire.x, y: 0.28, z: fire.z + 0.15 } }
+	held = hold_between(hold_between(hold_between(hold_between(resting, wound, now.wind), driven, now.thrust), levered, now.lever), resting, now.back)
 	pose = {
-		pelvis: { x: 0.0, y: 0.55, z: -0.05 },
-		stoop: 0.32 + 0.06 * push - 0.15 * glance,
-		head: { yaw: yaw_toward(stoker_place, laugher_place.root) * glance, pitch: 0.5 - 0.5 * glance },
-		hands: { left: { x: 0.13, y: 0.6, z: 0.2 }, right: { x: -0.1, y: 0.74 - 0.06 * push, z: 0.4 + 0.2 * push } },
+		pelvis: { x: 0.0, y: held.body.rise, z: held.body.lean },
+		stoop: held.body.stoop - 0.15 * glance,
+		head: { yaw: yaw_toward(stoker_place, laugher_place.root) * glance, pitch: held.body.pitch - 0.5 * glance },
+		hands: { left: { x: 0.13, y: 0.6, z: 0.2 + 0.08 * now.thrust * (1.0 - now.back) }, right: held.hand },
 		feet: { left: { x: 0.15, y: 0.09, z: -0.42 }, right: { x: -0.16, y: 0.09, z: 0.32 } },
 		face_glow: 1.0,
 	}
-	fire = target_in_frame(stoker_place, Camp.hearth)
-	tip = { x: fire.x + 0.05 * stir * push, y: 0.13 - 0.06 * push, z: fire.z - 0.32 + 0.22 * push }
-	set_down(stoker_place, List.join([WorkRobotArt.parts(CampCrewArt.stoker, pose), CampCrewArt.stick({ grip: pose.hands.right, tip })]))
+	# The tip glows hotter once it has been in the coals, cooling as it
+	# rests.
+	hot = 1.0 + 1.5 * now.thrust * (1.0 - 0.6 * now.back)
+	set_down(stoker_place, List.join([WorkRobotArt.parts(CampCrewArt.stoker, pose), CampCrewArt.stick({ grip: pose.hands.right, tip: held.tip, hot })]))
+}
+
+## One of the stoker's holds through a stoke: how its body bends (its
+## `stoop`, how high its pelvis `rise`s, how far it `lean`s forward and its
+## head's `pitch`), its right hand, and the stick's tip.
+Hold : {
+	body : { stoop : F32, rise : F32, lean : F32, pitch : F32 },
+	hand : Vocabulary.Vec3,
+	tip : Vocabulary.Vec3,
+}
+
+## The hold `share` of the way from `a` to `b`.
+hold_between : Hold, Hold, F32 -> Hold
+hold_between = |a, b, share| {
+	mix = |x, y| x + (y - x) * share
+	{
+		body: { stoop: mix(a.body.stoop, b.body.stoop), rise: mix(a.body.rise, b.body.rise), lean: mix(a.body.lean, b.body.lean), pitch: mix(a.body.pitch, b.body.pitch) },
+		hand: Vec3.lerp(a.hand, b.hand, share),
+		tip: Vec3.lerp(a.tip, b.tip, share),
+	}
 }
 
 # The drinker has the bottle up to its mouth at `drinking_at`, and down by
@@ -250,10 +333,24 @@ expect bottle_up(CampCrew.drinking_at) > 0.99 and bottle_up(CampCrew.laughing_at
 # while it drinks.
 expect window(CampCrew.laughing_at, chuckling) > 0.99 and window(CampCrew.drinking_at, chuckling) == 0.0
 
-# A poke pushes the stick in and draws it back, then rests until the next.
+# Each stoke winds up, drives the stick in, levers the logs up and draws
+# back, and the fire answers its blow and the logs' drop; between stokes
+# the stick rests.
 expect {
-	pokes = List.repeat({}, 630).map_with_index(|_, i| CampCrew.poke(i.to_f32() * 0.01))
-	pokes.any(|p| p > 0.99) and pokes.any(|p| p == 0.0) and pokes.all(|p| p > -0.001 and p < 1.001)
+	stokes = List.repeat({}, 720).map_with_index(|_, i| CampCrew.stoke(i.to_f32() * 0.01))
+	parts = stokes.all(|s| s.wind >= 0.0 and s.wind <= 1.0 and s.thrust >= 0.0 and s.thrust <= 1.0 and s.lever >= 0.0 and s.lever <= 1.0 and s.back >= 0.0 and s.back <= 1.0)
+	answered = stokes.any(|s| s.flare > 0.99) and stokes.any(|s| s.burst > 0.99) and stokes.any(|s| s.shifted > 0.99)
+	resting = stokes.any(|s| s.flare == 0.0 and s.burst == 0.0 and s.shifted == 0.0 and s.back == 1.0)
+	parts and answered and resting
+}
+
+# The stoke moves smoothly: the wind-up, as the draw back undoes it, and
+# the lever never jump between two frames (only the blow lands fast),
+# through the end of one stoke into the next.
+expect {
+	frames = List.repeat({}, 432).map_with_index(|_, i| i.to_f32() / 60.0)
+	wound = |t| CampCrew.stoke(t).wind * (1.0 - CampCrew.stoke(t).back)
+	frames.all(|t| (wound(t + 1.0 / 60.0) - wound(t)).abs() < 0.05 and (CampCrew.stoke(t + 1.0 / 60.0).lever - CampCrew.stoke(t).lever).abs() < 0.15)
 }
 
 # The drinker looks at the walker only while the walker comes by: not from

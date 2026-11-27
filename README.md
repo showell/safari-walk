@@ -409,8 +409,15 @@ by 12 m; the laugher, in worn safety yellow, sits on an empty cable reel,
 and at the punch line chuckles, leaning back a little with a hand to its
 belly, its shoulders shaking and its grille glowing; the stoker, steel blue
 in a lime vest, kneels just behind the fire, between the other two, and
-pushes a long stick into the coals every 6.3 s, and looks up at the laugher
-when it chuckles. The walk slows for the camp (`Camp.pace_share`): from 238
+stokes the fire every 7.2 s with a long stick, slow and big so it reads
+from the road: it sits up and draws the stick back and up, lunges to drive
+it down into the middle of the fire, presses its end down to lever the logs
+up on the tip, lets them drop and draws the stick back out, its tip glowing
+from the coals. The fire answers the blow with a flare of flame and light
+to about twice its heat and a shower of big sparks, and the logs' drop with
+a smaller one; the logs' tops lift and lurch as they are levered and bounce
+a little as they settle. Between stokes it looks up at the laugher when it
+chuckles. The walk slows for the camp (`Camp.pace_share`): from 238
 m, as the camp comes into view, the jeep eases to a quarter of its pace by
 252 m, holds it past the fire, and from 288 m picks up again in a long,
 gentle ramp (a smoothstep over 32 m), back to its full pace at the road's
@@ -419,14 +426,15 @@ none hides another or the fire. A red cooler with a bottle on it
 stands by the drinker, and an empty bottle lies by the reel.
 
 The fire is a ring of sooty stones round a glowing bed of embers, five logs
-leaned together with their feet aglow, a little pile of firewood, and four
+leaned together with their feet aglow, a little pile of firewood, and five
 of Rocco's particle sources, built as the dust devil's are (a state of
 ours, then one builder per source from `Emitter.default`): tongues of flame
 and the hot core at their foot, both added light; sparks, a few always and
-a shower at each poke of the stick; and wood smoke in round puffs drifting
+more while the logs are levered up; a shower of bigger sparks at each
+stoke's blow and the logs' drop; and wood smoke in round puffs drifting
 away from the road. They run on the walk's clock, so Space holds the flames,
 the sparks in the air and the crew mid-laugh. One warm point light
-flickers with the fire (a sum of three waves, and a flare at each poke),
+flickers with the fire (a sum of three waves, and a flare at each stoke),
 11 m in reach, 0.9 m over the hearth. The camp, its light and its
 particles are in the Scene only while the eye is from 160 m before the fire
 to 12 m past it (`Camp.is_in_view`), so the light comes into the Scene once
@@ -671,8 +679,8 @@ story module calls on.
 | `game/DustDevil.roc` | the dust devil: its path across the road, its strength over its life, and its three particle sources |
 | `game/Camp.roc` | where the radio crew camps: the fire's place, the truck's, when the camp is in view, the ground kept clear of trees and tufts, and the company's colours and emblem |
 | `game/Campfire.roc` | the campfire: its heat over the walk's clock, when the camp is drawn, its light, and the camp's draws |
-| `game/CampfireArt.roc` | how the campfire looks: the hearth and its four particle sources |
-| `game/CampCrew.roc` | the three robots round the fire, where each sits or stands, and their round of the evening: the drink, the chuckle and the poke, and the drinker's look at the walker |
+| `game/CampfireArt.roc` | how the campfire looks: the hearth, its logs as the stoke shifts them, and its five particle sources |
+| `game/CampCrew.roc` | the three robots round the fire, where each sits or stands, and their round of the evening: the drink, the chuckle and the stoke, and the drinker's look at the walker |
 | `game/CampCrewArt.roc` | how the crew's things look: each robot's paint, vest and eyes, the beer bottles, the reel, the cooler and the stick |
 | `game/WorkRobot.roc` | the worker robot's pose and skeleton: its elbows and knees bent to reach the hands and feet |
 | `game/WorkRobotArt.roc` | how the worker robot looks, drawn from a pose |
