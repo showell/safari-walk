@@ -211,33 +211,39 @@ bump = |walked| {
 visit_time : F32 -> F32
 visit_time = |walked| (walked - Walk.road_length) / Walk.pace
 
-## Past the road's end the jeep keeps its pace for `cruise` metres, then
-## turns left off the road into the tavern's lot, slowing evenly over
-## `brake` metres to park facing the tavern's front; it stops `stop_time`
-## seconds after the road's end.
+## Past the road's end the jeep drives on `cruise` metres down the road,
+## then turns left off it into the tavern's lot, round a curve of
+## `turn_length` metres, to park facing the tavern's front. It cruises at
+## its pace, then eases off before the turn, the way a driver slows to turn
+## in, and rolls round it slowing, to a soft stop `stop_time` seconds after
+## the road's end: its speed falls along a smoothstep over `brake_for`
+## seconds, so it starts and ends the braking gently.
 cruise : F32
 cruise = 18.0
 
-brake : F32
-brake = 16.0
-
 stop_distance : F32
-stop_distance = cruise + brake
+stop_distance = cruise + turn_length
 
 stop_time : F32
-stop_time = (cruise + 2.0 * brake) / Walk.pace
+stop_time = 10.9375
 
-## Metres the jeep has gone past the road's end, `t` seconds into the visit.
+brake_for : F32
+brake_for = 2.0 * (stop_time - stop_distance / Walk.pace)
+
+brake_from : F32
+brake_from = stop_time - brake_for
+
+## Metres the jeep has gone past the road's end, `t` seconds into the visit,
+## along its path: at its pace until `brake_from`, then the smoothstep's
+## fall in speed, integrated.
 driven : F32 -> F32
-driven = |t| {
-	cruising = cruise / Walk.pace
-	if (t <= cruising) Walk.pace * t
-	else {
-		braking = stop_time - cruising
-		s = F32.min(t - cruising, braking)
-		cruise + Walk.pace * s - 0.5 * (Walk.pace / braking) * s * s
+driven = |t|
+	if t <= brake_from {
+		Walk.pace * t
+	} else {
+		x = F32.min(1.0, (t - brake_from) / brake_for)
+		Walk.pace * (brake_from + brake_for * (x - x * x * x + 0.5 * x * x * x * x))
 	}
-}
 
 ## Where the jeep parks in the lot, its eye 1.65 m up, a little left of the
 ## porch's end and side on to the road; and the corner its turn off the
@@ -252,6 +258,41 @@ turn_from = (road_camera(Walk.road_length + cruise)).eye
 turn_corner : Vocabulary.Vec3
 turn_corner = { x: turn_from.x, y: 1.65, z: parked_at.z + 5.0 }
 
+## The turn's curve at `u`, from 0 at its start to 1 where the jeep parks.
+turn_point : F32 -> Vocabulary.Vec3
+turn_point = |u| Vec3.lerp(Vec3.lerp(turn_from, turn_corner, u), Vec3.lerp(turn_corner, parked_at, u), u)
+
+## The turn's length from its start to each of `turn_steps` even steps of
+## `u`, so the jeep's place round it goes by the metres it has driven, not
+## by `u`, which runs fast down the curve's long first leg.
+turn_steps : U64
+turn_steps = 256
+
+turn_lengths : List(F32)
+turn_lengths = List.repeat({}, turn_steps).map_with_index(|_, i| i).fold(
+	[0.0],
+	|lengths, i| {
+		piece = Vec3.length(Vec3.sub(turn_point((i + 1).to_f32() / turn_steps.to_f32()), turn_point(i.to_f32() / turn_steps.to_f32())))
+		lengths.append((lengths.last() ?? 0.0) + piece)
+	},
+)
+
+turn_length : F32
+turn_length = turn_lengths.last() ?? 0.0
+
+## The curve's `u` `metres` into the turn, found in the table's steps from
+## `low` to `high` by halves.
+turn_u : F32, U64, U64 -> F32
+turn_u = |metres, low, high|
+	if high - low > 1 {
+		middle = (low + high) // 2
+		if (metres < (turn_lengths.get(middle) ?? 0.0)) turn_u(metres, low, middle) else turn_u(metres, middle, high)
+	} else {
+		here = turn_lengths.get(low) ?? 0.0
+		next = turn_lengths.get(high) ?? turn_length
+		(low.to_f32() + F32.max(0.0, F32.min(1.0, (metres - here) / (next - here)))) / turn_steps.to_f32()
+	}
+
 ## The jeep's place and heading `d` metres past the road's end: down the
 ## road, then round the turn into the lot.
 drive_at : F32 -> { eye : Vocabulary.Vec3, heading : Vocabulary.Vec3 }
@@ -260,7 +301,7 @@ drive_at = |d|
 		road = road_camera(Walk.road_length + d)
 		{ eye: road.eye, heading: Vec3.normalize(Vec3.sub(road.target, road.eye)) }
 	} else {
-		u = F32.min(1.0, (d - cruise) / brake)
+		u = turn_u(d - cruise, 0, turn_steps)
 		a = Vec3.lerp(turn_from, turn_corner, u)
 		b = Vec3.lerp(turn_corner, parked_at, u)
 		p = Vec3.lerp(a, b, u)
@@ -506,8 +547,25 @@ expect {
 	starts.all(|w| near(Walk.camera(w - Walk.pace / 60.0, Bool.True).eye, Walk.camera(w, Bool.True).eye, 0.03))
 }
 
+# From the road into the lot the jeep never goes faster than its pace, and
+# its speed changes smoothly, never by more than 1.5 m/s in a second of the
+# walk's clock: no jump where the road ends or the turn begins.
+expect {
+	step = Walk.pace / 60.0
+	travel = List.repeat({}, 700).map_with_index(
+		|_, i| {
+			w = Walk.road_length - 10.0 + step * i.to_f32()
+			gone = Vec3.sub(Walk.camera(w + step, Bool.True).eye, Walk.camera(w, Bool.True).eye)
+			Vec3.length({ ..gone, y: 0.0 })
+		},
+	)
+	never_faster = travel.all(|d| d < step * 1.01)
+	changes = travel.drop_first(1).map_with_index(|d, i| (d - (travel.get(i) ?? d)).abs())
+	never_faster and changes.all(|c| c < 1.5 / 3600.0)
+}
+
 # The jeep stands still once stopped, and the road things with it.
-expect Walk.along(Walk.road_length + Walk.pace * (stop_time + 5.0)) == Walk.road_length + stop_distance
+expect (Walk.along(Walk.road_length + Walk.pace * (stop_time + 5.0)) - (Walk.road_length + stop_distance)).abs() < 0.001
 
 # At the end of the visit the eye stands at the ring, where it came to rest.
 expect near(Walk.camera(Walk.ride_end(Bool.True) - 1.0, Bool.True).eye, ringside, 0.01)

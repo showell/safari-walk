@@ -46,13 +46,17 @@ Camp := [].{
 	## How much of the jeep's pace (Walk.pace) it keeps at `walked` metres:
 	## all of it on most of the road, but as the camp comes into view it
 	## eases off to a quarter, so the camp goes by slowly, and past the fire
-	## it picks up again in a long, gentle ramp, back to its full pace at the
-	## road's end, so the jeep cruises into the tavern's lot. The page reckons the walk's place by the same numbers
+	## it pulls away again, as a vehicle does: its speed's square eases up
+	## (a smoothstep over the distance), so it leaves the low speed at once,
+	## pulls hardest in the middle and settles into its full pace 22 m past
+	## the fire, then cruises to the road's end and the turn into the lot.
+	## The page reckons the walk's place by the same numbers
 	## (game/web/index.html, WALK_SLOW, which scripts/build_web.shale checks).
 	pace_share : F32 -> F32
 	pace_share = |walked| {
 		slowing = slow_low_share + (1.0 - slow_low_share) * (1.0 - Room.smooth((walked - slow_from) / (slow_low - slow_from)))
-		speeding = slow_low_share + (1.0 - slow_low_share) * Room.smooth((walked - slow_high) / (slow_to - slow_high))
+		low_squared = slow_low_share * slow_low_share
+		speeding = (low_squared + (1.0 - low_squared) * Room.smooth((walked - slow_high) / (slow_to - slow_high))).sqrt()
 		if (walked < slow_low) slowing else speeding
 	}
 
@@ -193,9 +197,10 @@ Camp := [].{
 
 ## The slow stretch by the camp: it eases in from `slow_from` to `slow_low`
 ## metres walked, holds at `slow_low_share` of the pace, and eases out from
-## `slow_high` to `slow_to`. The camp is 48 m ahead at its start; the ramp
-## back up starts 2 m past the fire and ends at the road's end (Walk.roc),
-## 34 m on, so it is long and smooth, its speed easing in and out.
+## `slow_high` to `slow_to`. The camp is 48 m ahead at its start; the pull
+## away starts 2 m past the fire and is done 20 m on, 12 m short of the
+## road's end (Walk.roc), so the jeep cruises a little before it slows for
+## the lot (Walk.driven).
 slow_from : F32
 slow_from = 238.0
 
@@ -206,7 +211,7 @@ slow_high : F32
 slow_high = 288.0
 
 slow_to : F32
-slow_to = 320.0
+slow_to = 308.0
 
 slow_low_share : F32
 slow_low_share = 0.25

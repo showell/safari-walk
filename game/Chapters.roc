@@ -7,8 +7,8 @@ import Walk
 ## the tempo, 7.68 m a second, but for the slow stretch by the campfire
 ## (Camp.pace_share), which adds about 20 s: Begin at 0 s, Zebra and ducks
 ## at 4.7 s, Kangaroo at 10.8 s, Dust devil at 17.6 s, Worker Campfire at
-## 31.3 s, Approach tavern at 58.2 s, Roo's Roost at 69.5 s, Order drink at
-## 92.7 s and Prize fight at 102.4 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
+## 31.3 s, Approach tavern at 56.8 s, Roo's Roost at 69.9 s, Order drink at
+## 93.1 s and Prize fight at 102.9 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
 ## the same names, to mark the chapter the walk is in, and
 ## scripts/build_web.shale stops when the copy differs.
 Chapters := [].{
@@ -67,16 +67,16 @@ approach_tavern : F32
 approach_tavern = 300.0
 
 roost_doors : F32
-roost_doors = 380.0
+roost_doors = 400.0
 
 roost_sign : F32
 roost_sign = 150.0
 
 order_drink : F32
-order_drink = 558.0
+order_drink = 578.0
 
 prize_fight : F32
-prize_fight = 633.0
+prize_fight = 653.0
 
 expect (Chapters.roost(Bool.True) - Walk.doors_walked).abs() < 0.01
 
@@ -99,16 +99,16 @@ expect {
 }
 
 # Approach tavern starts on the road, short of its end, and reaches the
-# doorway in under 14 real seconds, at the pace the walk keeps there (the
-# end of the ramp up from the camp, then the jeep's own).
+# doorway in under 16 real seconds, at the pace the walk keeps there (the
+# end of the pull away from the camp, then the jeep's own).
 expect {
 	from = Chapters.approach(Bool.True)
 	steps = List.repeat({}, 400).map_with_index(|_, i| from + (Walk.through_doors - from) * (i.to_f32() + 0.5) / 400.0)
 	metres = (Walk.through_doors - from) / 400.0
 	before = steps.fold(0.0, |sum, w| sum + metres / (Walk.pace * Camp.pace_share(w) * Walk.tempo))
-	from < Walk.road_length and before > 13.0 and before <= 14.0
+	from < Walk.road_length and before > 15.0 and before <= 16.0
 }
 
-# The ramp up from the camp is back to the full pace at the road's end, so
-# the jeep cruises into the tavern's lot at it.
-expect Camp.pace_share(Walk.road_length) == 1.0 and Camp.pace_share(Walk.road_length - 10.0) < 0.95
+# The jeep pulls away from the camp and is back to its full pace 12 m short
+# of the road's end, so it cruises a moment before it slows for the lot.
+expect Camp.pace_share(Walk.road_length - 12.0) == 1.0 and Camp.pace_share(Walk.road_length) == 1.0 and Camp.pace_share(Walk.road_length - 22.0) < 0.95
