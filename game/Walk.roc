@@ -1,4 +1,6 @@
+import Barkoo
 import Camp
+import Drink
 import MenacingRobot
 import Tavern
 import linalg.Vec3
@@ -110,13 +112,19 @@ Walk := [].{
 	## (Drink.roc), in seconds after the cut. The walk on to the curtain and
 	## the ring is timed from here.
 	leaves_bar : F32
-	leaves_bar = Walk.at_bar + 9.5
+	leaves_bar = Walk.at_bar + Drink.lasts
 
-	## When the walker comes to rest at the bar, in seconds after the cut:
-	## the walk down the hall is timed from the end of the late model's stare
+	## When the walker's eyes meet the barkoo's as he bears left to the bar,
+	## in seconds after the cut: she turns to pour him a beer (Barkoo). The
+	## walk down the hall is timed from the end of the late model's stare
 	## (MenacingRobot.lasts), so a longer stare moves it and all that follows.
+	eye_contact : F32
+	eye_contact = stared + 19.3
+
+	## When the walker reaches the bar: he hurries the last steps, thirsty,
+	## and arrives just as the barkoo sets his beer down.
 	at_bar : F32
-	at_bar = stared + 23.8
+	at_bar = Walk.eye_contact + Barkoo.sets_down
 
 	## The middle of the curtain's doorway in the booths' wall, which leads to
 	## the back room: metres in from the front wall.
@@ -240,7 +248,7 @@ drive_at = |d|
 cut_at : F32
 cut_at = 1.5625
 
-## The visit's length: the drive into the lot, the moment parked, then 77
+## The visit's length: the drive into the lot, the moment parked, then 74
 ## seconds on foot from the porch: through the doors, down the hall to the
 ## bar, a beer there, drunk, then through the curtain to the ring in the back
 ## room, and 14 seconds there watching the bout, the last 3 fading out.
@@ -293,13 +301,14 @@ keys = [
 	# Once the stare is over, straight down the hall between the tables at a
 	# brisk walk, the bar on the left and the booths on the right, the pool
 	# table at the back just off the path.
-	{ at: cut_at + stared + 4.8, eye: in_room(9.0, 0.3), yaw: -1.8, pitch: -0.08 },
-	{ at: cut_at + stared + 10.8, eye: in_room(17.0, 0.7), yaw: -1.55, pitch: -0.07 },
-	# Bearing left to the bar and the barkeep: a slow, even turn over the
-	# last 13 seconds, the walk easing as it comes round, so the eye swings
-	# onto the barkeep gently and comes to rest facing her.
-	{ at: cut_at + stared + 15.3, eye: in_room(22.2, 1.3), yaw: -1.05, pitch: -0.075 },
-	{ at: cut_at + stared + 19.3, eye: in_room(24.9, 2.9), yaw: -0.5, pitch: -0.08 },
+	{ at: cut_at + stared + 4.8, eye: in_room(9.0, 0.3), yaw: -1.7, pitch: -0.08 },
+	# Bearing left toward the barkoo, who watches him come: a slow, even
+	# turn over the last 13 seconds, the walk easing as it comes round in
+	# front of her, until the eye settles on her: eye contact. Then straight
+	# at her across the floor, his pace picked up, to the bar.
+	{ at: cut_at + stared + 10.8, eye: in_room(17.0, 0.4), yaw: -1.15, pitch: -0.07 },
+	{ at: cut_at + stared + 15.3, eye: in_room(22.6, 0.3), yaw: -0.6, pitch: -0.075 },
+	{ at: cut_at + Walk.eye_contact, eye: in_room(25.6, 0.6), yaw: -0.12, pitch: -0.08 },
 	{ at: cut_at + Walk.at_bar, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
 	# The beer set down, the walker leaves it and turns slowly away from the
 	# bar toward the back of the hall, then crosses the floor behind the

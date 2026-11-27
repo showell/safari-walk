@@ -7,8 +7,8 @@ import Walk
 ## the tempo, 7.68 m a second, but for the slow stretch by the campfire
 ## (Camp.pace_share), which adds about 17 s: Begin at 0 s, Zebra and ducks
 ## at 4.7 s, Kangaroo at 10.8 s, Dust devil at 17.6 s, Campfire at 31.3 s,
-## Approach tavern at 56.5 s, Roo's Roost at 66.9 s, Order drink at 92.7 s
-## and Prize fight at 102.6 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
+## Approach tavern at 56.5 s, Roo's Roost at 66.9 s, Order drink at 90.1 s
+## and Prize fight at 99.8 s. game/web/index.html copies these numbers into its CHAPTER_STARTS, by
 ## the same names, to mark the chapter the walk is in, and
 ## scripts/build_web.shale stops when the copy differs.
 Chapters := [].{
@@ -49,8 +49,8 @@ Chapters := [].{
 	roost : Bool -> F32
 	roost = |interior| if (interior) roost_doors else roost_sign
 
-	## At the bar, as the walker comes up to it, a moment before the barkeep
-	## starts to serve (Roost.serve_starts), so the order plays from the
+	## Coming round to the bar, a moment before the walker's eyes meet the
+	## barkoo's and she turns to pour (Walk.eye_contact), so the order plays from the
 	## top; with `?interior=0`, as R, the first sight of the tavern's sign.
 	order : Bool -> F32
 	order = |interior| if (interior) order_drink else roost_sign
@@ -72,10 +72,10 @@ roost_sign : F32
 roost_sign = 150.0
 
 order_drink : F32
-order_drink = 578.0
+order_drink = 558.0
 
 prize_fight : F32
-prize_fight = 654.0
+prize_fight = 633.0
 
 expect (Chapters.roost(Bool.True) - Walk.doors_walked).abs() < 0.01
 

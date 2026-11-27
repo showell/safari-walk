@@ -227,11 +227,11 @@ view = |model| {
 
 expect init(Config.empty).commands.len() == 1
 
-# O lands the walker at the bar a moment before the barkeep starts to
-# serve, so the order plays from the top.
+# O starts the walker a moment before his eyes meet the barkoo's, so her
+# serve plays from the top.
 expect {
 	since = Walk.since_cut(Chapters.order(Bool.True))
-	since < Roost.serve_starts and since > Roost.serve_starts - 1.5
+	since < Walk.eye_contact and since > Walk.eye_contact - 1.5
 }
 
 # The walker turns from the bar just as he has finished his beer.
