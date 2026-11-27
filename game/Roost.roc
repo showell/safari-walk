@@ -2,6 +2,7 @@ import Barkoo
 import BeerGlassArt
 import Daylight
 import GunmetalRobotArt
+import HallWalk
 import Kangaroo
 import MenacingRobot
 import Patron
@@ -959,6 +960,23 @@ expect {
 	keep = { at: barkeep_at, facing: Vec3.sub(stand_at_bar, barkeep_at), serve: { turn: 0.0, reach: 1.0, hold: 1.0 }, reach_to: Vec3.add(beer_spot, { x: 0.0, y: grip, z: 0.0 }) }
 	Vec3.length(Vec3.sub(Kangaroo.paws_at(keep), Vec3.add(beer_spot, { x: 0.0, y: grip, z: 0.0 }))) < 0.001
 }
+
+# Down the hall and round to the bar, the walker keeps 1.2 m from the middle
+# of every small table, and 0.8 m from every post.
+expect {
+	steps = List.repeat({}, 300).map_with_index(|_, i| Walk.through_doors + Walk.pace * (Walk.at_bar - 3.0) * i.to_f32() / 300.0)
+	posts = List.join([9.0, 18.0, 27.0].map(|dx| [(dx, -4.4), (dx, 4.0)]))
+	clear = |eye, (dx, dz), most| Vec3.length({ ..Vec3.sub(eye, Room.at(dx, eye.y, dz)), y: 0.0 }) > most
+	steps.all(
+		|w| {
+			eye = Walk.camera(w, Bool.True).eye
+			table_places.all(|place| clear(eye, place, 1.2)) and posts.all(|place| clear(eye, place, 0.8))
+		},
+	)
+}
+
+# The barkoo stands where the walk to the bar looks for her (HallWalk).
+expect Vec3.length(Vec3.sub(barkeep_at, Room.at(HallWalk.barkoo.dx, barkeep_at.y, HallWalk.barkoo.dz))) < 0.001
 
 # From the moment the late model's eyes find the walker's until it turns
 # back to its cards, the walker stands still and looks straight at its head.

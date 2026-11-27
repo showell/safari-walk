@@ -21,7 +21,7 @@ runs 1.2 times real time (`Walk.tempo`), so the drive, the walk inside, the
 wind and the cast all run a fifth faster together, and the times given for
 the Roost below are on that clock (the late model's stare, 3.6 s after the
 cut, comes 3 real seconds after it). At its end the jeep pulls up at a roadside tavern, the Roo's Roost, and the walker goes in on foot
-(below), and on through a curtain to a boxing ring in the back room; after about 74 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
+(below), and on through a curtain to a boxing ring in the back room; after about 72 seconds inside the picture fades to black and the walk starts again in the afternoon. It plays no sound.
 
 The code was written by AI agents (Claude), under Steve Howell's supervision.
 
@@ -55,8 +55,8 @@ Every jump key (B to P and 1 to 4) starts its place fresh, the same way every ti
 **The chapter key** sits at the picture's top-right corner once the walk
 shows: B Begin, Z Zebra and ducks, K Kangaroo, D Dust devil, W Worker Campfire, A Approach tavern, R Roo's
 Roost, O Order drink, P Prize fight, ←→ step a frame back or on, and C hide this, with the chapter the walk is in marked. The chapters
-start at 0, 36, 83, 135, 240, 300, 400, 567 and 643 m down the walk's line (A, R, O and P all 150 m
-with `?interior=0`): 0, 4.7, 10.8, 17.6, 31.3, 56.8, 69.9, 91.7 and 101.6 s into the ride. `game/Chapters.roc` names them; the page keeps a
+start at 0, 36, 83, 135, 240, 300, 400, 561 and 637 m down the walk's line (A, R, O and P all 150 m
+with `?interior=0`): 0, 4.7, 10.8, 17.6, 31.3, 56.8, 69.9, 90.9 and 100.8 s into the ride. `game/Chapters.roc` names them; the page keeps a
 copy, and of the campfire's slow stretch (WALK_SLOW), which
 `scripts/build_web.shale` checks, and marks the last start the
 walk has passed by its own reckoning of the walk's place (the engine's
@@ -104,7 +104,7 @@ to (Rocco passes the URL's query to the game as its `Config.args`):
 drew; WebGPU offers only 1 or 4 samples), `?fxaa=0` (no anti-aliasing at
 all), `?lattice=0` (the towers without the Lattice shader), `?zebras=0`, `?pond=0`,
 `?kangaroo=0`, `?campfire=0` (the robots' campfire, their truck and the fire's light), `?particles=0` (the dust devil, the campfire's flames, sparks and smoke, and the Roost's smoke), `?tavern=0`, `?interior=0` (the ride as it was before the Roost: it fades out
-short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 856),
+short of the tavern and starts again), `?start=300` (begin the walk 300 m down the road; with the interior on, up to the visit's end, about 860),
 `?grass=0`, `?shadows=0`, `?bloom=0`, `?towers=0`, `?ground=0` (a plain
 ground in place of the Ground shader), `?skyblend=0` (the afternoon sky
 throughout), and `?scale=0.5` (draw 480 by 300, scaled up the same way).
@@ -232,26 +232,26 @@ styles, over the frame).
 `probe=pause` presses Space, then R while paused, then Space again, and
 saves a frame at each with the chapter key and the paused notice laid over
 it. `probe=cardtable`, with a `start=` query inside the Roost
-(`--args-stdin`, `query=start=487` for the doorway), pauses and saves the
+(`--args-stdin`, `query=start=507` for the doorway), pauses and saves the
 room from there, then walks 15 s and posts the interior line.
-`probe=poollamp`, with `query=start=470`, reads 24 frames in a row down the
+`probe=poollamp`, with `query=start=490`, reads 24 frames in a row down the
 hall and sums the light at the foot of the pool table's lamp in each, so a
 lamp that comes and goes from frame to frame shows as a jump.
-`probe=backroom`, with `query=start=` in the back room's stretch (722 comes
-through the curtain, 777 stands at the ring, 797 sees the red's tail kick),
+`probe=backroom`, with `query=start=` in the back room's stretch (726 comes
+through the curtain, 781 stands at the ring, 801 sees the red's tail kick),
 pauses and saves a frame, then reads 32 frames in a row as the walk goes on,
 saves five of them, and measures the brightness of a grid of 4 by 3 regions
 in each, with each region's jump (its second difference in time), so a light
 or a sliver that comes and goes between frames shows.
-`probe=snout`, with `query=start=545`, reads 24 frames in a row as the walker
+`probe=snout`, with `query=start=549`, reads 24 frames in a row as the walker
 comes down the bar to the barkeep and she turns to serve, and sums the hot
 light (warm pixels past 200 of 255) round her head in each, with maps of
 where it falls, so a glint off her snout, or a halo behind her, shows up.
-`probe=drink`, with `query=start=591` (a moment before the beer lands;
+`probe=drink`, with `query=start=595` (a moment before the beer lands;
 `slow=2` for twice as many frames) and `until=` the page's metres to stop
 at, saves every frame it draws, named by the page's own reckoning of the
 walk's place, so the drink can be looked at frame by frame.
-`probe=approach`, best with `query=start=366&slow=4&trace=1&frames=100`,
+`probe=approach`, best with `query=start=386&slow=4&trace=1&frames=100`,
 reads frames in a row from the tavern's lot through the doors and sums the
 brightness in a grid of twelve regions, the whole frame and the neon's blue,
 with each frame's jump (its second difference) and the game's own place and
@@ -484,18 +484,25 @@ soft stop side on to the porch, the eye turning to the doors over its last
 2.5 s. It stands parked a second and a
 half, its sway easing off; then the picture cuts to the walker on the
 porch, just short of a pair of batwing doors, which swing open, back and
-forth behind. Once the late model's stare (below) is over, the walker goes
-straight down the long hall between the tables at a brisk walk, past the
-booths, and bears left in a slow, easing turn (under 9 degrees a second)
-that brings him round in front of the barkeep; the pool table at the back
-stays just off the path. **The barkoo** (`game/Barkoo.roc`) heard him come
-in: from the first frame she shows she is turned toward him, watching him
-come down the hall. As his eye settles on hers (`Walk.eye_contact`, 25.9 s
-after the doorway, 21.6 real seconds) she turns away to the back bar,
-closes her paws on a glass there, turns back with it, leans over the
-counter and sets it down in front of him, while he picks up his pace and
-crosses the last 3.8 m straight at her, thirsty, reaching the bar just as
-the beer lands, 28.5 s after the doorway (23.75 real seconds); then she
+forth behind. As the late model (below) turns back to its cards, the
+walker moves off down the long hall between the tables at a brisk walk
+(1.5 m/s), past the booths (`game/HallWalk.roc`). His path runs straight,
+then bears left in one long bend that tightens as it goes (its heading
+grows with the square of the way round, so the turn eases in from
+nothing, and his heading never turns more than 0.31 radians a metre),
+bringing him round in front of the barkeep and in to the bar at a slant;
+his eyes lead the bend, turning left toward the bar slowly (under 9
+degrees a second), and the pool table at the back stays off the path.
+**The barkoo** (`game/Barkoo.roc`) heard him come in: from the first frame
+she shows she is turned toward him, watching him come down the hall. He
+slows a little as he bears left looking for her (to 1.2 m/s); as his eye
+settles on hers (`Walk.eye_contact`, 23.3 s after the doorway, 19.4 real
+seconds) she turns away to the back bar, closes her paws on a glass there,
+turns back with it, leans over the counter and sets it down in front of
+him, while he quickens, eager and thirsty, to a stride nearly twice the
+pace (2.3 m/s within a second), crosses the last 3.4 m at her and pulls up
+at the bar just as the beer lands, 25.9 s after the doorway (21.6 real
+seconds); then she
 lets go and straightens up, and he goes straight into the drink with no
 wait. The O key starts the walk a second before the eyes meet, so the
 order plays from the top. The beer, amber under a white head of
@@ -521,7 +528,7 @@ near plane, 10 cm out, which Drink.roc's checks hold frame by frame, and
 casts no shadow. It is shot on rails (`Walk.roc`'s visit: a
 cubic through a few keys, each slope the slope between its neighbours, so
 the eye never jerks) but for the one cut; about 9 s from the road's end
-to parking and 76 inside: 32 to the bar, 9.5 there for the beer and the drink, then on to the
+to parking and 72 inside: 29 to the bar, 9.5 there for the beer and the drink, then on to the
 back room and its ring (below), the last 14 watching the bout; then it fades. A neon ROO'S ROOST hangs over the
 porch as well as by the road, since the road's sign faces back up the
 road. The hall is 36 m deep and 16 m wide, under a low beamed ceiling with
@@ -637,14 +644,14 @@ shuttered windows. Once the barkeep has set the beer down, the walker
 stands at the bar a few seconds more, then turns slowly away (never faster
 than 17 degrees a second) and crosses the floor behind the tables to a red
 velvet curtain in the booths' wall near the back, by the jukebox
-(`Walk.curtain_open`: it parts as the walker comes up, 50.9 s after the
+(`Walk.curtain_open`: it parts as the walker comes up, 48.3 s after the
 cut, and falls closed behind). The table that stood in the way moved
 toward the jukebox. Through the curtain, the back room: darker, smokier,
 and shadier than the hall. A low boxing ring stands in its middle under one
 square lamp on chains, its underside a glowing panel: a platform with a dark
 skirt, a pale canvas, four posts padded red, white, blue and white, and three
 ropes a side, red over white over blue. The walker comes to rest 4.6 m from
-its near side, 60.4 s after the cut, and watches 14 s before the fade. In the
+its near side, 57.8 s after the cut, and watches 14 s before the fade. In the
 ring two kangaroo bucks spar (`game/BoxingKangaroos.roc`, each drawn by `Kangaroo.boxer`): the road's red kangaroo in
 red gloves and trunks, and an eastern grey (the same build, its coat tinted
 grey) in blue. They stand tall on their tails, gloves up before their chins,
@@ -717,6 +724,7 @@ story module calls on.
 | `game/main.roc` | the Model, the keys, and the Scene each step |
 | `game/Chapters.roc` | where each chapter starts, for the keys B, Z, K, D, A, R, O and P and the page's chapter key |
 | `game/Walk.roc` | the walker: pace, the bobbing eye, the fade at each end of the road, and the visit to the Roost: the jeep's stop, the path on foot and the swinging doors |
+| `game/HallWalk.roc` | the walk down the Roost's hall to the bar: its path, one long bend that eases in, where his eyes go, and his pace, quickening as his eyes meet the barkoo's |
 | `game/Daylight.roc` | the sun's height over the walk, the lights, sky blend, fog, bloom and the sun's disc |
 | `game/Roadside.roc` | the ground and road, the conifers (repeating every 200 m of road, so a longer road costs no more draws), the grass (repeating every 100 m, out to 90 m ahead, listed nearest first), and the towers |
 | `game/Zebra.roc` | the two zebras' crossings |

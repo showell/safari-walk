@@ -1,6 +1,7 @@
 import Barkoo
 import Camp
 import Drink
+import HallWalk
 import MenacingRobot
 import Tavern
 import linalg.Vec3
@@ -141,12 +142,13 @@ Walk := [].{
 
 	## When the walker's eyes meet the barkoo's as he bears left to the bar,
 	## in seconds after the cut: she turns to pour him a beer (Barkoo). The
-	## walk down the hall is timed from the end of the late model's stare
-	## (MenacingRobot.lasts), so a longer stare moves it and all that follows.
+	## walk down the hall (HallWalk) starts as the late model turns back to
+	## its cards (MenacingRobot.turns_back), so a longer stare moves it and
+	## all that follows.
 	eye_contact : F32
-	eye_contact = stared + 19.3
+	eye_contact = MenacingRobot.turns_back + HallWalk.contact_after
 
-	## When the walker reaches the bar: he hurries the last steps, thirsty,
+	## When the walker reaches the bar: he quickens his last steps, thirsty,
 	## and arrives just as the barkoo sets his beer down.
 	at_bar : F32
 	at_bar = Walk.eye_contact + Barkoo.sets_down
@@ -363,25 +365,16 @@ keys = [
 	# its head comes round, stops with his eyes on it as its eyes find his,
 	# holds still through the stare, and walks on as it turns back.
 	{ at: cut_at + 2.0, eye: by_door(0.7, 1.96, 0.0), yaw: -1.6, pitch: -0.05 },
-	{ at: cut_at + held_from, eye: in_room(1.3, 0.4), yaw: -2.45, pitch: 0.05 },
-	{ at: cut_at + MenacingRobot.turns_back, eye: in_room(1.3, 0.4), yaw: -2.45, pitch: 0.05 },
-	# Once the stare is over, straight down the hall between the tables at a
-	# brisk walk, the bar on the left and the booths on the right, the pool
-	# table at the back just off the path.
-	{ at: cut_at + stared + 4.8, eye: in_room(9.0, 0.3), yaw: -1.7, pitch: -0.08 },
-	# Bearing left toward the barkoo, who watches him come: a slow, even
-	# turn over the last 13 seconds, the walk easing as it comes round in
-	# front of her, until the eye settles on her: eye contact. Then straight
-	# at her across the floor, his pace picked up, to the bar.
-	{ at: cut_at + stared + 10.8, eye: in_room(17.0, 0.4), yaw: -1.15, pitch: -0.07 },
-	{ at: cut_at + stared + 15.3, eye: in_room(22.6, 0.3), yaw: -0.6, pitch: -0.075 },
-	{ at: cut_at + Walk.eye_contact, eye: in_room(25.6, 0.6), yaw: -0.12, pitch: -0.08 },
-	{ at: cut_at + Walk.at_bar, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
+	hall_key(cut_at + held_from, HallWalk.from),
+	# Then down the hall between the tables and round to the bar (HallWalk,
+	# which the eye follows between these two keys).
+	hall_key(cut_at + MenacingRobot.turns_back, HallWalk.from),
+	hall_key(cut_at + Walk.at_bar, HallWalk.to),
 	# The beer set down, the walker leaves it and turns slowly away from the
 	# bar toward the back of the hall, then crosses the floor behind the
 	# tables to the red curtain in the booths' wall, near the back, and
 	# goes through it into the back room.
-	{ at: cut_at + Walk.leaves_bar, eye: in_room(26.0, 4.4), yaw: 0.0, pitch: -0.08 },
+	hall_key(cut_at + Walk.leaves_bar, HallWalk.to),
 	{ at: cut_at + Walk.leaves_bar + 4.5, eye: in_room(26.5, 2.4), yaw: -0.95, pitch: -0.06 },
 	{ at: cut_at + Walk.leaves_bar + 8.5, eye: in_room(27.8, -1.6), yaw: -2.05, pitch: -0.05 },
 	{ at: cut_at + Walk.leaves_bar + 11.5, eye: in_room(28.8, -5.4), yaw: -2.75, pitch: -0.04 },
@@ -392,10 +385,21 @@ keys = [
 	{ at: cut_at + at_ring, eye: ringside, yaw: -3.245, pitch: -0.02 },
 ]
 
-## When the late model's stare is over and the view has let go of it, in
-## seconds after the cut: the walker sets off down the hall from here.
-stared : F32
-stared = MenacingRobot.starts + MenacingRobot.lasts
+## A key at a place in the hall (HallWalk's).
+hall_key : F32, HallWalk.Place -> Key
+hall_key = |at, place| { at, eye: in_room(place.dx, place.dz), yaw: place.yaw, pitch: place.pitch }
+
+## The walker's place `on_foot` seconds after the jeep stops: down the
+## hall, HallWalk's walk; elsewhere, the keys' cubic.
+place_at : F32 -> Key
+place_at = |on_foot| {
+	set_off = cut_at + MenacingRobot.turns_back
+	if on_foot > set_off and on_foot < cut_at + Walk.at_bar {
+		hall_key(on_foot, HallWalk.at(on_foot - set_off))
+	} else {
+		spline(on_foot)
+	}
+}
 
 ## When the walker stands still in front of the late model, in seconds after
 ## the cut: just as its head has come round to him.
@@ -426,7 +430,7 @@ visit_camera = |t|
 		{ eye: at_d.eye, target: Vec3.add(at_d.eye, Vec3.scale(look, 12.0)), up: { x: roll(Walk.road_length + d), y: 1.0, z: 0.0 }, fov_y: 1.0 }
 	} else {
 		on_foot = t - stop_time
-		place = if (on_foot < cut_at) stop_key else spline(on_foot)
+		place = if (on_foot < cut_at) stop_key else place_at(on_foot)
 		look = { x: place.yaw.sin() * place.pitch.cos(), y: place.pitch.sin(), z: place.yaw.cos() * place.pitch.cos() }
 		# Parked, the jeep's sway eases off.
 		settled = 1.0 - smooth(on_foot / cut_at)
@@ -623,10 +627,11 @@ expect near((drive_at(stop_distance)).eye, { ..parked_at, y: (drive_at(stop_dist
 # The turn to the bar is slow: from the hall to the stop, the eye never
 # turns faster than 0.15 radians (under 9 degrees) a second.
 expect {
+	from = cut_at + MenacingRobot.turns_back + 5.0
 	rates = List.repeat({}, 400).map_with_index(
 		|_, i| {
-			t = cut_at + 13.0 + i.to_f32() * 0.05
-			(spline(t + 0.05).yaw - spline(t).yaw) / 0.05
+			t = from + (cut_at + Walk.at_bar - from) * i.to_f32() / 400.0
+			(place_at(t + 0.05).yaw - place_at(t).yaw) / 0.05
 		},
 	)
 	rates.all(|r| r.abs() < 0.15)
