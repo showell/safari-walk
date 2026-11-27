@@ -1,5 +1,5 @@
 // Loaded before rocco.js by scripts/capture_frames.shale with probe=roost.
-// Once the walk shows, it presses 7 (the Roost's doors, on foot), then saves
+// Once the walk shows, it presses R (the Roost's doors, on foot), then saves
 // a frame every 6 s, each named by where the page reckons the walk is
 // (at-<metres>.png), until the walker has stood a while at the bar (835 m)
 // or 230 s pass. Then it posts the programs line and the interior line
@@ -19,7 +19,7 @@
 	}
 	window.addEventListener("walk:shown", async function () {
 		await wait(1500);
-		press("Digit7", "7");
+		press("KeyR", "r");
 		await wait(1500);
 		var began = performance.now();
 		while (performance.now() - began < 230000) {

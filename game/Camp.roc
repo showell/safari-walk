@@ -6,8 +6,9 @@ import pf.Vocabulary
 ## verge a little before the tavern, 6 m off the road's middle, their work truck
 ## parked behind it. The company's colours are the towers' red and white,
 ## and its emblem, a red lattice tower on a white disc, is on the truck's
-## doors and the crew's vests. Shared by the fire (Campfire.roc), the crew
-## (CampCrew.roc), the robots (WorkRobot.roc) and the truck (WorkTruck.roc).
+## doors and the crew's vests. The walk slows as it passes the camp
+## (`Camp.pace_share`). Shared by the fire (Campfire.roc), the crew
+## (CampCrew.roc), the robots (WorkRobot.roc) and the truck (WorkTruckArt.roc).
 Camp := [].{
 
 	## The middle of the fire, on the ground: 286 m down the road, 14 m
@@ -41,6 +42,19 @@ Camp := [].{
 	## it and it is behind the view for good.
 	is_in_view : Vocabulary.Vec3 -> Bool
 	is_in_view = |eye| eye.z < hearth.z + 160.0 and eye.z > hearth.z - 12.0
+
+	## How much of the jeep's pace (Walk.pace) it keeps at `walked` metres:
+	## all of it on most of the road, but as the camp comes into view it
+	## eases off to a quarter, so the camp goes by slowly, and past the fire
+	## it picks up again, gently, to its full pace before the Approach
+	## tavern chapter. The page reckons the walk's place by the same numbers
+	## (game/web/index.html, WALK_SLOW, which scripts/build_web.shale checks).
+	pace_share : F32 -> F32
+	pace_share = |walked| {
+		slowing = slow_low_share + (1.0 - slow_low_share) * (1.0 - Room.smooth((walked - slow_from) / (slow_low - slow_from)))
+		speeding = slow_low_share + (1.0 - slow_low_share) * Room.smooth((walked - slow_high) / (slow_to - slow_high))
+		if (walked < slow_low) slowing else speeding
+	}
 
 	## Whether a grass tuft at `place` stands clear of the camp and of the
 	## strip between it and the road, so the fire's foot shows from the road.
@@ -177,6 +191,25 @@ Camp := [].{
 	}
 }
 
+## The slow stretch by the camp: it eases in from `slow_from` to `slow_low`
+## metres walked, holds at `slow_low_share` of the pace, and eases out from
+## `slow_high` to `slow_to`. The camp is 48 m ahead at its start, and the
+## walker 14 m past the fire at its end.
+slow_from : F32
+slow_from = 238.0
+
+slow_low : F32
+slow_low = 252.0
+
+slow_high : F32
+slow_high = 288.0
+
+slow_to : F32
+slow_to = 300.0
+
+slow_low_share : F32
+slow_low_share = 0.25
+
 ## A patch of ground, from `x_from` to `x_to` across the road and from
 ## `z_from` to `z_to` along it.
 Patch : {
@@ -224,6 +257,16 @@ z_axis = {
 	x: 0.0,
 	y: 0.0,
 	z: 1.0,
+}
+
+# The walk keeps its full pace up to the slow stretch and from its end on,
+# a quarter of it by the camp, and never stops or jumps.
+expect {
+	places = List.repeat({}, 799).map_with_index(|_, i| 200.0 + 0.2 * i.to_f32())
+	steady = places.all(|w| Camp.pace_share(w) >= slow_low_share - 0.0001 and Camp.pace_share(w) <= 1.0001)
+	gentle = places.all(|w| (Camp.pace_share(w + 0.2) - Camp.pace_share(w)).abs() < 0.03)
+	ends = Camp.pace_share(slow_from) == 1.0 and Camp.pace_share(slow_to) == 1.0 and Camp.pace_share(100.0) == 1.0 and Camp.pace_share(500.0) == 1.0
+	steady and gentle and ends and Camp.pace_share(270.0) == slow_low_share
 }
 
 # The camp is in view on the way to it and just past it, and never from the

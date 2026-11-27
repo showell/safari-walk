@@ -22,6 +22,19 @@ for name in {"begin", "zebra_and_ducks", "kangaroo", "dust_devil", "campfire", "
     fail("build_web: the chapter start `" .. name .. "` differs between game/Chapters.roc and the page's CHAPTER_STARTS")
   end
 end
+-- The page's copy of the campfire's slow stretch (WALK_SLOW) must be
+-- game/Camp.roc's, so its reckoning of the walk's place keeps step.
+local camp_roc = read("game/Camp.roc")
+local slow_line = grep("game/web/index.html", "var WALK_SLOW = ")
+if #slow_line ~= 1 then fail("build_web: game/web/index.html has no one WALK_SLOW line") end
+for name in {"slow_from", "slow_low", "slow_high", "slow_to", "slow_low_share"} do
+  local in_roc = re_find(camp_roc, "\\b" .. name .. " = ([0-9.]+)\\n")
+  local in_page = re_find(slow_line[1].text, "\\b" .. name .. ": ([0-9.]+)\\b")
+  local roc_value = in_roc ~= nil and re_replace(in_roc.group, "\\.0$", "") or nil
+  if roc_value == nil or in_page == nil or roc_value ~= in_page.group then
+    fail("build_web: the slow stretch's `" .. name .. "` differs between game/Camp.roc and the page's WALK_SLOW")
+  end
+end
 local shdc = real("build:cache") .. "/rocco/shader-tools/11d0cf678105d614d675e6d9bd2aaf3eeff12f8c/sokol-shdc"
 local r = run({"python3", "rocco-engine/scripts/rocco_web.py", "game", "--out", "build/web", "--roc", real(roc)},
   {env = {ROCCO_SHDC = shdc}, timeout_ms = 300000, tail = 30, nice = 19, want = "rocco-build: Rocco's own web packager"})

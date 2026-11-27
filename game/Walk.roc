@@ -1,3 +1,4 @@
+import Camp
 import Tavern
 import linalg.Vec3
 import pf.Vocabulary
@@ -41,7 +42,7 @@ Walk := [].{
 	ride_end : Bool -> F32
 	ride_end = |interior| if (interior) road_length + pace * visit_seconds else road_length
 
-	## Where R and 7 jump to with the interior on: the cut from the parked
+	## Where R jumps to with the interior on: the cut from the parked
 	## jeep to the walker on the porch, just short of the doors.
 	doors_walked : F32
 	doors_walked = road_length + pace * (stop_time + cut_at)
@@ -62,10 +63,11 @@ Walk := [].{
 	since_cut : F32 -> F32
 	since_cut = |walked| Walk.on_foot(walked) - cut_at
 
-	## The walked distance after `seconds` more, back to the start past the end.
+	## The walked distance after `seconds` more, back to the start past the end,
+	## at the pace the walk keeps there (it slows by the camp, Camp.pace_share).
 	walked_after : F32, F32, Bool -> F32
 	walked_after = |walked, seconds, interior| {
-		next = walked + pace * seconds
+		next = walked + pace * Camp.pace_share(walked) * seconds
 		end = ride_end(interior)
 		if (next >= end) next - end else next
 	}

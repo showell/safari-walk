@@ -80,8 +80,7 @@ loaded = |model, _pack, manifest| { ..model, ids: Assets.ids_from_manifest(manif
 ## kangaroo bounding toward the road, the dust devil, the robots' campfire, the walk up to the tavern, the Roost's
 ## doors, on foot, the bar a moment before the barkeep serves, and the bar
 ## as the walker leaves it for the back room's prize fight (or with
-## `?interior=0`, A, R, O and P all, the first sight of its sign); 5, 6 and 7, the keys they
-## replace, still jump to the last three. 1, 2 and 3 jump to the first
+## `?interior=0`, A, R, O and P all, the first sight of its sign). 1, 2 and 3 jump to the first
 ## zebra's crossing, sunset and dusk, and 4 to the near radio mast. Space stops
 ## and starts the walk, and with it the walk's clock: the
 ## grass, the zebras and the aviation lamps stand still until it walks on.
@@ -104,12 +103,12 @@ step = |model, input, _results, dt| {
 		else if (Key.pressed(input, Num3)) 215.0
 		else if (Key.pressed(input, Num4)) 95.0
 		else if (Key.pressed(input, B)) Chapters.begin
-		else if (Key.pressed(input, Z) or Key.pressed(input, Num5)) Chapters.zebra_and_ducks
-		else if (Key.pressed(input, K) or Key.pressed(input, Num6)) Chapters.kangaroo
+		else if (Key.pressed(input, Z)) Chapters.zebra_and_ducks
+		else if (Key.pressed(input, K)) Chapters.kangaroo
 		else if (Key.pressed(input, D)) Chapters.dust_devil
 		else if (Key.pressed(input, W)) Chapters.campfire
 		else if (Key.pressed(input, A)) Chapters.approach(model.switches.interior)
-		else if (Key.pressed(input, R) or Key.pressed(input, Num7)) Chapters.roost(model.switches.interior)
+		else if (Key.pressed(input, R)) Chapters.roost(model.switches.interior)
 		else if (Key.pressed(input, O)) Chapters.order(model.switches.interior)
 		else if (Key.pressed(input, P)) Chapters.back_room(model.switches.interior)
 		else match moving {

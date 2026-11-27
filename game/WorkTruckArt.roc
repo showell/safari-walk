@@ -14,7 +14,7 @@ import pf.Vocabulary
 ##
 ## It is built in its own frame (y up, +z its front, the ground at y 0),
 ## 5.5 m long and 2 m wide, of Rocco's primitives.
-WorkTruck := [].{
+WorkTruckArt := [].{
 
 	## The truck's draws in its own frame.
 	parts : List(Vocabulary.Draw)
@@ -646,7 +646,7 @@ cone_draws = |{ x, z }| {
 # The truck stands on its wheels: nothing of it below the ground, and its
 # tyres touch it.
 expect {
-	bottoms = WorkTruck.parts.map(|draw| draw.pos.y - 0.5 * draw.scale.y)
+	bottoms = WorkTruckArt.parts.map(|draw| draw.pos.y - 0.5 * draw.scale.y)
 	lowest = bottoms.fold(10.0, F32.min)
 	lowest > -0.01 and lowest < 0.05
 }
