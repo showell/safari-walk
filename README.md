@@ -386,25 +386,34 @@ nose toward the road: white, a red stripe down each side and the
 company's emblem on both doors (a red lattice tower on a white disc, the
 towers' colours), a ladder on its rack, lockers along its back, a coil of
 cable, a whip antenna, an amber beacon (off) and two traffic cones by its
-tailgate (`game/WorkTruck.roc`). The robots are a modern, sturdy build for
-outdoor work (`game/WorkRobot.roc`): broad shoulders, thick limbs with ball
-joints, knee pads, heavy boots and work gloves, a hi-vis vest with
-reflective bands and the emblem on its back, a tool belt with a hammer and
-a tape, a white hard hat with the company's red stripe, and paint scuffed
-to bare steel. A robot is drawn from a pose (where its pelvis, head, hands
-and feet are); its elbows and knees are worked out from those. Each has its
-own paint, vest and face, and its own habit (`game/CampCrew.roc`), and they
-keep one round of the evening together, every 9.5 s of the walk's clock:
-the drinker, olive in an orange vest, stands with a fist on its hip and
-tips up a brown bottle of beer (drawn a third bigger than life, to the
-robots' scale, its glass glinting amber) and drinks, head back, then tells
-the others something, the bottle wagging; the laugher, the big one in worn
-safety yellow, sits on an empty cable reel, and at the punch line rocks
-back and laughs, head thrown back, shaking and slapping its knee, its
-grille of a mouth flickering bright; the stoker, steel blue in a lime vest,
-kneels just behind the fire, between the other two, and pushes a long
-stick into the coals every 6.3 s, and looks up at the laugher when it
-laughs. All three keep to the fire's far side from the walker, spread so
+tailgate (`game/WorkTruckArt.roc`). The robots are modern machines in the
+line of the Roost's late model, lean and muscular and very humanoid, 1.4
+times the size of a man (`game/WorkRobot.roc`, `game/WorkRobotArt.roc`): a V
+of a chest over a narrow waist, rounded deltoids, biceps, forearms, thighs
+and calves swelling along the bone, ball joints at the elbows and knees,
+rounded boots and work gloves, smooth enamelled paint scuffed to bare steel
+on one shoulder, and a smooth head with a dark visor and two bright eyes
+that bloom, so they read from the road. They are dressed for work: a hi-vis
+vest with reflective bands and the emblem on its back, a tool belt with a
+hammer and a tape, rubber knee pads, and a white hard hat with the
+company's red stripe. A robot is drawn from a pose (where its pelvis, head,
+hands and feet are); its elbows and knees are worked out from those. Each
+has its own paint, vest and eyes, and its own habit (`game/CampCrew.roc`),
+and they keep one round of the evening together, every 9.5 s of the walk's
+clock: the drinker, olive in an orange vest, stands with a fist on its hip
+and tips up a brown bottle of beer (its glass glinting amber) and drinks,
+head back, then tells the others something, the bottle wagging; as the
+walker comes by, 24 m from the fire, it lowers the bottle and turns its
+head to the walker with a small nod, neutral, and turns back to the others
+by 12 m; the laugher, in worn safety yellow, sits on an empty cable reel,
+and at the punch line chuckles, leaning back a little with a hand to its
+belly, its shoulders shaking and its grille glowing; the stoker, steel blue
+in a lime vest, kneels just behind the fire, between the other two, and
+pushes a long stick into the coals every 6.3 s, and looks up at the laugher
+when it chuckles. The walk slows for the camp (`Walk.pace_share`): from 238
+m, as the camp comes into view, the jeep eases to a quarter of its pace by
+252 m, holds it past the fire, and picks up gently from 288 m to its full
+pace at 300 m, the Approach tavern chapter's start. All three keep to the fire's far side from the walker, spread so
 none hides another or the fire. A red cooler with a bottle on it
 stands by the drinker, and an empty bottle lies by the reel.
 
@@ -640,6 +649,11 @@ tessellated; in the hall, 118 draws (116) as the walker comes down it.
 
 ## Layout
 
+Story code stays small and reads as the story: what happens, where and when,
+as `game/BoxingKangaroos.roc` does. A module that only draws things is named
+for it, ending in `Art` (`game/WorkRobotArt.roc`), and holds the looks the
+story module calls on.
+
 | Module | What it holds |
 | --- | --- |
 | `game/main.roc` | the Model, the keys, and the Scene each step |
@@ -655,10 +669,13 @@ tessellated; in the hall, 118 draws (116) as the walker comes down it.
 | `game/Pond.roc` | the duck pond: the water, the four ducks and where they drift, and the places where no tree or tuft stands |
 | `game/DustDevil.roc` | the dust devil: its path across the road, its strength over its life, and its three particle sources |
 | `game/Camp.roc` | where the radio crew camps: the fire's place, the truck's, when the camp is in view, the ground kept clear of trees and tufts, and the company's colours and emblem |
-| `game/Campfire.roc` | the campfire: its heat over the walk's clock, the hearth, its four particle sources and its light, and the camp's draws |
-| `game/CampCrew.roc` | the three robots round the fire, where each sits or stands, and their round of the evening: the drink, the laugh and the poke; the beer bottles, the reel and the cooler |
-| `game/WorkRobot.roc` | the worker robot: its build drawn from a pose, its elbows and knees bent to reach the hands and feet |
-| `game/WorkTruck.roc` | the crew's utility truck, its ladder rack and its cones |
+| `game/Campfire.roc` | the campfire: its heat over the walk's clock, when the camp is drawn, its light, and the camp's draws |
+| `game/CampfireArt.roc` | how the campfire looks: the hearth and its four particle sources |
+| `game/CampCrew.roc` | the three robots round the fire, where each sits or stands, and their round of the evening: the drink, the chuckle and the poke, and the drinker's look at the walker |
+| `game/CampCrewArt.roc` | how the crew's things look: each robot's paint, vest and eyes, the beer bottles, the reel, the cooler and the stick |
+| `game/WorkRobot.roc` | the worker robot's pose and skeleton: its elbows and knees bent to reach the hands and feet |
+| `game/WorkRobotArt.roc` | how the worker robot looks, drawn from a pose |
+| `game/WorkTruckArt.roc` | the crew's utility truck, its ladder rack and its cones |
 | `game/Kangaroo.roc` | the kangaroo: its crossing, its hops, its sit and look, worked out each frame from the walk's clock, and the primitives it is built of |
 | `game/Tavern.roc` | the tavern, its neon sign ROO'S ROOST and its buzz, and the light they spill |
 | `game/Room.roc` | the Roost's building blocks, shared by the hall and the back room: where a place in the building lies, primitives set down and turned, figures in their own frame, easing and cycles, and a smoker's smoke |
