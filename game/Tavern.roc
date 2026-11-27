@@ -136,11 +136,10 @@ building = |light| {
 		# The door, shut, a little light at its edges.
 		box(311, { x: front_x + 0.03, y: 1.05, z: front_z + 0.9 }, { x: 0.08, y: 2.1, z: 1.0 }, dark, light),
 		glowing(312, { x: front_x + 0.02, y: 1.05, z: front_z + 0.9 }, { x: 0.06, y: 2.2, z: 1.1 }, Quat.identity, scale(warm, 0.25)),
-		# Warm windows: two on the front, two on the end the walker sees.
+		# Warm windows: two on the front, by the porch. The end the walker sees
+		# coming down the road has none.
 		glowing(313, { x: front_x + 0.04, y: 1.5, z: front_z - 1.4 }, { x: 0.06, y: 0.9, z: 1.3 }, Quat.identity, warm),
 		glowing(314, { x: front_x + 0.04, y: 1.5, z: front_z + 2.8 }, { x: 0.06, y: 0.9, z: 1.0 }, Quat.identity, warm),
-		glowing(315, { x: back - 1.3, y: 1.6, z: front_z + 4.03 }, { x: 1.1, y: 0.9, z: 0.06 }, Quat.identity, warm),
-		glowing(316, { x: back + 1.3, y: 1.6, z: front_z + 4.03 }, { x: 1.1, y: 0.9, z: 0.06 }, Quat.identity, warm),
 		# The lamp post at the road, its lamp glowing.
 		box(317, { x: -3.0, y: 1.7, z: front_z + 9.0 }, { x: 0.12, y: 3.4, z: 0.12 }, dark, light),
 		glowing(318, { x: -3.0, y: 3.5, z: front_z + 9.0 }, { x: 0.3, y: 0.3, z: 0.3 }, Quat.identity, scale(warm, 2.0)),
@@ -316,7 +315,7 @@ misfiring = 6
 
 expect sign_on(1.0) == 1.0 and letter_on(13.0) == 1.0
 
-expect Tavern.nodes({ seconds: 0.0, moment: Daylight.moment_at(0.0), hollow: Bool.False }).len() == 26 + 3 + 39 + 3
+expect Tavern.nodes({ seconds: 0.0, moment: Daylight.moment_at(0.0), hollow: Bool.False }).len() == 24 + 3 + 39 + 3
 
 expect Tavern.nodes({ seconds: 0.0, moment: Daylight.moment_at(0.0), hollow: Bool.True }).len() == 3 + 39 + 3
 

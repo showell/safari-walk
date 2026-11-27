@@ -352,8 +352,7 @@ glossy = { ..Material.default, properties: [Roughness(0.15)] }
 
 ## The building, hollow: floor, ceiling and walls, the front wall round its
 ## doorway and two windows, the roof, a false front over the porch, the
-## chimney, the porch, the lamp post by the road, warm windows down the end
-## the road faces, and the batwing doors `doors` radians open. The outside
+## chimney, the porch, the lamp post by the road, and the batwing doors `doors` radians open. The outside
 ## takes the dusk's `light`, as the closed building did. The ceiling, the
 ## roof and the walls cast no shadow, so the bar lamp's light from above
 ## reaches into the room.
@@ -414,8 +413,6 @@ shell = |light, doors| {
 			Room.piece(Cube, Vec3.add(hinge_a, Vec3.scale(open_a, 0.325)), { x: 0.05, y: 1.15, z: 0.63 }, Quat.from_yaw(0.0 - doors), trim),
 			Room.piece(Cube, Vec3.add(hinge_b, Vec3.scale(open_b, 0.325)), { x: 0.05, y: 1.15, z: 0.63 }, Quat.from_yaw(doors), trim),
 		],
-		# Warm windows down the end the road faces.
-		[4.3, 10.0, 16.0, 22.0, 28.0, 33.0].map(|dx| Room.lamp_glow(Cube, Room.at(dx, 1.6, half_width + 0.13), { x: 1.1, y: 0.9, z: 0.06 }, Quat.identity, warm)),
 	])
 }
 
