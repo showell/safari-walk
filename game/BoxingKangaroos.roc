@@ -21,7 +21,7 @@ BoxingKangaroos := [].{
 	boxers : F32 -> List(Vocabulary.Draw)
 	boxers = |since_cut| {
 		{ red, grey } = BoxingKangaroos.corners(since_cut)
-		List.join([
+		[
 			boxer_draws({
 				boxer: red,
 				opponent: grey,
@@ -34,7 +34,7 @@ BoxingKangaroos := [].{
 				coat: Kangaroo.grey_coat,
 				colour: Ring.blue_corner,
 			}),
-		])
+		].join()
 	}
 
 	## Where each boxer stands at `since_cut` and what it is doing. While the
