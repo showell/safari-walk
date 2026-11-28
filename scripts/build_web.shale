@@ -47,8 +47,9 @@ end
 local shdc = real("build:cache") .. "/rocco/shader-tools/11d0cf678105d614d675e6d9bd2aaf3eeff12f8c/sokol-shdc"
 local r = run({"python3", "rocco-engine/scripts/rocco_web.py", "game", "--out", "build/web", "--roc", real(roc)},
   {env = {ROCCO_SHDC = shdc}, timeout_ms = 300000, tail = 30, nice = 19, want = "rocco-build: Rocco's own web packager"})
-print(r.out)
-if r.code ~= 0 then fail("the web build failed") end
+-- must names how the packager ended (a timeout has no exit code) and prints
+-- its output when it fails.
+print(must(r).out)
 local total = 0
 for name in {"index.html", "rocco.js", "index.js", "index.wasm", "index.data", "index.data.js"} do
   local size = #read("build/web/" .. name)
