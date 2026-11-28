@@ -6,7 +6,7 @@ The module is [`game/DustDevil.roc`](../game/DustDevil.roc). As the walk goes on
 
 ## The Emitter paradigm in one paragraph
 
-A Rocco app never moves a particle. Each frame, its `view` returns a `Scene`, and one of the Scene's fields is `emitters : List(Emitter)`. An `Emitter` is a plain Roc record describing a particle source: where it is, how many particles a second it emits, how long they live, how they grow, change colour, drift and spin. The host simulates every particle on its own; the app only says what the sources look like *now*. If a source's settings change from one frame to the next, the particles already in the air follow the new settings, and when a source disappears from the list its particles drain away with their last settings. So a whole dust devil is a pure function from "where are we on the walk" to a short list of records.
+A Rocco app never moves a particle. Each frame, its `view` returns a `Scene`, a tree of Nodes, and since Rocco v0.17 an `Emitter(emitter)` is one of the Node kinds, beside a Draw or a Light. An `Emitter` is a plain Roc record describing a particle source: where it is, how many particles a second it emits, how long they live, how they grow, change colour, drift and spin. The host simulates every particle on its own; the app only says what the sources look like *now*. If a source's settings change from one frame to the next, the particles already in the air follow the new settings, and when a source disappears from the tree its particles drain away with their last settings. An Emitter at the root of the tree has its place in the world, as the walk's all do; one under a Group moves with the Group, and its particles stay in the world behind it, as a trail. So a whole dust devil is a pure function from "where are we on the walk" to a short list of records.
 
 ## Two halves, and the seam between them
 
@@ -42,6 +42,8 @@ emitters = |watcher| match state(watcher) {
 }
 ```
 
+`main.roc` puts each of them in the Scene as a root Node, `Emitter(source)`.
+
 ## One builder, whole
 
 Here is the column, the main body of the devil ([lines 239–261](../game/DustDevil.roc#L239-L261)):
@@ -55,7 +57,7 @@ column = |{ foot, travel, strength, lit, clock }| {
 	..Emitter.default,
 	id: column_id,
 	seed: 41,
-	position: { ..foot, y: 0.15 },
+	pos: { ..foot, y: 0.15 },
 	rate: 190.0 * strength,
 	lifetime: 3.0,
 	start_size: 0.4,
@@ -88,6 +90,6 @@ How to read it:
 - **The pure-function style suits particles.** There's no particle state in the game at all, so there's nothing to keep in sync, save or reset. A pause is one field.
 - **Testing is ordinary Roc.** When we split the module into its two halves, we checked it by comparing the new `emitters` with the old at 3,400 moments along the walk, value for value with `==`, in a plain `expect`. No renderer was needed.
 
-One honest note: five of the fields used here (`acceleration`, `spawn_radius`, `swirl`, `outward` and `time_scale`) come from Steve's fork of Rocco, [showell/rocco-engine](https://github.com/showell/rocco-engine), which added them for outdoor effects like this one; the rest is Rocco as Braeden wrote it. Steve likes to hold his own forks of projects sometimes while sending work upstream. That workflow works for him because of agent assistance; it may not work for you.
+One honest note: five of the fields used here (`acceleration`, `spawn_radius`, `swirl`, `outward` and `time_scale`) began on Steve's fork of Rocco, [showell/rocco-engine](https://github.com/showell/rocco-engine), for outdoor effects like this one, and Braeden took them into Rocco v0.17, whose particles example now has a dust devil of its own. Steve likes to hold his own forks of projects sometimes while sending work upstream. That workflow works for him because of agent assistance; it may not work for you.
 
 *This writeup and the code were written by Claude, an AI coding agent, under Steve Howell's direction.*

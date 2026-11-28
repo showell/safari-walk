@@ -166,27 +166,26 @@ target then, and now remakes only the bloom mips, which the ratio sizes.
 
 ## Building
 
-Rocco is the submodule `rocco-engine`, on the `firefox-fixes` branch of
-[showell/rocco-engine](https://github.com/showell/rocco-engine), Braeden's
-main plus two fixes that let the sky blend run in Firefox, one that leaves
-the compiled shader sources out of the page, one that opens the audio
-device only when a game first plays a sound (so this page, which plays none,
-makes no AudioContext and draws no browser warning), one that passes the
-page's URL query to the game as `Config.args`, one that makes the Selection
-pipelines on first use, one that remakes only the bloom mips when only the
-pixel ratio changes, one that labels a game shader's GPU objects by its
+Rocco is the submodule `rocco-engine`, on the `walk/v0.17` branch of
+[showell/rocco-engine](https://github.com/showell/rocco-engine): Rocco
+v0.17.1, Braeden's release, which already holds every fix this walk sent
+upstream (the sky blend in Firefox, the page's URL query as `Config.args`,
+the audio device opened at the first sound, and the rest) and the Emitter's
+outdoor fields the dust devil uses, plus a few commits of the fork's own, each
+saying why in its message: one that labels a game shader's GPU objects by its
 name and lets the URL leave out whole groups of Rocco's pipelines, for
-measuring, one that lets a game's Launch leave out the coverage, particle
-and UI programs it never draws, one that makes one WebGPU shader module
+measuring; one that lets a game's Launch leave out the coverage, particle
+and UI programs it never draws; one that makes one WebGPU shader module
 for each distinct WGSL source (sokol made one for each stage of each shader,
-86 for this walk from 48 sources), Spot lamps' shadows for the Roost, and
-(branch `walk/outdoor-particles`) an Emitter's acceleration, spawn disc,
-swirl, outward drift and time scale, for the dust devil.
+86 for this walk from 48 sources); and Spot lamps and their shadows, for the
+Roost (ADR 0048 on the fork).
 
 1. `git submodule update --init --recursive`
 2. Install Rocco's pinned tools once, from `rocco-engine/`:
    `sh scripts/toolchain.sh install` and `sh scripts/toolchain.sh install-emsdk`
-   (Odin, Roc `0.1.0-rc1`, emscripten).
+   (Odin, emscripten). Rocco v0.17 pins Roc `0.1.0-RC2`, but the walk
+   still builds with `0.1.0_RC1` (`scripts/build_web.shale`'s `roc=`); RC2
+   built the walk's wasm byte for byte the same when it was tried.
 3. Build the web host: `shale scripts/build_web_host.shale`.
 4. Build the page: `shale scripts/build_web.shale`. It writes `build/web/`,
    a static folder, and a zip of it.
@@ -376,7 +375,8 @@ three of Rocco's particle sources that move with it: a column of dust that
 spins, lifts and flares into a funnel as it rises, a low skirt kicked out
 round its foot, and dark flecks of dry grass whirled fast round and up and
 falling back. Rocco's particles could only drift in a straight line from
-one point, so the walk added five fields to Rocco's Emitter: `acceleration`
+one point, so the walk added five fields to Rocco's Emitter, which Rocco
+v0.17 took in: `acceleration`
 (the column's lift, the flecks' fall), `spawn_radius` (a disc round the
 foot), `swirl` (the spin about the upright line through the source),
 `outward` (the funnel's flare) and `time_scale` (the source's own clock).
@@ -726,6 +726,19 @@ its cigar smokes as the crowd's cigarettes do (sources 34 and 44). At
 ringside a frame sends 97 draws (93 with the old zebra) and about 1.16
 million triangles (1.0 million), since the primitive sphere is finely
 tessellated; in the hall, 118 draws (116) as the walker comes down it.
+
+## What Rocco v0.17 offers next
+
+Rocco v0.17.0 brought three packages and a new place for the Emitter. None
+of the packages is used yet; this list is for choosing what to try.
+
+| Package or change | What it offers |
+| --- | --- |
+| `collide` (new) | Same-step collision in Roc, with no host round trip. `Solids` files static yawed boxes and spheres in a grid on x and z, and pushes a standing capsule out of them. `Ground` answers the height and normal under a point: a flat plane, a height grid blended between its points, the tops of the Solids (so a figure can walk under a platform), the higher of two Grounds, and a fast fall that lands on a thin platform. |
+| `controller` (new) | A third-person character over a Ground and round Solids: walk and gallop by stick tilt, turn, accelerate, jump with coyote time and a jump buffer, glide while jump is held, step up onto boxes, stand only on slopes below a limit and slide on steeper ones, all tuned for a 1.5 m figure. It needs `collide`. |
+| `camera` (updated) | `Orbit`, a third-person camera that circles a character, swings behind its heading at speed and trails a jump so the view doesn't shake; `to_world`, a stick turned into a world move relative to the camera; and `project` and the pointer's ray (already there) for picking. |
+| Emitters as Nodes | An Emitter can now sit under a Group or an Attach: it moves and turns with it, aims its velocity by the Group's turn, and leaves its particles in the world as a trail, its gravity, spawn disc and swirl still level. The walk's Emitters all stand at the root, as before. |
+| `examples/third-person`, `guide/third-person.md` | The three packages together: a character, its camera and a level to run in. |
 
 ## Layout
 
