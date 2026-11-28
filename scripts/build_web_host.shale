@@ -11,11 +11,17 @@
 --   shale scripts/build_web_host.shale
 use("./web_host_stamp.shale")
 
+-- emscripten writes its cache as it builds, and the toolchain's own cache
+-- folder is read-only under Shale's confinement, so the build gets a cache of
+-- its own on the build mount, shared by every checkout and lane.
+const EM_CACHE = "build:cache/emscripten"
+
 if exists(STAMP) then remove(STAMP) end
+if not exists(EM_CACHE) then fail("build_web_host: no emscripten cache at " .. EM_CACHE .. ": copy the toolchain's cache folder there once") end
 local clean = engine_is_clean()
 local engine = engine_head()
 local r = run({"sh", "scripts/toolchain.sh", "run", "sh", "scripts/web/build-host.sh", "release"},
-  {cwd = "rocco-engine", timeout_ms = 600000, tail = 6, nice = 19, want = "rocco-build: Rocco's own web host build script"})
+  {cwd = "rocco-engine", timeout_ms = 600000, tail = 6, nice = 19, env = {EM_CACHE = real(EM_CACHE)}, want = "rocco-build: Rocco's own web host build script"})
 print(r.out)
 if r.code ~= 0 then fail("the web host build failed") end
 if not clean or not engine_is_clean() or engine_head() ~= engine then
