@@ -166,8 +166,30 @@ jump = |input, interior|
 ## from where the walk was dies at once, wherever it was; and on the next
 ## step each real source starts its random sequence again from its own
 ## seed. The particles are gone for that one frame, then rise anew.
-cleared_sources : List(Vocabulary.Emitter)
-cleared_sources = List.repeat({}, 80).map_with_index(|_, i| { ..Emitter.default, id: i.to_u64() + 1, rate: 0.0, lifetime: 0.001, time_scale: 1.0, seed: 0 })
+## Each stands where this step's real source of its id stands: Rocco spreads
+## a step's new particles along the line from where the source stood the step
+## before, so the next step's rise starts there, not on a line from the origin.
+cleared_sources : List(Vocabulary.Emitter) -> List(Vocabulary.Emitter)
+cleared_sources = |sources| List.repeat({}, 80).map_with_index(
+	|_, i| {
+		id = i.to_u64() + 1
+		pos = match sources.find_first(|source| source.id == id) {
+			Ok(source) => source.pos
+			Err(_) => Emitter.default.pos
+		}
+		{ ..Emitter.default, id, pos, rate: 0.0, lifetime: 0.001, time_scale: 1.0, seed: 0 }
+	},
+)
+
+## The Emitters among a Scene's root Nodes. The walk's Emitters all stand at
+## the root, so each `pos` is a place in the world.
+emitters_of : Vocabulary.Scene -> List(Vocabulary.Emitter)
+emitters_of = |scene| scene.nodes.join_map(
+	|node| match node {
+		Emitter(emitter) => [emitter]
+		_ => []
+	},
+)
 
 ## The line the page reads for the walk's state, which the engine writes to
 ## the console as `game: walk paused` or `game: walk walking`
@@ -222,6 +244,22 @@ view = |model| {
 	# Warm draws no water and its pipelines are made at the first draw.
 	outside = indoors < 0.5
 	smoke_clock = model.clock
+	# The dust devil's dust runs on the walk's clock: still while paused or
+	# held. The campfire's fire and the Roost's smoke run while held too, so a start inside (or
+	# the loading screen's hold) shows it already risen; it starts as the
+	# jeep turns into the lot, so it has risen by the doors.
+	sources = List.join([
+		if (outside) DustDevil.emitters({ walked: along, walking: model.clock > 0.0 and !model.held, eye: camera.eye, moment }) else [],
+		if (outside and model.switches.campfire) Campfire.emitters({ seconds: model.seconds, clock: smoke_clock, eye: camera.eye, puff: model.ids.puff }) else [],
+		if (interior and hall_shown and since_cut > smoke_lead) Roost.emitters({ smoke: model.ids.smoke, puff: model.ids.puff, clock: smoke_clock, seconds: model.seconds }) else [],
+		if (interior and since_cut > smoke_lead) BackRoom.emitters({ smoke: model.ids.smoke, puff: model.ids.puff, clock: smoke_clock, seconds: model.seconds, since_cut, eye: camera.eye }) else [],
+		if (Warm.warming(model.seconds, model.held)) [DustDevil.warm(camera.eye), Campfire.warm(camera.eye)] else [],
+	])
+	# Every Emitter is a root Node, so its place is in the world.
+	particles =
+		if (!model.switches.particles) []
+		else if (model.fresh) cleared_sources(sources)
+		else sources
 	{
 		..Scene.empty,
 		camera,
@@ -243,19 +281,7 @@ view = |model| {
 			if (interior) Roost.nodes({ seconds: model.seconds, moment, doors: Walk.doors_open(model.walked), eye: camera.eye, since_cut, hall_shown }) else [],
 			if (interior and hall_shown) Drink.nodes({ camera, since_cut, landing: Roost.landing }) else [],
 			if (interior) BackRoom.nodes({ moment, since_cut, seconds: model.seconds, curtain: Walk.curtain_open(model.walked), eye: camera.eye }) else [],
-		]),
-		# The dust devil's dust runs on the walk's clock: still while paused or
-		# held. The campfire's fire and the Roost's smoke run while held too, so a start inside (or
-		# the loading screen's hold) shows it already risen; it starts as the
-		# jeep turns into the lot, so it has risen by the doors.
-		emitters: if (!model.switches.particles) []
-		else if (model.fresh) cleared_sources
-		else List.join([
-			if (outside) DustDevil.emitters({ walked: along, walking: model.clock > 0.0 and !model.held, eye: camera.eye, moment }) else [],
-			if (outside and model.switches.campfire) Campfire.emitters({ seconds: model.seconds, clock: smoke_clock, eye: camera.eye, puff: model.ids.puff }) else [],
-			if (interior and hall_shown and since_cut > smoke_lead) Roost.emitters({ smoke: model.ids.smoke, puff: model.ids.puff, clock: smoke_clock, seconds: model.seconds }) else [],
-			if (interior and since_cut > smoke_lead) BackRoom.emitters({ smoke: model.ids.smoke, puff: model.ids.puff, clock: smoke_clock, seconds: model.seconds, since_cut, eye: camera.eye }) else [],
-			if (Warm.warming(model.seconds, model.held)) [DustDevil.warm(camera.eye), Campfire.warm(camera.eye)] else [],
+			particles.map(|source| Emitter(source)),
 		]),
 		environment: Daylight.environment(moment, model.ids, { shown: Walk.shown(model.walked, interior), bloom: model.switches.bloom, skyblend: model.switches.skyblend, indoors, back_room: back, focus: { share: focus.share, distance: Vec3.length(Vec3.sub(focus.on, camera.eye)) } }),
 		# Past 70 m a tree's shadow is lost in the haze, so the maps stop there.
@@ -309,10 +335,13 @@ expect {
 }
 
 # The step after a jump clears the particles, and the next brings them
-# back.
+# back. Each clearer stands where that step's own source of its id stands.
 expect {
 	jumped = pressing(walking_model, [W])
-	view(jumped).emitters == cleared_sources and view(pressing(jumped, [])).emitters != cleared_sources
+	cleared = emitters_of(view(jumped))
+	sources = emitters_of(view({ ..jumped, fresh: Bool.False }))
+	stood = sources.all(|source| cleared.any(|clearer| clearer.id == source.id and clearer.pos == source.pos))
+	cleared.len() == 80 and cleared.all(|clearer| clearer.rate == 0.0) and !sources.is_empty() and stood and emitters_of(view(pressing(jumped, []))) != cleared
 }
 
 # Right pauses the walk and steps one frame on; Left steps back to where

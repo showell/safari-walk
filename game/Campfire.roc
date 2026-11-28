@@ -139,7 +139,7 @@ Campfire := [].{
 			..Emitter.default,
 			id: warm_id,
 			blend: Add,
-			position: {
+			pos: {
 				x: eye.x,
 				y: 1.2,
 				z: eye.z - 6.0,

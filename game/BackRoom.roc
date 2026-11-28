@@ -628,7 +628,7 @@ haze = |{ id, centre, radius, image, rate, seed, clock }| {
 	id,
 	seed,
 	image,
-	position: centre,
+	pos: centre,
 	rate,
 	lifetime: 16.0,
 	start_size: 0.4,

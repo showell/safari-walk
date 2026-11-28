@@ -1009,7 +1009,7 @@ expect {
 # height, and all held still while the walk is paused.
 expect {
 	smoke = Roost.emitters({ smoke: 0, puff: 0, clock: 0.0, seconds: 0.0 })
-	smoke.len() == 6 and smoke.all(|e| e.position.y > Room.floor + 1.0 and e.position.y < Room.floor + 2.2 and e.time_scale == 0.0)
+	smoke.len() == 6 and smoke.all(|e| e.pos.y > Room.floor + 1.0 and e.pos.y < Room.floor + 2.2 and e.time_scale == 0.0)
 }
 
 # The sources' ids are their own, each once: none is the dust devil's.

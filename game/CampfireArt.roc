@@ -212,7 +212,7 @@ CampfireArt := [].{
 		id: flames_id,
 		seed: 61,
 		blend: Add,
-		position: Vec3.add(
+		pos: Vec3.add(
 			Camp.hearth,
 			{
 				x: 0.0,
@@ -267,7 +267,7 @@ CampfireArt := [].{
 		id: core_id,
 		seed: 67,
 		blend: Add,
-		position: Vec3.add(
+		pos: Vec3.add(
 			Camp.hearth,
 			{
 				x: 0.0,
@@ -317,7 +317,7 @@ CampfireArt := [].{
 		id: sparks_id,
 		seed: 71,
 		blend: Add,
-		position: Vec3.add(
+		pos: Vec3.add(
 			Camp.hearth,
 			{
 				x: 0.0,
@@ -376,7 +376,7 @@ CampfireArt := [].{
 		id: shower_id,
 		seed: 79,
 		blend: Add,
-		position: Vec3.add(
+		pos: Vec3.add(
 			Camp.hearth,
 			{
 				x: 0.0,
@@ -435,7 +435,7 @@ CampfireArt := [].{
 		id: smoke_id,
 		seed: 73,
 		image: puff,
-		position: Vec3.add(
+		pos: Vec3.add(
 			Camp.hearth,
 			{
 				x: 0.0,

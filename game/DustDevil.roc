@@ -104,7 +104,7 @@ DustDevil := [].{
 		{
 			..Emitter.default,
 			id: warm_id,
-			position: {
+			pos: {
 				x: eye.x,
 				y: 1.2,
 				z: eye.z - 6.0,
@@ -244,7 +244,7 @@ column = |{ foot, travel, strength, lit, clock }| {
 	..Emitter.default,
 	id: column_id,
 	seed: 41,
-	position: { ..foot, y: 0.15 },
+	pos: { ..foot, y: 0.15 },
 	rate: 190.0 * strength,
 	lifetime: 3.0,
 	start_size: 0.4,
@@ -270,7 +270,7 @@ skirt = |{ foot, travel, strength, lit, clock }| {
 	..Emitter.default,
 	id: skirt_id,
 	seed: 43,
-	position: { ..foot, y: 0.25 },
+	pos: { ..foot, y: 0.25 },
 	rate: 55.0 * strength,
 	lifetime: 2.4,
 	start_size: 0.8,
@@ -314,7 +314,7 @@ flecks = |{ foot, travel, strength, lit, clock }| {
 		..Emitter.default,
 		id: flecks_id,
 		seed: 47,
-		position: { ..foot, y: 0.3 },
+		pos: { ..foot, y: 0.3 },
 		rate: 80.0 * strength,
 		lifetime: 2.2,
 		start_size: 0.09,
